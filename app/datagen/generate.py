@@ -37,6 +37,7 @@ if __name__ == "__main__":
     _PRE_PARSER.add_argument("--backend", default="auto", choices=("auto", "isaac", "synthetic"))
     _PRE_PARSER.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
     _PRE_PARSER.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
+    _PRE_PARSER.add_argument("--ir-filters", action="store_true", help="enable NETD/FPN/heat-shimmer filters in IR")
     try:
         from isaaclab.app import AppLauncher
 
@@ -78,8 +79,8 @@ from app.datagen.rig import (
 )
 from app.datagen.terrain_builder import DEFAULT_NPY, GroundZ, build_ground
 
-CLASS_ORDER: tuple[str, ...] = ("quad", "fixed_wing", "decoy", "bird")
-CLASS_MIX_WEIGHTS: tuple[float, ...] = (0.50, 0.20, 0.15, 0.15)
+CLASS_ORDER: tuple[str, ...] = ("quad", "bird")
+CLASS_MIX_WEIGHTS: tuple[float, ...] = (0.75, 0.25)
 MIN_CROP_CONTAINMENT = 0.95  # plan.md §5.1: regenerate if target leaves crop in >5 % of frames
 
 
@@ -234,6 +235,7 @@ def simulate_clip_frames(
     n_frames: int,
     min_containment: float = MIN_CROP_CONTAINMENT,
     max_attempts: int = 8,
+    apply_ir_filters: bool = False,
 ) -> tuple[list[RigFrame], np.ndarray, float, int]:
     """Run one clip trajectory and regenerate if `in_crop_ratio < min_containment` (`0.95`)."""
     if n_frames < 1:
@@ -271,7 +273,7 @@ def simulate_clip_frames(
         )
         pos = np.array(spawn.xyz, dtype=np.float64)
         vel = _class_velocity_mps(spec.class_name, rng) * (0.75 ** attempt)
-        fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025)
+        fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
 
         flock_offsets = [np.zeros(3, dtype=np.float64)]
         for _ in range(1, spec.flock_count):
@@ -312,8 +314,9 @@ def simulate_clip_frames(
                 actors=actors,
                 sun=spec.sun,
                 visibility_m=spec.visibility_m,
-                netd_k=cfg.netd_mk / 1000.0,
+                netd_k=(cfg.netd_mk / 1000.0) if apply_ir_filters else 0.0,
                 fpn=fpn,
+                enable_shimmer=apply_ir_filters,
                 rng=rng,
             )
             frames.append(frame)
@@ -533,6 +536,7 @@ def generate_dataset(
     ground: GroundZ | None = None,
     backend: RigBackend | None = None,
     seed: int = 0,
+    apply_ir_filters: bool = False,
 ) -> list[ClipResult]:
     """Generate `clips` stratified across range buckets and write each clip directory."""
     if clips < 1:
@@ -558,7 +562,7 @@ def generate_dataset(
             continue
         spec = sample_clip_spec(clip_idx, cfg, catalog, seed=seed + clip_idx * 131)
         frames, track_xyz, ratio, attempts = simulate_clip_frames(
-            spec, cfg, ground, backend, n_frames=n_frames
+            spec, cfg, ground, backend, n_frames=n_frames, apply_ir_filters=apply_ir_filters
         )
         track_features = compute_track_features(spec, frames, track_xyz, dt_s)
         b_lo, b_hi = int(spec.bucket_m[0]), int(spec.bucket_m[1])
@@ -599,6 +603,7 @@ def benchmark_throughput(
     n_frames: int = 250,
     ground: GroundZ | None = None,
     backend: RigBackend | None = None,
+    apply_ir_filters: bool = False,
 ) -> BenchmarkReport:
     """Time one `n_frames` clip (D1) and compute total hours for 2,000 and 20,000 clips."""
     if n_frames < 1:
@@ -611,6 +616,7 @@ def benchmark_throughput(
         duration_s=n_frames / cfg.fps,
         ground=ground,
         backend=backend,
+        apply_ir_filters=apply_ir_filters,
     )
     elapsed_s = max(time.perf_counter() - t0, 1e-6)
     fps_measured = n_frames / elapsed_s
@@ -709,6 +715,7 @@ def main() -> int:
         parser.add_argument("--backend", default="auto", choices=("auto", "isaac", "synthetic"))
         parser.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
         parser.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
+        parser.add_argument("--ir-filters", action="store_true", help="enable NETD/FPN/heat-shimmer filters in IR")
         parser.add_argument("--headless", action="store_true", default=True)
         args = parser.parse_args()
         sim_app = None
@@ -724,10 +731,16 @@ def main() -> int:
         )
         print(f"[datagen] active backend: {type(backend).__name__} -> out={out_root}", flush=True)
 
+        apply_ir_filters = bool(getattr(args, "ir_filters", False))
         if args.benchmark:
             bench_dir = out_root / "_d1_bench"
             d1 = benchmark_throughput(
-                cfg, out_root=bench_dir, n_frames=args.bench_frames, ground=ground, backend=backend
+                cfg,
+                out_root=bench_dir,
+                n_frames=args.bench_frames,
+                ground=ground,
+                backend=backend,
+                apply_ir_filters=apply_ir_filters,
             )
             print(
                 f"D1 benchmark ({d1.sensor_tier}, {d1.n_frames} frames): {d1.fps_measured} fps  "
@@ -743,6 +756,7 @@ def main() -> int:
                 ground=ground,
                 backend=backend,
                 seed=args.seed,
+                apply_ir_filters=apply_ir_filters,
             )
             spans = audit_bucket_spans(results, cfg)
             rep = pilot_report(out_root)
@@ -769,6 +783,7 @@ def main() -> int:
             ground=ground,
             backend=backend,
             seed=args.seed,
+            apply_ir_filters=apply_ir_filters,
         )
         elapsed = time.perf_counter() - started
         total_frames = sum(r.n_frames for r in results)

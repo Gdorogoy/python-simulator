@@ -31,3 +31,6 @@ rm -rf dl && unzip -o art.zip -d dl
 #=================== to run clip farming
 
 /mnt/e/Isaac/env_isaaclab/Scripts/python.exe -u -m app.datagen.generate --sensor tier2 --clips 10 --duration 10 --backend isaac --out app/temp
+
+#==================== wsl
+cd /mnt/c/Users/Pc-Egor/PycharmProjects/WelcomeScreen/python-simulator/

@@ -183,6 +183,7 @@ def compose_ir(
     fpn: np.ndarray | None = None,
     focal_mm: float = 100.0,
     wht: WhiteHot | None = None,
+    enable_shimmer: bool = True,
     debug: bool = False,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Compose one IR frame.
@@ -224,7 +225,7 @@ def compose_ir(
         t = t + fpn
 
     img = white_hot(t, wht)
-    if focal_mm >= SHIMMER_MIN_FOCAL_MM:
+    if enable_shimmer and focal_mm >= SHIMMER_MIN_FOCAL_MM:
         img = apply_heat_shimmer(img, focal_mm=focal_mm, rng=rng)
 
     if debug:

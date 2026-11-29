@@ -50,30 +50,39 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "79ac30322983",
+      "hash": "f6fa5ded32c8",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
-      "reason": "end-to-end clip generation and throughput benchmark",
-      "summary": "CLI dataset runner, >=95% crop gate, track features, D1/D2 benchmark",
+      "reason": "Dropped decoy/fixed_wing for now and disabled IR noise/shimmer filters by default",
+      "summary": "Clip runner (quad+bird only, clean unfiltered video by default, --ir-filters opt-in), >=95% crop gate, D1/D2 benchmark",
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
-      "hash": "281c698b9034",
+      "hash": "bd1a618050a6",
       "label": "app/datagen/ir_composite.py",
       "op": "add",
       "path": "app/datagen/ir_composite.py",
-      "reason": "Isaac Sim renders visible light only, IR is composited in NumPy",
-      "summary": "LWIR thermal synthesis from AOVs, +K hotspots, Beer-Lambert, NETD/FPN, white-hot",
+      "reason": "Allows clean unfiltered IR body rendering when --ir-filters is off",
+      "summary": "LWIR thermal synthesis from AOVs with optional enable_shimmer flag",
+      "type": "feature"
+    },
+    "file:app/datagen/plan.md": {
+      "hash": "27c0bf70dc04",
+      "label": "app/datagen/plan.md",
+      "op": "add",
+      "path": "app/datagen/plan.md",
+      "reason": "User dropped decoy and fixed_wing from active generation",
+      "summary": "Datagen milestones & spec; decoy and fixed_wing deferred for future",
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "5f41f0526319",
+      "hash": "491f3c6e5314",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
-      "reason": "dual-camera EO/IR rig and backends",
-      "summary": "camera_optics, spawn_in_frustum, step_ptz, render_rig_frame, SyntheticRigBackend, IsaacReplicatorBackend",
+      "reason": "Fixes EO white screen, separate EO/IR focal sync, and 3D mesh body silhouette in IR",
+      "summary": "Dual-cam EO/IR rig; IsaacReplicatorBackend uses DomeLight+SunLight and instance_segmentation for 3D body IR",
       "type": "feature"
     },
     "file:app/datagen/terrain_builder.py": {

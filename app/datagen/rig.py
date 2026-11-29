@@ -328,6 +328,7 @@ def render_rig_frame(
     visibility_m: float = 20_000.0,
     netd_k: float = 0.050,
     fpn: np.ndarray | None = None,
+    enable_shimmer: bool = True,
     rng: np.random.Generator | None = None,
 ) -> RigFrame:
     """Read split EO/IR AOVs, project each actor's +K hotspots (B2), and run `compose_ir` (A1)."""
@@ -368,6 +369,7 @@ def render_rig_frame(
         netd_k=netd_k,
         fpn=fpn,
         focal_mm=ir_optics.focal_mm,
+        enable_shimmer=enable_shimmer,
         rng=rng,
         debug=True,
     )
@@ -479,13 +481,14 @@ class IsaacReplicatorBackend:
         import omni.kit.app
         import omni.replicator.core as rep
         import omni.usd
-        from pxr import Gf, Sdf, UsdGeom, UsdLux
+        from pxr import Gf, Sdf, Semantics, UsdGeom, UsdLux
 
         from app.datagen.terrain_builder import DEFAULT_USD, export_terrain_usd
 
         self._kit_app = omni.kit.app.get_app()
         self._rep = rep
         self._Gf = Gf
+        self._Semantics = Semantics
         self._UsdGeom = UsdGeom
         self.ground = ground
         self.cfg = cfg
@@ -502,8 +505,16 @@ class IsaacReplicatorBackend:
         terrain_prim = self.stage.DefinePrim("/World/Terrain", "Xform")
         terrain_prim.GetReferences().AddReference(DEFAULT_USD.as_posix())
 
+        # Sky dome + angled sun light so EO renders natural sky/terrain instead of blowing out to white.
+        sky_dome = UsdLux.DomeLight.Define(self.stage, Sdf.Path("/World/SkyDome"))
+        sky_dome.CreateIntensityAttr(500.0)
+        sky_dome.CreateColorAttr(Gf.Vec3f(0.55, 0.72, 0.95))
+
         sun_light = UsdLux.DistantLight.Define(self.stage, Sdf.Path("/World/SunLight"))
-        sun_light.CreateIntensityAttr(3000.0)
+        sun_light.CreateIntensityAttr(1200.0)
+        sun_light.CreateAngleAttr(1.0)
+        sun_xf = UsdGeom.Xformable(sun_light.GetPrim())
+        sun_xf.AddRotateXYZOp().Set(Gf.Vec3f(-35.0, 0.0, 30.0))
 
         self.eo_cam = UsdGeom.Camera.Define(self.stage, Sdf.Path("/World/Rig/EOCamera"))
         self.ir_cam = UsdGeom.Camera.Define(self.stage, Sdf.Path("/World/Rig/IRCamera"))
@@ -520,10 +531,16 @@ class IsaacReplicatorBackend:
 
         self.ir_depth_annot = rep.AnnotatorRegistry.get_annotator("distance_to_image_plane")
         self.ir_norm_annot = rep.AnnotatorRegistry.get_annotator("normals")
+        self.ir_inst_annot = rep.AnnotatorRegistry.get_annotator(
+            "instance_segmentation", init_params={"colorize": False}
+        )
         self.ir_depth_annot.attach([self.ir_rp])
         self.ir_norm_annot.attach([self.ir_rp])
+        self.ir_inst_annot.attach([self.ir_rp])
 
         self._actor_prims: dict[int, object] = {}
+        self._eo_optics: Optics | None = None
+        self._ir_optics: Optics | None = None
         self._last_step_key: tuple | None = None
 
     def _sync_camera(self, cam, ptz: PTZState, optics: Optics) -> None:
@@ -559,6 +576,9 @@ class IsaacReplicatorBackend:
                         "(run temp/convertor.py to convert meshes to .usd)"
                     )
                 prim.GetReferences().AddReference(usd_file.as_posix())
+                sem = self._Semantics.SemanticsAPI.Apply(prim, "Semantics")
+                sem.CreateSemanticTypeAttr().Set("class")
+                sem.CreateSemanticDataAttr().Set(f"actor_{actor.track_id}")
             xform = UsdGeom.Xformable(prim)
             xform.ClearXformOpOrder()
             xform.AddTranslateOp().Set(Gf.Vec3d(*[float(v) for v in actor.xyz]))
@@ -567,7 +587,14 @@ class IsaacReplicatorBackend:
     def _step_if_needed(
         self, ptz: PTZState, eo_optics: Optics, ir_optics: Optics, actors: Sequence[RigActor]
     ) -> None:
-        key = (ptz.cam_xyz, ptz.yaw_rad, ptz.pitch_rad, tuple((a.track_id, a.xyz) for a in actors))
+        key = (
+            ptz.cam_xyz,
+            ptz.yaw_rad,
+            ptz.pitch_rad,
+            eo_optics.focal_mm,
+            ir_optics.focal_mm,
+            tuple((a.track_id, a.xyz) for a in actors),
+        )
         if key == self._last_step_key:
             return
         self._sync_camera(self.eo_cam, ptz, eo_optics)
@@ -582,11 +609,15 @@ class IsaacReplicatorBackend:
         self, ptz: PTZState, optics: Optics, actors: Sequence[RigActor], aovs: tuple[str, ...]
     ) -> tuple[np.ndarray, list[tuple[int, int, float, float, float, float]]]:
         assert aovs == EO_AOVS
-        self._step_if_needed(ptz, optics, optics, actors)
+        self._eo_optics = optics
+        self._step_if_needed(ptz, optics, self._ir_optics or optics, actors)
         raw = self.eo_rgb_annot.get_data()
         arr = np.asarray(raw)
         if arr.ndim == 3 and arr.shape[2] >= 3:
-            rgb = arr[..., :3].astype(np.uint8)
+            if np.issubdtype(arr.dtype, np.floating):
+                rgb = np.clip(arr[..., :3] * 255.0, 0, 255).astype(np.uint8)
+            else:
+                rgb = arr[..., :3].astype(np.uint8)
         else:
             rgb = np.zeros((optics.height_px, optics.width_px, 3), dtype=np.uint8)
         placed = SyntheticRigBackend(self.ground)._rasterize_actors(ptz, optics, actors)
@@ -596,7 +627,8 @@ class IsaacReplicatorBackend:
         self, ptz: PTZState, optics: Optics, actors: Sequence[RigActor], aovs: tuple[str, ...]
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[tuple[int, int, float, float, float, float]]]:
         assert aovs == IR_AOVS
-        self._step_if_needed(ptz, optics, optics, actors)
+        self._ir_optics = optics
+        self._step_if_needed(ptz, self._eo_optics or optics, optics, actors)
         h, w = optics.height_px, optics.width_px
 
         raw_depth = np.asarray(self.ir_depth_annot.get_data(), dtype=np.float32)
@@ -615,12 +647,37 @@ class IsaacReplicatorBackend:
         is_ground = np.isfinite(depth) & (depth < self.cfg.far_clip_m)
         seg = np.where(is_ground, SEG_GROUND, SEG_SKY).astype(np.int32)
 
+        # Map actual 3D mesh pixels from Replicator instance_segmentation to each actor's seg_id.
+        inst_out = self.ir_inst_annot.get_data()
+        inst_arr = None
+        id_to_labels: dict = {}
+        if isinstance(inst_out, dict):
+            inst_arr = np.asarray(inst_out.get("data"))
+            id_to_labels = inst_out.get("info", {}).get("idToLabels", {}) or {}
+        elif inst_out is not None:
+            inst_arr = np.asarray(inst_out)
+
+        matched_actors: set[int] = set()
+        if inst_arr is not None and inst_arr.shape[:2] == (h, w) and id_to_labels:
+            inst_2d = inst_arr.reshape(h, w)
+            for actor in actors:
+                tag = f"actor_{actor.track_id}"
+                prim_tag = f"Actor_{actor.track_id}"
+                for k, label_info in id_to_labels.items():
+                    label_str = str(label_info)
+                    if tag in label_str or prim_tag in label_str:
+                        mask = inst_2d == int(k)
+                        if mask.any():
+                            seg[mask] = actor.effective_seg_id
+                            matched_actors.add(actor.track_id)
+
         helper = SyntheticRigBackend(self.ground)
         placed = helper._rasterize_actors(ptz, optics, actors)
         for actor, x1, y1, x2, y2, d_m in placed:
-            seg[y1:y2, x1:x2] = actor.effective_seg_id
-            depth[y1:y2, x1:x2] = d_m
-            normals[y1:y2, x1:x2] = (0.0, 0.0, 1.0)
+            if actor.track_id not in matched_actors:
+                seg[y1:y2, x1:x2] = actor.effective_seg_id
+                depth[y1:y2, x1:x2] = d_m
+                normals[y1:y2, x1:x2] = (0.0, 0.0, 1.0)
         return seg, normals, depth, helper._boxes_from_placed(placed, optics)
 
 

@@ -166,7 +166,7 @@ table, the table wins.
 | Shutter law       | `exposure ≤ 1 / fps` (clamped, never violated)      | §3.1             |
 | Tier 1 slant range | `300 m – 2 km` (300–800 m feeds the close bucket)  | §3.2             |
 | Range buckets     | `300–800 \| 800–1200 \| 1200–2000 \| 2000–3500 \| 3500–5000 m` | §5.3             |
-| Class ids         | `0 quad, 1 fixed_wing, 2 decoy, 3 bird`             | §5.1             |
+| Class ids         | `0 quad, 3 bird` (`1 fixed_wing, 2 decoy` deferred for future) | §5.1             |
 | Label sharing     | one label set serves EO and IR                      | §5.1             |
 | Terrain           | one prebuilt `10×10 km` map, no per-clip rebuild    | §1.2             |
 | Terrain variants  | none — sector + lighting randomisation only         | §8               |
@@ -521,7 +521,7 @@ A track-level stage consumes the whole track instead of one frame:
 | -------------------- | -------------------------------------------------------------------------------------------------------- |
 | Total clips          | `20,000`                                                                                                 |
 | Per range bucket     | `0.20` each = `4,000` per bucket (`300–800`, `800–1200`, `1200–2000`, `2000–3500`, `3500–5000 m`)         |
-| Class mix per bucket | `quad 50 %`, `fixed_wing 20 %`, `decoy 15 %`, `bird 15 %` (bird/decoy clips carry flocks/`1–15` objects) |
+| Class mix per bucket | `quad 75 %`, `bird 25 %` (`fixed_wing` and `decoy` deferred; decoys will be added in the future) |
 | Background mix       | `sky 40 %`, `horizon 30 %`, `ground clutter 30 %` — hard cases oversampled inside the long buckets       |
 | Split                | `70 / 15 / 15` **by terrain sector**, never by clip: adjacent clips from one sector would leak           |
 | Real held-out set    | `200–500` real clips, same optics, never trained on                                                      |
