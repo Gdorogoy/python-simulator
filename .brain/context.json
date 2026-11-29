@@ -50,12 +50,12 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "4ef5c53fea4b",
+      "hash": "d9e780350a43",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
-      "reason": "Adds raw unfiltered regular.mp4 and zooms onto 3D drone/bird body",
-      "summary": "Writes regular.mp4 + eo.mp4 + ir.mp4; daytime ridge-tower PTZ, telephoto zoom, velocity-aligned 3D attitude, quad+bird only",
+      "reason": "User requested steady crop capture without jitter and interactive free-fly Isaac scene inspection",
+      "summary": "Steady midpoint-aimed camera (no jitter/shake), --inspect free-fly Isaac GUI mode, regular.mp4 + eo.mp4 + ir.mp4",
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
@@ -77,12 +77,12 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "3b0046aa6333",
+      "hash": "a654f368a49c",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
-      "reason": "Fixes frozen XformOps, mirrored projection, clay-gray EO, and 2D box IR fallback",
-      "summary": "Tri-stream rig (regular_rgb + eo_rgb + ir_u8); SkySphere, TerrainVertexColorMat, tactical drone + sand bomb USD materials, 3D mesh silhouette IR",
+      "reason": "SetTranslate() wiped camera SetRotate(), pointing EO/IR straight down into terrain; SkySphere blocked SunLight",
+      "summary": "Fixed Gf.Matrix4d SetTranslateOnly camera/actor rotation wipeout, light-blue equirect DomeLight sky, jitter=0, setup_inspect_scene free-fly",
       "type": "feature"
     },
     "file:app/datagen/terrain_builder.py": {

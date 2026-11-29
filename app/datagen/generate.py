@@ -38,6 +38,9 @@ if __name__ == "__main__":
     _PRE_PARSER.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
     _PRE_PARSER.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
     _PRE_PARSER.add_argument("--ir-filters", action="store_true", help="enable NETD/FPN/heat-shimmer filters in IR")
+    _PRE_PARSER.add_argument("--track-ptz", action="store_true", help="slew PTZ to track target (default: steady camera)")
+    _PRE_PARSER.add_argument("--inspect", action="store_true", help="open Isaac Sim GUI with full colored scene & free-fly")
+    _PRE_PARSER.add_argument("--inspect-bucket", type=int, default=0, help="range bucket index 0..4 for --inspect")
     try:
         from isaaclab.app import AppLauncher
 
@@ -53,6 +56,8 @@ if __name__ == "__main__":
         raise RuntimeError("--backend isaac requested, but isaaclab.app is not installed in this venv")
     if _USE_ISAAC:
         _PRE_ARGS.enable_cameras = True
+        if _PRE_ARGS.inspect:
+            _PRE_ARGS.headless = False
         if sys.platform == "win32" and "--/app/vulkan" not in getattr(_PRE_ARGS, "kit_args", ""):
             _PRE_ARGS.kit_args = f"{getattr(_PRE_ARGS, 'kit_args', '')} --/app/vulkan=false".strip()
         print("[datagen] booting Isaac Sim (AppLauncher, enable_cameras=True)...", flush=True)
@@ -255,6 +260,7 @@ def simulate_clip_frames(
     min_containment: float = MIN_CROP_CONTAINMENT,
     max_attempts: int = 8,
     apply_ir_filters: bool = False,
+    track_ptz: bool = False,
 ) -> tuple[list[RigFrame], np.ndarray, float, int]:
     """Run one clip trajectory and regenerate if `in_crop_ratio < min_containment` (`0.95`)."""
     if n_frames < 1:
@@ -288,9 +294,10 @@ def simulate_clip_frames(
             pitch_rad=init_pitch,
             max_rate_rad_s=np.radians(90.0),
             tau_lag_s=0.06,
+            jitter_rad=0.0,
         )
 
-        # Tighten spawn margin on retries so fast targets stay well inside the crop window
+        # Tighten spawn margin on retries so fast targets stay well inside the steady crop window
         margin = max(0.28 - 0.04 * attempt, 0.10)
         min_agl = 60.0 if spec.bg_mode == "sky" else 22.0
         spawn = spawn_in_frustum(
@@ -303,13 +310,15 @@ def simulate_clip_frames(
             crop_margin=margin,
             rng=rng,
         )
-        # Lock initial PTZ aim onto the spawned target so narrow telephoto lenses start framed
-        aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, spawn.xyz)
-        jitter_aim = rng.uniform(-0.12 * ir_opt.crop_fov_rad, 0.12 * ir_opt.crop_fov_rad, size=2)
-        ptz = ptz.with_angles(aim_yaw + float(jitter_aim[0]), aim_pitch + float(jitter_aim[1]))
-
         pos = np.array(spawn.xyz, dtype=np.float64)
-        vel = _class_velocity_mps(spec.class_name, rng) * (0.75 ** attempt)
+        vel = _class_velocity_mps(spec.class_name, rng) * (0.72 ** attempt)
+
+        # Aim steady camera at the clip's trajectory midpoint so target stays cleanly inside crop without shaking
+        clip_dur_s = max((n_frames - 1) * dt_s, 0.0)
+        mid_xyz = pos + 0.5 * vel * clip_dur_s
+        mid_xyz[2] = max(mid_xyz[2], float(ground.at(mid_xyz[0], mid_xyz[1])) + 15.0)
+        aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, mid_xyz)
+        ptz = ptz.with_angles(aim_yaw, aim_pitch)
         horiz_speed = float(np.hypot(vel[0], vel[1]))
         actor_yaw = float(np.arctan2(vel[1], vel[0]))
         base_pitch = (
@@ -384,7 +393,8 @@ def simulate_clip_frames(
                 flush=True,
             )
             pos = pos + vel * dt_s
-            ptz = step_ptz(ptz, lead_xyz, dt_s, rng=rng)
+            if track_ptz:
+                ptz = step_ptz(ptz, lead_xyz, dt_s, rng=rng)
 
         in_crop_ratio = float(np.mean([f.in_crop for f in frames]))
         last_frames, last_xyz, last_ratio = frames, track_xyz, in_crop_ratio
@@ -601,6 +611,7 @@ def generate_dataset(
     backend: RigBackend | None = None,
     seed: int = 0,
     apply_ir_filters: bool = False,
+    track_ptz: bool = False,
 ) -> list[ClipResult]:
     """Generate `clips` stratified across range buckets and write each clip directory."""
     if clips < 1:
@@ -626,7 +637,13 @@ def generate_dataset(
             continue
         spec = sample_clip_spec(clip_idx, cfg, catalog, seed=seed + clip_idx * 131)
         frames, track_xyz, ratio, attempts = simulate_clip_frames(
-            spec, cfg, ground, backend, n_frames=n_frames, apply_ir_filters=apply_ir_filters
+            spec,
+            cfg,
+            ground,
+            backend,
+            n_frames=n_frames,
+            apply_ir_filters=apply_ir_filters,
+            track_ptz=track_ptz,
         )
         track_features = compute_track_features(spec, frames, track_xyz, dt_s)
         b_lo, b_hi = int(spec.bucket_m[0]), int(spec.bucket_m[1])
@@ -780,6 +797,9 @@ def main() -> int:
         parser.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
         parser.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
         parser.add_argument("--ir-filters", action="store_true", help="enable NETD/FPN/heat-shimmer filters in IR")
+        parser.add_argument("--track-ptz", action="store_true", help="slew PTZ to track target (default: steady camera)")
+        parser.add_argument("--inspect", action="store_true", help="open Isaac Sim GUI with full colored scene & free-fly")
+        parser.add_argument("--inspect-bucket", type=int, default=0, help="range bucket index 0..4 for --inspect")
         parser.add_argument("--headless", action="store_true", default=True)
         args = parser.parse_args()
         sim_app = None
@@ -795,7 +815,56 @@ def main() -> int:
         )
         print(f"[datagen] active backend: {type(backend).__name__} -> out={out_root}", flush=True)
 
+        if getattr(args, "inspect", False):
+            if not isinstance(backend, IsaacReplicatorBackend) or sim_app is None:
+                raise RuntimeError("--inspect requires Isaac Sim GUI (run on the GPU PC with --backend isaac)")
+            catalog = load_catalog()
+            bucket_idx = int(getattr(args, "inspect_bucket", 0)) % len(RANGE_BUCKETS_M)
+            spec = sample_clip_spec(bucket_idx, cfg, catalog, seed=args.seed)
+            rng = np.random.default_rng(spec.seed)
+            eo_opt = camera_optics(cfg, "eo", spec.focal_mm)
+            ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+
+            cand_xy = rng.uniform(-2400.0, 2400.0, size=(8, 2))
+            cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
+            best_i = int(np.argmax(cand_z))
+            cam_xyz = (float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1]), cand_z[best_i] + 22.0)
+            ptz = PTZState(
+                cam_xyz=cam_xyz,
+                yaw_rad=float(rng.uniform(-np.pi, np.pi)),
+                pitch_rad=0.14,
+                jitter_rad=0.0,
+            )
+            spawn = spawn_in_frustum(
+                ground, ptz, ir_opt, spec.bucket_m, bg_mode="sky", min_agl_m=60.0, crop_margin=0.20, rng=rng
+            )
+            aim_yaw, aim_pitch, _ = look_angles(cam_xyz, spawn.xyz)
+            ptz = ptz.with_angles(aim_yaw, aim_pitch)
+            actor = RigActor(
+                track_id=1,
+                asset=spec.asset,
+                span_m=spec.span_m,
+                xyz=spawn.xyz,
+                yaw_rad=aim_yaw + 0.6,
+                pitch_rad=-0.18 if spec.class_name == "quad" else 0.0,
+                body_color=spec.body_color,
+            )
+            backend.setup_inspect_scene(ptz, eo_opt, ir_opt, (actor,))
+            print(
+                f"[inspect] Ready! bucket={spec.bucket_m}m  asset={spec.asset.slug}  "
+                f"color={spec.body_color}  span={spec.span_m:.2f}m\n"
+                f"  Drone XYZ  : {tuple(round(v, 2) for v in spawn.xyz)} (dist={spawn.distance_m:.1f}m)\n"
+                f"  Camera XYZ : {tuple(round(v, 2) for v in cam_xyz)} (focal={spec.focal_mm:.1f}mm)\n"
+                f"  Cameras    : /World/Rig/SideViewCamera (active), /World/Rig/EOCamera, /World/Rig/IRCamera\n"
+                f"  Controls   : Hold Right-Click + WASD/QE to free-fly; switch cameras in Viewport top-left menu. Close window to exit.",
+                flush=True,
+            )
+            while sim_app.is_running():
+                backend._kit_app.update()
+            return 0
+
         apply_ir_filters = bool(getattr(args, "ir_filters", False))
+        track_ptz = bool(getattr(args, "track_ptz", False))
         if args.benchmark:
             bench_dir = out_root / "_d1_bench"
             d1 = benchmark_throughput(
@@ -821,6 +890,7 @@ def main() -> int:
                 backend=backend,
                 seed=args.seed,
                 apply_ir_filters=apply_ir_filters,
+                track_ptz=track_ptz,
             )
             spans = audit_bucket_spans(results, cfg)
             rep = pilot_report(out_root)
@@ -848,6 +918,7 @@ def main() -> int:
             backend=backend,
             seed=args.seed,
             apply_ir_filters=apply_ir_filters,
+            track_ptz=track_ptz,
         )
         elapsed = time.perf_counter() - started
         total_frames = sum(r.n_frames for r in results)

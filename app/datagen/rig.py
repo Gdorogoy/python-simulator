@@ -103,7 +103,7 @@ class PTZState:
     pitch_rad: float
     max_rate_rad_s: float = np.radians(45.0)  # 45 deg/s gimbal slew limit
     tau_lag_s: float = 0.12                   # first-order servo time constant
-    jitter_rad: float = 0.00015               # 0.15 mrad wind / tripod micro-jitter
+    jitter_rad: float = 0.0                   # disabled by default (drone turbulence modeled separately)
 
     def with_angles(self, yaw_rad: float, pitch_rad: float) -> "PTZState":
         max_pitch = np.radians(85.0)
@@ -637,8 +637,7 @@ class SyntheticRigBackend:
 class IsaacReplicatorBackend:
     """Hardware-raytraced Omniverse Replicator backend (requires a running `SimulationApp`)."""
 
-    SKY_SPHERE_RADIUS_M = 10_500.0
-    SKY_DEPTH_CUTOFF_M = 9_000.0
+    SKY_DEPTH_CUTOFF_M = 11_500.0
 
     def __init__(self, ground: GroundZ, cfg: DatagenConfig) -> None:
         import omni.kit.app
@@ -680,9 +679,15 @@ class IsaacReplicatorBackend:
         self.stage.DefinePrim("/World", "Xform")
         self.stage.DefinePrim("/World/Materials", "Scope")
         self.stage.DefinePrim("/World/Targets", "Xform")
+        self.stage.DefinePrim("/World/Rig", "Xform")
 
         terrain_prim = self.stage.DefinePrim("/World/Terrain", "Xform")
         terrain_prim.GetReferences().AddReference(DEFAULT_USD.as_posix())
+
+        # Hide decimated ColliderMesh so it never z-fights with VisualMesh in viewport or EO renders.
+        for desc in Usd.PrimRange(terrain_prim):
+            if desc.GetName() == "ColliderMesh":
+                UsdGeom.Imageable(desc).MakeInvisible()
 
         # Bind vertex-color UsdPreviewSurface onto terrain so VisualMesh never renders clay-gray.
         terrain_mat = self._create_vertex_color_material(
@@ -692,21 +697,25 @@ class IsaacReplicatorBackend:
             terrain_mat, UsdShade.Tokens.strongerThanDescendants
         )
 
-        # Daytime sky dome sphere + lighting (rich blue zenith -> atmospheric horizon).
-        self._sky_xform_op = self._build_daytime_sky_sphere()
-
+        # Light-blue daytime equirectangular DomeLight (visible sky + ambient daylight, zero shadow blocking,
+        # infinite depth in IR distance_to_image_plane).
+        sky_tex = self._ensure_daytime_sky_texture()
         sky_dome = UsdLux.DomeLight.Define(self.stage, Sdf.Path("/World/SkyDome"))
-        sky_dome.CreateIntensityAttr(650.0)
-        sky_dome.CreateColorAttr(Gf.Vec3f(0.62, 0.78, 0.98))
+        sky_dome.CreateIntensityAttr(1000.0)
+        sky_dome.CreateColorAttr(Gf.Vec3f(1.0, 1.0, 1.0))
+        sky_dome.CreateTextureFileAttr(Sdf.AssetPath(sky_tex.as_posix()))
+        sky_dome.CreateTextureFormatAttr(UsdLux.Tokens.latlong)
+        # Rotate DomeLight +90 deg around X so Y-up equirectangular zenith maps to world +Z up.
+        UsdGeom.Xformable(sky_dome.GetPrim()).AddRotateXOp().Set(90.0)
 
         sun_light = UsdLux.DistantLight.Define(self.stage, Sdf.Path("/World/SunLight"))
-        sun_light.CreateIntensityAttr(1800.0)
-        sun_light.CreateColorAttr(Gf.Vec3f(1.0, 0.97, 0.90))
+        sun_light.CreateIntensityAttr(2400.0)
+        sun_light.CreateColorAttr(Gf.Vec3f(1.0, 0.98, 0.92))
         sun_light.CreateAngleAttr(0.8)
         sun_xf = UsdGeom.Xformable(sun_light.GetPrim())
         sun_xf.AddRotateXYZOp().Set(Gf.Vec3f(-42.0, 0.0, 35.0))
 
-        # Pre-build tactical drone & bomb materials
+        # Pre-build tactical drone, bomb, bird & camera-rig materials
         self._body_materials: dict[str, object] = {}
         for cname, rgb_lin in DRONE_BODY_PALETTE.items():
             self._body_materials[cname] = self._create_solid_material(
@@ -718,6 +727,9 @@ class IsaacReplicatorBackend:
             )
         self._bomb_sand_mat = self._create_solid_material(
             "/World/Materials/Bomb_sand", BOMB_SAND_RGB, roughness=0.66, metallic=0.05
+        )
+        self._rig_marker_mat = self._create_solid_material(
+            "/World/Materials/RigHousing", (0.85, 0.35, 0.08), roughness=0.45, metallic=0.30
         )
 
         self.eo_cam = UsdGeom.Camera.Define(self.stage, Sdf.Path("/World/Rig/EOCamera"))
@@ -749,6 +761,39 @@ class IsaacReplicatorBackend:
         self._eo_optics: Optics | None = None
         self._ir_optics: Optics | None = None
         self._last_step_key: tuple | None = None
+
+    @staticmethod
+    def _ensure_daytime_sky_texture():
+        """Generate a 360-deg light-blue daytime sky gradient PNG for UsdLux.DomeLight."""
+        from pathlib import Path
+
+        from imageio.v3 import imwrite
+
+        sky_path = Path(__file__).resolve().parent / "assets" / "daytime_sky_equirect.png"
+        if sky_path.exists():
+            return sky_path
+
+        h, w = 128, 256
+        # Row 0 = zenith (+90 deg), row h/2 = horizon (0 deg), row h-1 = nadir (-90 deg)
+        lat = np.linspace(0.5 * np.pi, -0.5 * np.pi, h, dtype=np.float32)
+        zenith = np.array([105.0, 175.0, 245.0], dtype=np.float32)   # clear light-blue sky
+        horizon = np.array([196.0, 224.0, 248.0], dtype=np.float32)  # bright pale-blue horizon
+        ground_bounce = np.array([150.0, 148.0, 132.0], dtype=np.float32)
+
+        img = np.zeros((h, w, 3), dtype=np.uint8)
+        for i, ang in enumerate(lat):
+            s = float(np.sin(ang))
+            if s >= 0.0:
+                t = float(np.clip(1.0 - s ** 0.55, 0.0, 1.0))
+                col = (1.0 - t) * zenith + t * horizon
+            else:
+                t = float(np.clip(-s / 0.45, 0.0, 1.0))
+                col = (1.0 - t) * horizon + t * ground_bounce
+            img[i, :] = np.clip(np.round(col), 0, 255).astype(np.uint8)
+
+        sky_path.parent.mkdir(parents=True, exist_ok=True)
+        imwrite(sky_path, img)
+        return sky_path
 
     def _create_solid_material(
         self, mat_path: str, rgb_lin: tuple[float, float, float], *, roughness: float, metallic: float
@@ -788,60 +833,6 @@ class IsaacReplicatorBackend:
         shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
         mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
         return mat
-
-    def _build_daytime_sky_sphere(self):
-        """Create an unlit daytime blue gradient sky dome mesh centered on the camera."""
-        Gf, Sdf, UsdGeom, UsdShade = self._Gf, self._Sdf, self._UsdGeom, self._UsdShade
-        n_lat, n_lon = 20, 40
-        r = self.SKY_SPHERE_RADIUS_M
-
-        lats = np.linspace(-0.35 * np.pi, 0.5 * np.pi, n_lat)
-        lons = np.linspace(0.0, 2.0 * np.pi, n_lon, endpoint=False)
-        pts = []
-        cols = []
-        zenith = np.array([0.16, 0.40, 0.84], dtype=np.float32)
-        horizon = np.array([0.66, 0.80, 0.95], dtype=np.float32)
-        ground_haze = np.array([0.52, 0.50, 0.44], dtype=np.float32)
-
-        for lat in lats:
-            sin_lat, cos_lat = float(np.sin(lat)), float(np.cos(lat))
-            if sin_lat >= 0.0:
-                t = float(np.clip(1.0 - sin_lat ** 0.65, 0.0, 1.0))
-                c = (1.0 - t) * zenith + t * horizon
-            else:
-                t = float(np.clip(-sin_lat / 0.5, 0.0, 1.0))
-                c = (1.0 - t) * horizon + t * ground_haze
-            for lon in lons:
-                pts.append(Gf.Vec3f(r * cos_lat * float(np.cos(lon)), r * cos_lat * float(np.sin(lon)), r * sin_lat))
-                cols.append(Gf.Vec3f(float(c[0]), float(c[1]), float(c[2])))
-
-        counts = []
-        indices = []
-        for i in range(n_lat - 1):
-            for j in range(n_lon):
-                jn = (j + 1) % n_lon
-                v00, v10 = i * n_lon + j, i * n_lon + jn
-                v01, v11 = (i + 1) * n_lon + j, (i + 1) * n_lon + jn
-                # Wind inward so camera inside the sphere sees front faces (doubleSided also enabled)
-                counts.extend([3, 3])
-                indices.extend([v00, v11, v10, v00, v01, v11])
-
-        sky_mesh = UsdGeom.Mesh.Define(self.stage, Sdf.Path("/World/SkySphere"))
-        sky_mesh.CreatePointsAttr(pts)
-        sky_mesh.CreateFaceVertexCountsAttr(counts)
-        sky_mesh.CreateFaceVertexIndicesAttr(indices)
-        sky_mesh.CreateDoubleSidedAttr(True)
-        sky_mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
-        pv = UsdGeom.PrimvarsAPI(sky_mesh.GetPrim()).CreatePrimvar(
-            "displayColor", Sdf.ValueTypeNames.Color3fArray, UsdGeom.Tokens.vertex
-        )
-        pv.Set(cols)
-
-        sky_mat = self._create_vertex_color_material(
-            "/World/Materials/DaytimeSkyMat", roughness=1.0, emissive=True
-        )
-        UsdShade.MaterialBindingAPI.Apply(sky_mesh.GetPrim()).Bind(sky_mat)
-        return UsdGeom.Xformable(sky_mesh.GetPrim()).AddTranslateOp()
 
     def _normalize_and_color_model(self, actor_prim, actor: RigActor) -> None:
         """Auto-orient Y-up->Z-up, normalize to 1.0 m unit span, and apply tactical + sand bomb colors."""
@@ -940,11 +931,12 @@ class IsaacReplicatorBackend:
         cam.GetFocalLengthAttr().Set(float(optics.focal_mm))
 
         # USD camera looks down -Z with +Y up. Row-vector composition: rotate X(90+pitch), then Z(yaw-90).
+        # IMPORTANT: use SetTranslateOnly() — SetTranslate() in Pixar Gf resets the rotation block to identity!
         rot_x = Gf.Rotation(Gf.Vec3d(1.0, 0.0, 0.0), 90.0 + float(np.degrees(ptz.pitch_rad)))
         rot_z = Gf.Rotation(Gf.Vec3d(0.0, 0.0, 1.0), float(np.degrees(ptz.yaw_rad)) - 90.0)
         mat = Gf.Matrix4d(1.0)
         mat.SetRotate(rot_x * rot_z)
-        mat.SetTranslate(Gf.Vec3d(*[float(v) for v in ptz.cam_xyz]))
+        mat.SetTranslateOnly(Gf.Vec3d(*[float(v) for v in ptz.cam_xyz]))
         xform_op.Set(mat)
 
     def _sync_actors(self, actors: Sequence[RigActor]) -> None:
@@ -981,8 +973,77 @@ class IsaacReplicatorBackend:
             )
             m_pose = Gf.Matrix4d(1.0)
             m_pose.SetRotate(rot)
-            m_pose.SetTranslate(Gf.Vec3d(*[float(v) for v in actor.xyz]))
+            m_pose.SetTranslateOnly(Gf.Vec3d(*[float(v) for v in actor.xyz]))
             self._actor_ops[actor.track_id].Set(m_scale * m_pose)
+
+    def setup_inspect_scene(
+        self,
+        ptz: PTZState,
+        eo_optics: Optics,
+        ir_optics: Optics,
+        actors: Sequence[RigActor],
+    ) -> None:
+        """Populate the full colored scene + visible camera tower + side-view camera for free-fly GUI inspection."""
+        Gf, Sdf, UsdGeom, UsdShade = self._Gf, self._Sdf, self._UsdGeom, self._UsdShade
+        self._eo_optics = eo_optics
+        self._ir_optics = ir_optics
+        self._sync_camera(self.eo_cam, self._eo_cam_op, ptz, eo_optics)
+        self._sync_camera(self.ir_cam, self._ir_cam_op, ptz, ir_optics)
+        self._sync_actors(actors)
+
+        # Visible orange camera rig housing & mast at ptz.cam_xyz so you can spot the camera tower while free-flying
+        rig_vis = self.stage.DefinePrim("/World/Rig/TowerMarker", "Xform")
+        box = UsdGeom.Cube.Define(self.stage, Sdf.Path("/World/Rig/TowerMarker/CameraBody"))
+        box.CreateSizeAttr(0.8)
+        UsdGeom.Xformable(box.GetPrim()).AddTranslateOp().Set(
+            Gf.Vec3d(ptz.cam_xyz[0], ptz.cam_xyz[1], ptz.cam_xyz[2] - 0.8)
+        )
+        mast = UsdGeom.Cylinder.Define(self.stage, Sdf.Path("/World/Rig/TowerMarker/Mast"))
+        mast.CreateRadiusAttr(0.18)
+        mast.CreateHeightAttr(20.0)
+        mast.CreateAxisAttr(UsdGeom.Tokens.z)
+        UsdGeom.Xformable(mast.GetPrim()).AddTranslateOp().Set(
+            Gf.Vec3d(ptz.cam_xyz[0], ptz.cam_xyz[1], ptz.cam_xyz[2] - 11.0)
+        )
+        UsdShade.MaterialBindingAPI.Apply(rig_vis).Bind(
+            self._rig_marker_mat, UsdShade.Tokens.strongerThanDescendants
+        )
+
+        # Add a side-view camera aimed straight at the primary drone so you see its colored body + sand bomb from the side
+        if actors:
+            lead = actors[0]
+            lx, ly, lz = lead.xyz
+            side_dist = max(2.8 * float(lead.span_m), 2.2)
+            # Place side camera perpendicular to drone yaw, slightly elevated
+            side_yaw = lead.yaw_rad + 0.55 * np.pi
+            sx = lx + side_dist * float(np.cos(side_yaw))
+            sy = ly + side_dist * float(np.sin(side_yaw))
+            sz = lz + 0.45 * float(lead.span_m)
+            look_y, look_p, _ = look_angles((sx, sy, sz), (lx, ly, lz))
+
+            side_cam = UsdGeom.Camera.Define(self.stage, Sdf.Path("/World/Rig/SideViewCamera"))
+            side_cam.CreateClippingRangeAttr(Gf.Vec2f(0.1, float(self.cfg.far_clip_m)))
+            side_cam.GetHorizontalApertureAttr().Set(36.0)
+            side_cam.GetFocalLengthAttr().Set(35.0)
+            rot_x = Gf.Rotation(Gf.Vec3d(1.0, 0.0, 0.0), 90.0 + float(np.degrees(look_p)))
+            rot_z = Gf.Rotation(Gf.Vec3d(0.0, 0.0, 1.0), float(np.degrees(look_y)) - 90.0)
+            m_side = Gf.Matrix4d(1.0)
+            m_side.SetRotate(rot_x * rot_z)
+            m_side.SetTranslateOnly(Gf.Vec3d(sx, sy, sz))
+            UsdGeom.Xformable(side_cam.GetPrim()).AddTransformOp().Set(m_side)
+
+            # Aim the interactive Isaac Sim GUI viewport at SideViewCamera so free-fly starts right next to the drone
+            try:
+                from omni.kit.viewport.utility import get_active_viewport
+
+                vp = get_active_viewport()
+                if vp is not None:
+                    vp.set_active_camera("/World/Rig/SideViewCamera")
+            except Exception:
+                pass
+
+        for _ in range(6):
+            self._kit_app.update()
 
     def _step_if_needed(
         self, ptz: PTZState, eo_optics: Optics, ir_optics: Optics, actors: Sequence[RigActor]
@@ -1000,7 +1061,6 @@ class IsaacReplicatorBackend:
         )
         if key == self._last_step_key:
             return
-        self._sky_xform_op.Set(self._Gf.Vec3d(*[float(v) for v in ptz.cam_xyz]))
         self._sync_camera(self.eo_cam, self._eo_cam_op, ptz, eo_optics)
         self._sync_camera(self.ir_cam, self._ir_cam_op, ptz, ir_optics)
         self._sync_actors(actors)
