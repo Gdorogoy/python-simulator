@@ -198,6 +198,105 @@ def make_sky_thermal_field(
     return (horizon_grad + cloud_amp_k * wisps).astype(np.float32)
 
 
+def _compose_ir_cuda(
+    seg: np.ndarray,
+    normals: np.ndarray,
+    depth_m: np.ndarray,
+    *,
+    sun: SunState,
+    materials: dict[int, ThermalMaterial],
+    hotspots: Sequence[Hotspot2D],
+    visibility_m: float,
+    netd_k: float,
+    rng: np.random.Generator,
+    fpn: np.ndarray | None,
+    focal_mm: float,
+    wht: WhiteHot,
+    enable_shimmer: bool,
+    sky_thermal_offset_k: np.ndarray | None,
+    psf_sigma_px: float,
+    debug: bool,
+) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
+    """GPU-accelerated thermal synthesis in PyTorch CUDA (avoids CPU RAM temp buffers)."""
+    import torch
+    import torch.nn.functional as F
+
+    dev = torch.device("cuda")
+    seg_t = torch.from_numpy(np.ascontiguousarray(seg)).to(dev, non_blocking=True)
+    nrm_t = torch.from_numpy(np.ascontiguousarray(normals, dtype=np.float32)).to(dev, non_blocking=True)
+    dep_t = torch.from_numpy(np.ascontiguousarray(depth_m, dtype=np.float32)).to(dev, non_blocking=True)
+
+    sun_dir = torch.tensor(sun.direction, dtype=torch.float32, device=dev)
+    cos_inc = torch.clamp((nrm_t * sun_dir).sum(dim=-1), 0.0, 1.0)
+
+    gnd = materials[SEG_GROUND]
+    eps = torch.full(seg_t.shape, float(gnd.epsilon), dtype=torch.float32, device=dev)
+    dt = torch.zeros(seg_t.shape, dtype=torch.float32, device=dev)
+    inertia = torch.full(seg_t.shape, float(gnd.inertia_k), dtype=torch.float32, device=dev)
+    for seg_id, mat in materials.items():
+        if seg_id == SEG_GROUND:
+            continue
+        m = seg_t == seg_id
+        if m.any():
+            eps[m] = float(mat.epsilon)
+            dt[m] = float(mat.delta_t_k)
+            inertia[m] = float(mat.inertia_k)
+
+    t = float(sun.t_amb_k) + float(sun.solar_weight) * (SOLAR_GAIN_K * cos_inc + inertia)
+    is_sky = seg_t == SEG_SKY
+    t = torch.where(seg_t >= 100, float(sun.t_amb_k) + dt, t)
+
+    if hotspots:
+        for spot in hotspots:
+            m = seg_t == spot.seg_id
+            if not m.any():
+                continue
+            ys, xs = torch.nonzero(m, as_tuple=True)
+            sigma = max(float(spot.radius_px), 0.75)
+            d2 = (xs.float() - float(spot.u_px)) ** 2 + (ys.float() - float(spot.v_px)) ** 2
+            w = torch.exp(-0.5 * d2 / (sigma * sigma))
+            t[ys, xs] += float(spot.delta_t_k) * w
+            eps[ys, xs] = torch.clamp(eps[ys, xs] + w * (float(spot.epsilon) - eps[ys, xs]), 0.0, 1.0)
+
+    sky_temp = torch.full_like(t, float(sun.t_amb_k - SKY_DEPRESSION_K))
+    if sky_thermal_offset_k is not None and sky_thermal_offset_k.shape == seg.shape:
+        sky_temp = sky_temp + torch.from_numpy(np.ascontiguousarray(sky_thermal_offset_k, dtype=np.float32)).to(dev)
+    t = torch.where(is_sky, sky_temp, t)
+
+    tau = torch.exp(-float(beam_extinction(visibility_m)) * torch.nan_to_num(dep_t, posinf=1e6))
+    surface = eps * t + (1.0 - eps) * float(sun.t_amb_k)
+    attenuated = tau * surface + (1.0 - tau) * float(sun.t_amb_k)
+    t = torch.where(is_sky, t, attenuated)
+
+    if psf_sigma_px > 0.0:
+        rad = max(int(round(3.0 * psf_sigma_px)), 1)
+        coords = torch.arange(-rad, rad + 1, dtype=torch.float32, device=dev)
+        k1 = torch.exp(-0.5 * (coords / float(psf_sigma_px)) ** 2)
+        k1 = k1 / k1.sum()
+        t4 = t[None, None]
+        t4 = F.conv2d(F.pad(t4, (rad, rad, 0, 0), mode="reflect"), k1.view(1, 1, 1, -1))
+        t4 = F.conv2d(F.pad(t4, (0, 0, rad, rad), mode="reflect"), k1.view(1, 1, -1, 1))
+        t = t4[0, 0]
+
+    if netd_k > 0.0:
+        seed_i = int(rng.integers(0, 2**31 - 1))
+        gen = torch.Generator(device=dev).manual_seed(seed_i)
+        t = t + torch.randn(t.shape, generator=gen, device=dev, dtype=torch.float32) * float(netd_k)
+    if fpn is not None:
+        t = t + torch.from_numpy(np.ascontiguousarray(fpn, dtype=np.float32)).to(dev)
+
+    span = max(float(wht.t_max_k - wht.t_min_k), 1e-6)
+    norm = torch.clamp((t - float(wht.t_min_k)) / span, 0.0, 1.0)
+    img_u8 = torch.round(255.0 * torch.pow(norm, float(wht.gamma))).to(torch.uint8).cpu().numpy()
+
+    if enable_shimmer and focal_mm >= SHIMMER_MIN_FOCAL_MM:
+        img_u8 = apply_heat_shimmer(img_u8, focal_mm=focal_mm, rng=rng)
+
+    if debug:
+        return img_u8, t.cpu().numpy()
+    return img_u8
+
+
 def compose_ir(
     seg: np.ndarray,
     normals: np.ndarray,
@@ -227,6 +326,32 @@ def compose_ir(
 
     if seg.shape != depth_m.shape or normals.shape[:2] != seg.shape:
         raise ValueError(f"shape mismatch: seg {seg.shape}, depth {depth_m.shape}, normals {normals.shape}")
+
+    if seg.size >= 65_536:
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                return _compose_ir_cuda(
+                    seg,
+                    normals,
+                    depth_m,
+                    sun=sun,
+                    materials=materials,
+                    hotspots=hotspots,
+                    visibility_m=visibility_m,
+                    netd_k=netd_k,
+                    rng=rng,
+                    fpn=fpn,
+                    focal_mm=focal_mm,
+                    wht=wht,
+                    enable_shimmer=enable_shimmer,
+                    sky_thermal_offset_k=sky_thermal_offset_k,
+                    psf_sigma_px=psf_sigma_px,
+                    debug=debug,
+                )
+        except Exception:
+            pass
 
     # 1. background: sun-driven heating, scaled by how directly each face meets the sun.
     #    solar_weight -> 0 at the horizon is what produces the dawn/dusk thermal crossover.

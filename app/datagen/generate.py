@@ -15,6 +15,7 @@ Definition-of-done command (`plan.md` Part 1):
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import sys
 import time
@@ -81,6 +82,7 @@ from app.datagen.rig import (
     SyntheticRigBackend,
     camera_optics,
     look_angles,
+    project_world_to_pixel,
     render_rig_frame,
     spawn_in_frustum,
     step_ptz,
@@ -600,6 +602,328 @@ def parse_shard(shard: str) -> tuple[int, int]:
     raise ValueError(f"shard index {i} out of range for {n} shards")
 
 
+class _StreamVideoWriter:
+    """Streams RGB/gray uint8 frames directly to an `.mp4` file without buffering the whole clip in RAM."""
+
+    def __init__(self, path: Path, fps: int) -> None:
+        self.path = path
+        self.fps = fps
+        self._writer = None
+        self._fallback_frames: list[np.ndarray] | None = None
+        try:
+            import imageio
+
+            self._writer = imageio.get_writer(str(path), fps=fps, macro_block_size=1)
+        except Exception:
+            self._fallback_frames = []
+
+    def append(self, frame: np.ndarray) -> None:
+        arr = np.ascontiguousarray(frame, dtype=np.uint8)
+        if self._writer is not None:
+            self._writer.append_data(arr)
+        elif self._fallback_frames is not None:
+            self._fallback_frames.append(arr)
+
+    def close(self) -> None:
+        if self._writer is not None:
+            self._writer.close()
+            self._writer = None
+        elif self._fallback_frames is not None and self._fallback_frames:
+            _write_mp4_or_npz(self.path, self._fallback_frames, self.fps)
+            self._fallback_frames = None
+
+
+def _plan_clip_trajectory(
+    spec: ClipSpec,
+    cfg: DatagenConfig,
+    ground: GroundZ,
+    ir_opt: Optics,
+    *,
+    n_frames: int,
+    min_containment: float = MIN_CROP_CONTAINMENT,
+    max_attempts: int = 8,
+    track_ptz: bool = False,
+) -> tuple[PTZState, np.ndarray, np.ndarray, list[np.ndarray], np.random.Generator, int]:
+    """Analytically verify >=95% crop containment BEFORE rendering any GPU frames (saves retries & RAM)."""
+    dt_s = 1.0 / cfg.fps
+    clip_dur_s = max((n_frames - 1) * dt_s, 0.0)
+    best_plan = None
+
+    for attempt in range(max_attempts):
+        rng = np.random.default_rng(spec.seed + attempt * 997)
+        cand_xy = rng.uniform(-2400.0, 2400.0, size=(8, 2))
+        cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
+        best_i = int(np.argmax(cand_z))
+        cam_x, cam_y = float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1])
+        cam_z = cand_z[best_i] + 22.0
+
+        init_pitch = (
+            float(rng.uniform(0.13, 0.24))
+            if spec.bg_mode == "sky"
+            else (float(rng.uniform(0.02, 0.06)) if spec.bg_mode == "horizon" else float(rng.uniform(-0.06, -0.01)))
+        )
+        ptz = PTZState(
+            cam_xyz=(cam_x, cam_y, cam_z),
+            yaw_rad=float(rng.uniform(-np.pi, np.pi)),
+            pitch_rad=init_pitch,
+            max_rate_rad_s=np.radians(90.0),
+            tau_lag_s=0.06,
+            jitter_rad=0.0,
+        )
+
+        margin = max(0.28 - 0.04 * attempt, 0.10)
+        min_agl = 60.0 if spec.bg_mode == "sky" else 22.0
+        spawn = spawn_in_frustum(
+            ground,
+            ptz,
+            ir_opt,
+            spec.bucket_m,
+            bg_mode=spec.bg_mode,
+            min_agl_m=min_agl,
+            crop_margin=margin,
+            rng=rng,
+        )
+        pos = np.array(spawn.xyz, dtype=np.float64)
+        vel = _class_velocity_mps(spec.class_name, rng) * (0.65 ** attempt)
+
+        mid_xyz = pos + 0.5 * vel * clip_dur_s
+        mid_xyz[2] = max(mid_xyz[2], float(ground.at(mid_xyz[0], mid_xyz[1])) + 15.0)
+        aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, mid_xyz)
+        ptz = ptz.with_angles(aim_yaw, aim_pitch)
+
+        flock_offsets = [np.zeros(3, dtype=np.float64)]
+        for _ in range(1, spec.flock_count):
+            flock_offsets.append(rng.normal(0.0, 2.8 * spec.span_m, size=3))
+
+        # Fast analytical containment check (0 GPU frames rendered)
+        sim_ptz = ptz
+        sim_pos = pos.copy()
+        in_count = 0
+        for fi in range(n_frames):
+            t_s = fi * dt_s
+            bob_z = 0.18 * spec.span_m * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s)) if spec.flap_hz > 0.0 else 0.0
+            lead = sim_pos + np.array([0.0, 0.0, bob_z], dtype=np.float64)
+            lead[2] = max(lead[2], float(ground.at(lead[0], lead[1])) + 15.0)
+            proj = project_world_to_pixel(sim_ptz, ir_opt, lead)
+            if proj is not None:
+                u, v, _ = proj
+                if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
+                    in_count += 1
+            sim_pos = sim_pos + vel * dt_s
+            if track_ptz:
+                sim_ptz = step_ptz(sim_ptz, lead, dt_s, rng=rng)
+
+        best_plan = (ptz, pos, vel, flock_offsets, rng, attempt + 1)
+        if (in_count / max(n_frames, 1)) >= min_containment:
+            return best_plan
+
+    assert best_plan is not None
+    return best_plan
+
+
+def stream_clip_to_disk(
+    clip_dir: str | Path,
+    *,
+    spec: ClipSpec,
+    cfg: DatagenConfig,
+    ground: GroundZ,
+    backend: RigBackend,
+    n_frames: int,
+    apply_ir_filters: bool = False,
+    track_ptz: bool = False,
+) -> ClipResult:
+    """Render and stream `regular.mp4`, `eo.mp4`, `ir.mp4` frame-by-frame (constant low RAM)."""
+    clip_dir = Path(clip_dir)
+    clip_dir.mkdir(parents=True, exist_ok=True)
+
+    eo_opt = camera_optics(cfg, "eo", spec.focal_mm)
+    ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+    dt_s = 1.0 / cfg.fps
+
+    ptz, pos, vel, flock_offsets, rng, attempts = _plan_clip_trajectory(
+        spec, cfg, ground, ir_opt, n_frames=n_frames, track_ptz=track_ptz
+    )
+    horiz_speed = float(np.hypot(vel[0], vel[1]))
+    actor_yaw = float(np.arctan2(vel[1], vel[0]))
+    base_pitch = -float(np.radians(np.clip(horiz_speed * 0.65, 6.0, 22.0))) if spec.class_name == "quad" else 0.0
+
+    fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
+    sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
+
+    eo_w, eo_h = cfg.native_res("eo")
+    ir_w, ir_h = cfg.native_res("ir")
+    eo_crop = cfg.train_crop_px("eo")
+    ir_crop = cfg.train_crop_px("ir")
+    eo_ox, eo_oy = crop_origin((eo_w, eo_h), eo_crop)
+    ir_ox, ir_oy = crop_origin((ir_w, ir_h), ir_crop)
+
+    reg_writer = _StreamVideoWriter(clip_dir / "regular.mp4", cfg.fps)
+    eo_writer = _StreamVideoWriter(clip_dir / "eo.mp4", cfg.fps)
+    ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", cfg.fps)
+
+    track_xyz = np.zeros((n_frames, 3), dtype=np.float64)
+    in_crop_flags: list[bool] = []
+    aspect_ratios: list[float] = []
+    cols: dict[str, list] = {
+        "frame": [], "class_id": [], "cx": [], "cy": [], "w": [], "h": [], "track_id": [], "occluded": [],
+    }
+
+    try:
+        for frame_idx in range(n_frames):
+            t_s = frame_idx * dt_s
+            bob_z = 0.18 * spec.span_m * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s)) if spec.flap_hz > 0.0 else 0.0
+            flap_roll = (
+                0.14 * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s))
+                if spec.flap_hz > 0.0
+                else 0.08 * float(np.sin(1.7 * t_s))
+            )
+            lead_xyz = pos + np.array([0.0, 0.0, bob_z], dtype=np.float64)
+            lead_xyz[2] = max(lead_xyz[2], float(ground.at(lead_xyz[0], lead_xyz[1])) + 15.0)
+            track_xyz[frame_idx] = lead_xyz
+
+            actors = [
+                RigActor(
+                    track_id=i + 1,
+                    asset=spec.asset,
+                    span_m=spec.span_m,
+                    xyz=(float(lead_xyz[0] + off[0]), float(lead_xyz[1] + off[1]), float(lead_xyz[2] + off[2])),
+                    yaw_rad=actor_yaw,
+                    pitch_rad=base_pitch,
+                    roll_rad=flap_roll,
+                    body_color=spec.body_color,
+                )
+                for i, off in enumerate(flock_offsets)
+            ]
+            sky_frame = np.roll(sky_base, shift=int(round(frame_idx * 0.5)), axis=1)
+            frame = render_rig_frame(
+                backend,
+                ptz=ptz,
+                eo_optics=eo_opt,
+                ir_optics=ir_opt,
+                actors=actors,
+                sun=spec.sun,
+                visibility_m=spec.visibility_m,
+                netd_k=(cfg.netd_mk / 1000.0) if apply_ir_filters else 0.0,
+                fpn=fpn,
+                enable_shimmer=apply_ir_filters,
+                sky_thermal_offset_k=sky_frame,
+                psf_sigma_px=0.65,
+                return_temp=False,
+                rng=rng,
+            )
+
+            reg_writer.append(frame.regular_rgb if frame.regular_rgb is not None else frame.eo_rgb)
+            eo_writer.append(crop_square(frame.eo_rgb, eo_ox, eo_oy, eo_crop))
+            ir_writer.append(crop_square(frame.ir_u8, ir_ox, ir_oy, ir_crop))
+
+            in_crop_flags.append(bool(frame.in_crop))
+            for idx_b, (track_id, class_id, cx, cy, bw, bh) in enumerate(frame.boxes):
+                cols["frame"].append(frame_idx)
+                cols["class_id"].append(class_id)
+                cols["cx"].append(cx)
+                cols["cy"].append(cy)
+                cols["w"].append(bw)
+                cols["h"].append(bh)
+                cols["track_id"].append(track_id)
+                cols["occluded"].append(0)
+                if idx_b == 0:
+                    aspect_ratios.append(bw / max(bh, 1e-6))
+
+            print(
+                f"[datagen] clip={spec.clip_idx} frame={frame_idx + 1}/{n_frames} "
+                f"asset={spec.asset.slug} in_crop={frame.in_crop}",
+                flush=True,
+            )
+            pos = pos + vel * dt_s
+            if track_ptz:
+                ptz = step_ptz(ptz, lead_xyz, dt_s, rng=rng)
+            del frame
+    finally:
+        reg_writer.close()
+        eo_writer.close()
+        ir_writer.close()
+
+    in_crop_ratio = float(np.mean(in_crop_flags)) if in_crop_flags else 0.0
+
+    # Compute §5.2 track features from track_xyz and streamed boxes without keeping pixel buffers
+    if len(track_xyz) >= 2:
+        vel_arr = np.diff(track_xyz, axis=0) / max(dt_s, 1e-6)
+        speeds = np.linalg.norm(vel_arr, axis=1)
+        median_speed = float(np.median(speeds))
+        p90_speed = float(np.percentile(speeds, 90))
+    else:
+        median_speed = p90_speed = 0.0
+    if len(track_xyz) >= 3:
+        acc = np.diff(track_xyz, n=2, axis=0) / max(dt_s * dt_s, 1e-6)
+        curvature = float(np.mean(np.linalg.norm(acc, axis=1)) / max(median_speed ** 2, 1.0))
+    else:
+        curvature = 0.0
+    z_series = track_xyz[:, 2]
+    z_detrended = z_series - np.linspace(z_series[0], z_series[-1], len(z_series))
+    bob_amp_m = float(0.5 * (z_detrended.max() - z_detrended.min()))
+    ar_var = float(np.var(aspect_ratios)) if len(aspect_ratios) >= 2 else 0.0
+    track_features: dict[str, float | int] = {
+        "median_speed_mps": round(median_speed, 3),
+        "p90_speed_mps": round(p90_speed, 3),
+        "vertical_bob_amp_m": round(bob_amp_m, 4),
+        "flap_hz": round(spec.flap_hz, 3),
+        "aspect_ratio_var": round(ar_var, 6),
+        "ir_hotspot_count": len(spec.asset.hotspots),
+        "peak_delta_t_k": round(spec.asset.peak_delta_t_k, 2),
+        "trajectory_curvature": round(curvature, 6),
+    }
+
+    npz_cols = {
+        k: np.asarray(v, dtype=np.int32 if k in ("frame", "class_id", "track_id", "occluded") else np.float32)
+        for k, v in cols.items()
+    }
+    np.savez(clip_dir / "labels.npz", **npz_cols)
+    yolo_stats = export_clip(npz_cols, cfg=cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames)
+
+    metadata = {
+        "clip_idx": spec.clip_idx,
+        "seed": spec.seed,
+        "sensor_tier": spec.sensor_tier,
+        "fps": cfg.fps,
+        "n_frames": n_frames,
+        "bucket_m": list(spec.bucket_m),
+        "class_name": spec.class_name,
+        "class_id": spec.asset.class_id,
+        "asset_slug": spec.asset.slug,
+        "body_color": spec.body_color,
+        "span_m": round(spec.span_m, 3),
+        "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
+        "flock_count": spec.flock_count,
+        "focal_mm": round(spec.focal_mm, 2),
+        "bg_mode": spec.bg_mode,
+        "sun_elevation_deg": round(spec.sun.elevation_deg, 2),
+        "t_amb_k": round(spec.sun.t_amb_k, 2),
+        "visibility_m": round(spec.visibility_m, 1),
+        "sector_id": spec.sector_id,
+        "split": spec.split,
+        "in_crop_ratio": round(in_crop_ratio, 4),
+        "attempts": attempts,
+        "crop_windows": {
+            "eo": {"ox": eo_ox, "oy": eo_oy, "crop_px": eo_crop},
+            "ir": {"ox": ir_ox, "oy": ir_oy, "crop_px": ir_crop},
+        },
+        "track_features": track_features,
+    }
+    if cfg.write_metadata:
+        (clip_dir / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+
+    gc.collect()
+    return ClipResult(
+        clip_dir=clip_dir,
+        spec=spec,
+        n_frames=n_frames,
+        in_crop_ratio=in_crop_ratio,
+        attempts=attempts,
+        yolo_stats=yolo_stats,
+        track_features=track_features,
+    )
+
+
 def generate_dataset(
     *,
     cfg: DatagenConfig,
@@ -613,7 +937,7 @@ def generate_dataset(
     apply_ir_filters: bool = False,
     track_ptz: bool = False,
 ) -> list[ClipResult]:
-    """Generate `clips` stratified across range buckets and write each clip directory."""
+    """Generate `clips` stratified across range buckets, streaming frames to disk with flat RAM."""
     if clips < 1:
         raise ValueError(f"clips must be >= 1, got {clips}")
     shard_idx, shard_total = parse_shard(shard)
@@ -629,33 +953,23 @@ def generate_dataset(
 
     dur = float(np.mean(cfg.duration_s)) if duration_s is None else float(duration_s)
     n_frames = max(int(round(dur * cfg.fps)), 1)
-    dt_s = 1.0 / cfg.fps
 
     results: list[ClipResult] = []
     for clip_idx in range(clips):
         if clip_idx % shard_total != shard_idx:
             continue
         spec = sample_clip_spec(clip_idx, cfg, catalog, seed=seed + clip_idx * 131)
-        frames, track_xyz, ratio, attempts = simulate_clip_frames(
-            spec,
-            cfg,
-            ground,
-            backend,
-            n_frames=n_frames,
-            apply_ir_filters=apply_ir_filters,
-            track_ptz=track_ptz,
-        )
-        track_features = compute_track_features(spec, frames, track_xyz, dt_s)
         b_lo, b_hi = int(spec.bucket_m[0]), int(spec.bucket_m[1])
         clip_dir = out_root / f"clip_{clip_idx:05d}_{spec.sensor_tier}_{spec.class_name}_b{b_lo}_{b_hi}"
-        res = write_clip_bundle(
+        res = stream_clip_to_disk(
             clip_dir,
             spec=spec,
             cfg=cfg,
-            frames=frames,
-            track_features=track_features,
-            in_crop_ratio=ratio,
-            attempts=attempts,
+            ground=ground,
+            backend=backend,
+            n_frames=n_frames,
+            apply_ir_filters=apply_ir_filters,
+            track_ptz=track_ptz,
         )
         results.append(res)
     return results
@@ -813,7 +1127,15 @@ def main() -> int:
         backend: RigBackend = (
             IsaacReplicatorBackend(ground, cfg) if use_isaac else SyntheticRigBackend(ground)
         )
-        print(f"[datagen] active backend: {type(backend).__name__} -> out={out_root}", flush=True)
+        ir_dev = "cpu"
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                ir_dev = f"cuda:0 ({torch.cuda.get_device_name(0)})"
+        except Exception:
+            pass
+        print(f"[datagen] active backend: {type(backend).__name__}  ir_compute={ir_dev} -> out={out_root}", flush=True)
 
         if getattr(args, "inspect", False):
             if not isinstance(backend, IsaacReplicatorBackend) or sim_app is None:

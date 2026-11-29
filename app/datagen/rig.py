@@ -381,19 +381,21 @@ def _apply_eo_daylight_haze(
     actors: Sequence[RigActor],
     visibility_m: float,
 ) -> np.ndarray:
-    """Apply subtle Beer-Lambert daylight range haze so `eo.mp4` differs from raw `regular.mp4`."""
+    """Apply Beer-Lambert daylight range haze via a 256-entry uint8 LUT (zero float32 RAM spike)."""
     if actors:
         _, _, slant_m = look_angles(ptz.cam_xyz, actors[0].xyz)
     else:
         slant_m = 800.0
     beta_eo = 0.55 * beam_extinction(max(visibility_m, 500.0))
     tau = float(np.clip(np.exp(-beta_eo * min(slant_m, 4500.0)), 0.45, 0.98))
-    haze_rgb = np.array([186.0, 210.0, 236.0], dtype=np.float32)
-    blended = tau * raw_rgb.astype(np.float32) + (1.0 - tau) * haze_rgb
-    # Slight EO sensor micro-contrast curve
-    norm = np.clip(blended / 255.0, 0.0, 1.0)
-    curved = np.clip(0.5 + 1.04 * (norm - 0.5), 0.0, 1.0)
-    return np.round(255.0 * curved).astype(np.uint8)
+    ramp = np.arange(256, dtype=np.float32)
+    out = np.empty_like(raw_rgb)
+    for ch, haze_val in enumerate((186.0, 210.0, 236.0)):
+        blended = (tau * ramp + (1.0 - tau) * haze_val) / 255.0
+        curved = np.clip(0.5 + 1.04 * (blended - 0.5), 0.0, 1.0)
+        lut = np.round(255.0 * curved).astype(np.uint8)
+        out[..., ch] = lut[raw_rgb[..., ch]]
+    return out
 
 
 def render_rig_frame(
@@ -411,6 +413,7 @@ def render_rig_frame(
     sky_thermal_offset_k: np.ndarray | None = None,
     psf_sigma_px: float = 0.65,
     apply_eo_haze: bool = True,
+    return_temp: bool = True,
     rng: np.random.Generator | None = None,
 ) -> RigFrame:
     """Read split EO/IR AOVs, project each actor's 3D +K hotspots (B2), and run `compose_ir` (A1)."""
@@ -453,7 +456,7 @@ def render_rig_frame(
                 )
             )
 
-    ir_u8, ir_temp_k = compose_ir(
+    ir_res = compose_ir(
         seg,
         normals,
         depth_m,
@@ -468,8 +471,13 @@ def render_rig_frame(
         sky_thermal_offset_k=sky_thermal_offset_k,
         psf_sigma_px=psf_sigma_px,
         rng=rng,
-        debug=True,
+        debug=return_temp,
     )
+    if return_temp:
+        ir_u8, ir_temp_k = ir_res
+    else:
+        ir_u8 = ir_res
+        ir_temp_k = np.empty((0, 0), dtype=np.float32)
 
     in_crop = False
     for _, _, cx, cy, w, h in ir_boxes:

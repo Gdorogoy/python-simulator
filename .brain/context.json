@@ -50,21 +50,21 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "d9e780350a43",
+      "hash": "70d2e2eb7c7a",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
-      "reason": "User requested steady crop capture without jitter and interactive free-fly Isaac scene inspection",
-      "summary": "Steady midpoint-aimed camera (no jitter/shake), --inspect free-fly Isaac GUI mode, regular.mp4 + eo.mp4 + ir.mp4",
+      "reason": "Eliminates 7-14 GB per-clip RAM spike from buffering uncompressed frames",
+      "summary": "Streams regular.mp4+eo.mp4+ir.mp4 directly to disk with analytical crop pre-check (flat RAM), steady camera, --inspect free-fly GUI",
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
-      "hash": "5e92a07c9fca",
+      "hash": "407ef3449624",
       "label": "app/datagen/ir_composite.py",
       "op": "add",
       "path": "app/datagen/ir_composite.py",
-      "reason": "Matches real LWIR sky texture and smooth 3D drone body glow",
-      "summary": "LWIR synthesis with sky horizon/cloud backdrop and optical PSF smoothing",
+      "reason": "Moves heavy per-frame IR math off CPU/RAM onto RTX GPU",
+      "summary": "CUDA-accelerated compose_ir (_compose_ir_cuda) with NumPy fallback, sky thermal clouds, and optical PSF",
       "type": "feature"
     },
     "file:app/datagen/plan.md": {
@@ -77,7 +77,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "a654f368a49c",
+      "hash": "bd229255d7e3",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
