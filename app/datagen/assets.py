@@ -40,25 +40,25 @@ SPAN_RANGES_M: dict[str, tuple[float, float]] = {
 CLASS_THERMAL_DEFAULTS: dict[str, dict] = {
     "quad": {
         "base_seg_id": 111,
-        "base_epsilon": 0.86,
-        "base_delta_t_k": 2.0,
+        "base_epsilon": 0.92,
+        "base_delta_t_k": 14.0,
         "flap_hz_range": (0.0, 0.0),
         "hotspots": (
-            ("motor_fl", (0.32, 0.32, 0.02), 0.08, 33.0, 0.95),
-            ("motor_fr", (0.32, -0.32, 0.02), 0.08, 33.0, 0.95),
-            ("motor_rl", (-0.32, 0.32, 0.02), 0.08, 33.0, 0.95),
-            ("motor_rr", (-0.32, -0.32, 0.02), 0.08, 33.0, 0.95),
-            ("battery_esc", (0.0, 0.0, 0.03), 0.10, 11.0, 0.92),
+            ("motor_fl", (0.32, 0.32, 0.02), 0.13, 24.0, 0.96),
+            ("motor_fr", (0.32, -0.32, 0.02), 0.13, 24.0, 0.96),
+            ("motor_rl", (-0.32, 0.32, 0.02), 0.13, 24.0, 0.96),
+            ("motor_rr", (-0.32, -0.32, 0.02), 0.13, 24.0, 0.96),
+            ("battery_esc", (0.0, 0.0, 0.02), 0.18, 12.0, 0.94),
         ),
     },
     "fixed_wing": {
         "base_seg_id": 111,
-        "base_epsilon": 0.86,
-        "base_delta_t_k": 2.0,
+        "base_epsilon": 0.90,
+        "base_delta_t_k": 10.0,
         "flap_hz_range": (0.0, 0.0),
         "hotspots": (
-            ("engine_exhaust", (-0.40, 0.0, 0.01), 0.075, 58.0, 0.95),
-            ("avionics_battery", (0.08, 0.0, 0.0), 0.10, 8.0, 0.90),
+            ("engine_exhaust", (-0.40, 0.0, 0.01), 0.10, 50.0, 0.96),
+            ("avionics_battery", (0.08, 0.0, 0.0), 0.14, 10.0, 0.92),
         ),
     },
     "decoy": {
@@ -71,10 +71,10 @@ CLASS_THERMAL_DEFAULTS: dict[str, dict] = {
     "bird": {
         "base_seg_id": 121,
         "base_epsilon": 0.98,
-        "base_delta_t_k": 1.0,
+        "base_delta_t_k": 8.0,
         "flap_hz_range": (2.0, 6.0),
         "hotspots": (
-            ("torso_core", (0.0, 0.0, 0.0), 0.12, 11.0, 0.98),
+            ("torso_core", (0.0, 0.0, 0.0), 0.16, 8.0, 0.98),
         ),
     },
 }

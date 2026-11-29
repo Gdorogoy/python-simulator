@@ -495,10 +495,39 @@ def Xform "World"
         }}
     )
     {{
-        def Mesh "VisualMesh"
+        def Scope "Materials"
+        {{
+            def Material "TerrainVertexColorMat"
+            {{
+                token outputs:surface.connect = </World/Terrain/Materials/TerrainVertexColorMat/Shader.outputs:surface>
+
+                def Shader "Shader"
+                {{
+                    uniform token info:id = "UsdPreviewSurface"
+                    color3f inputs:diffuseColor.connect = </World/Terrain/Materials/TerrainVertexColorMat/PrimvarReader.outputs:result>
+                    float inputs:metallic = 0.0
+                    float inputs:roughness = 0.88
+                    color3f inputs:specularColor = (0.04, 0.04, 0.04)
+                    token outputs:surface
+                }}
+
+                def Shader "PrimvarReader"
+                {{
+                    uniform token info:id = "UsdPrimvarReader_float3"
+                    color3f inputs:fallback = (0.48, 0.44, 0.34)
+                    string inputs:varname = "displayColor"
+                    color3f outputs:result
+                }}
+            }}
+        }}
+
+        def Mesh "VisualMesh" (
+            prepend apiSchemas = ["MaterialBindingAPI"]
+        )
         {{
             int[] faceVertexCounts = [{v_counts}]
             int[] faceVertexIndices = [{v_indices}]
+            rel material:binding = </World/Terrain/Materials/TerrainVertexColorMat>
             normal3f[] normals = {_fmt_vec3f(v_norms)} (
                 interpolation = "vertex"
             )
@@ -516,7 +545,7 @@ def Xform "World"
             int[] faceVertexCounts = [{c_counts}]
             int[] faceVertexIndices = [{c_indices}]
             point3f[] points = {_fmt_vec3f(c_pts)}
-             token purpose = "guide"
+            token purpose = "guide"
             uniform token subdivisionScheme = "none"
         }}
     }}

@@ -98,6 +98,7 @@ def test_write_clip_bundle_creates_all_deliverables_on_disk(tmp_path, flat_groun
         attempts=attempts,
     )
 
+    assert (clip_dir / "regular.mp4").exists()
     assert (clip_dir / "eo.mp4").exists()
     assert (clip_dir / "ir.mp4").exists()
     assert (clip_dir / "labels.npz").exists()

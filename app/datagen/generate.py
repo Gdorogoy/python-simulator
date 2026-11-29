@@ -63,8 +63,10 @@ import numpy as np
 from app.datagen.assets import MESH_ROOT, AssetThermalConfig, load_catalog
 from app.datagen.config import CLIP_COUNT, RANGE_BUCKETS_M, DatagenConfig
 from app.datagen.export_yolo import ExportStats, crop_origin, export_clip, load_labels
-from app.datagen.ir_composite import SunState, make_fpn
+from app.datagen.ir_composite import SunState, make_fpn, make_sky_thermal_field
 from app.datagen.rig import (
+    BIRD_BODY_PALETTE,
+    DRONE_BODY_PALETTE,
     IsaacReplicatorBackend,
     Optics,
     PTZState,
@@ -73,6 +75,7 @@ from app.datagen.rig import (
     RigFrame,
     SyntheticRigBackend,
     camera_optics,
+    look_angles,
     render_rig_frame,
     spawn_in_frustum,
     step_ptz,
@@ -103,6 +106,7 @@ class ClipSpec:
     visibility_m: float
     sector_id: int
     split: str
+    body_color: str = "black"
 
 
 @dataclass(frozen=True)
@@ -132,11 +136,22 @@ def _sector_split(sector_id: int) -> str:
 
 
 def _focal_for_bucket(sensor_tier: str, bucket_m: tuple[float, float], rng: np.random.Generator) -> float:
+    """Select tracking telephoto focal length so 3D drone/bird bodies resolve clearly across buckets."""
     mid_m = 0.5 * (bucket_m[0] + bucket_m[1])
     if sensor_tier == "tier1":
-        lo, hi = (24.0, 90.0) if mid_m < 1000.0 else (80.0, 200.0)
+        if mid_m < 900.0:
+            lo, hi = (240.0, 440.0)
+        elif mid_m < 1500.0:
+            lo, hi = (340.0, 580.0)
+        else:
+            lo, hi = (440.0, 760.0)
     else:
-        lo, hi = (100.0, 350.0) if mid_m < 2200.0 else (300.0, 800.0)
+        if mid_m < 1500.0:
+            lo, hi = (320.0, 560.0)
+        elif mid_m < 3000.0:
+            lo, hi = (480.0, 820.0)
+        else:
+            lo, hi = (680.0, 1100.0)
     return float(rng.uniform(lo, hi))
 
 
@@ -181,14 +196,17 @@ def sample_clip_spec(
     bg_probs /= bg_probs.sum()
     bg_mode = str(rng.choice(bg_names, p=bg_probs))
 
+    # Daytime-only sun state (clear daylight illumination; night/dusk deferred for later)
     sun = SunState(
-        elevation_deg=float(rng.uniform(0.0, 65.0)),
+        elevation_deg=float(rng.uniform(24.0, 65.0)),
         azimuth_deg=float(rng.uniform(0.0, 360.0)),
-        t_amb_k=float(rng.uniform(285.15, 305.15)),
+        t_amb_k=float(rng.uniform(288.15, 304.15)),
     )
-    visibility_m = float(rng.uniform(cfg.visibility_m[0], cfg.visibility_m[1]))
+    visibility_m = float(rng.uniform(max(cfg.visibility_m[0], 7_000), cfg.visibility_m[1]))
     focal_mm = _focal_for_bucket(cfg.sensor_tier, bucket_m, rng)
     sector_id = int(rng.integers(0, 100))
+    palette_keys = tuple(BIRD_BODY_PALETTE if class_name == "bird" else DRONE_BODY_PALETTE)
+    body_color = str(palette_keys[int(rng.integers(0, len(palette_keys)))])
 
     return ClipSpec(
         clip_idx=clip_idx,
@@ -206,6 +224,7 @@ def sample_clip_spec(
         visibility_m=visibility_m,
         sector_id=sector_id,
         split=_sector_split(sector_id),
+        body_color=body_color,
     )
 
 
@@ -251,33 +270,60 @@ def simulate_clip_frames(
 
     for attempt in range(max_attempts):
         rng = np.random.default_rng(spec.seed + attempt * 997)
-        cam_x = float(rng.uniform(-2500.0, 2500.0))
-        cam_y = float(rng.uniform(-2500.0, 2500.0))
-        cam_z = float(ground.at(cam_x, cam_y)) + 25.0
+        # Mount camera on an elevated ridge/hilltop tower (best of 8 candidate posts + 22 m tower)
+        cand_xy = rng.uniform(-2400.0, 2400.0, size=(8, 2))
+        cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
+        best_i = int(np.argmax(cand_z))
+        cam_x, cam_y = float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1])
+        cam_z = cand_z[best_i] + 22.0
+
+        init_pitch = (
+            float(rng.uniform(0.13, 0.24))
+            if spec.bg_mode == "sky"
+            else (float(rng.uniform(0.02, 0.06)) if spec.bg_mode == "horizon" else float(rng.uniform(-0.06, -0.01)))
+        )
         ptz = PTZState(
             cam_xyz=(cam_x, cam_y, cam_z),
             yaw_rad=float(rng.uniform(-np.pi, np.pi)),
-            pitch_rad=0.05,
+            pitch_rad=init_pitch,
+            max_rate_rad_s=np.radians(90.0),
+            tau_lag_s=0.06,
         )
 
         # Tighten spawn margin on retries so fast targets stay well inside the crop window
-        margin = max(0.32 - 0.04 * attempt, 0.12)
+        margin = max(0.28 - 0.04 * attempt, 0.10)
+        min_agl = 60.0 if spec.bg_mode == "sky" else 22.0
         spawn = spawn_in_frustum(
             ground,
             ptz,
             ir_opt,
             spec.bucket_m,
             bg_mode=spec.bg_mode,
+            min_agl_m=min_agl,
             crop_margin=margin,
             rng=rng,
         )
+        # Lock initial PTZ aim onto the spawned target so narrow telephoto lenses start framed
+        aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, spawn.xyz)
+        jitter_aim = rng.uniform(-0.12 * ir_opt.crop_fov_rad, 0.12 * ir_opt.crop_fov_rad, size=2)
+        ptz = ptz.with_angles(aim_yaw + float(jitter_aim[0]), aim_pitch + float(jitter_aim[1]))
+
         pos = np.array(spawn.xyz, dtype=np.float64)
         vel = _class_velocity_mps(spec.class_name, rng) * (0.75 ** attempt)
+        horiz_speed = float(np.hypot(vel[0], vel[1]))
+        actor_yaw = float(np.arctan2(vel[1], vel[0]))
+        base_pitch = (
+            -float(np.radians(np.clip(horiz_speed * 0.65, 6.0, 22.0)))
+            if spec.class_name == "quad"
+            else 0.0
+        )
+
         fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
+        sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
 
         flock_offsets = [np.zeros(3, dtype=np.float64)]
         for _ in range(1, spec.flock_count):
-            flock_offsets.append(rng.normal(0.0, 2.5 * spec.span_m, size=3))
+            flock_offsets.append(rng.normal(0.0, 2.8 * spec.span_m, size=3))
 
         frames: list[RigFrame] = []
         track_xyz = np.zeros((n_frames, 3), dtype=np.float64)
@@ -288,6 +334,11 @@ def simulate_clip_frames(
                 0.18 * spec.span_m * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s))
                 if spec.flap_hz > 0.0
                 else 0.0
+            )
+            flap_roll = (
+                0.14 * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s))
+                if spec.flap_hz > 0.0
+                else 0.08 * float(np.sin(1.7 * t_s))
             )
             lead_xyz = pos + np.array([0.0, 0.0, bob_z], dtype=np.float64)
             lead_xyz[2] = max(lead_xyz[2], float(ground.at(lead_xyz[0], lead_xyz[1])) + 15.0)
@@ -303,9 +354,14 @@ def simulate_clip_frames(
                         float(lead_xyz[1] + off[1]),
                         float(lead_xyz[2] + off[2]),
                     ),
+                    yaw_rad=actor_yaw,
+                    pitch_rad=base_pitch,
+                    roll_rad=flap_roll,
+                    body_color=spec.body_color,
                 )
                 for i, off in enumerate(flock_offsets)
             ]
+            sky_frame = np.roll(sky_base, shift=int(round(frame_idx * 0.5)), axis=1)
             frame = render_rig_frame(
                 backend,
                 ptz=ptz,
@@ -317,6 +373,8 @@ def simulate_clip_frames(
                 netd_k=(cfg.netd_mk / 1000.0) if apply_ir_filters else 0.0,
                 fpn=fpn,
                 enable_shimmer=apply_ir_filters,
+                sky_thermal_offset_k=sky_frame,
+                psf_sigma_px=0.65,
                 rng=rng,
             )
             frames.append(frame)
@@ -414,7 +472,7 @@ def write_clip_bundle(
     in_crop_ratio: float,
     attempts: int,
 ) -> ClipResult:
-    """Write `eo.mp4`, `ir.mp4`, `labels.npz`, `metadata.json`, and `labels/frame_XXXX.txt`."""
+    """Write `regular.mp4`, `eo.mp4`, `ir.mp4`, `labels.npz`, `metadata.json`, and `labels/frame_XXXX.txt`."""
     clip_dir = Path(clip_dir)
     clip_dir.mkdir(parents=True, exist_ok=True)
 
@@ -425,9 +483,13 @@ def write_clip_bundle(
     eo_ox, eo_oy = crop_origin((eo_w, eo_h), eo_crop)
     ir_ox, ir_oy = crop_origin((ir_w, ir_h), ir_crop)
 
+    regular_frames = [
+        (f.regular_rgb if f.regular_rgb is not None else f.eo_rgb) for f in frames
+    ]
     eo_crops = [crop_square(f.eo_rgb, eo_ox, eo_oy, eo_crop) for f in frames]
     ir_crops = [crop_square(f.ir_u8, ir_ox, ir_oy, ir_crop) for f in frames]
 
+    _write_mp4_or_npz(clip_dir / "regular.mp4", regular_frames, cfg.fps)
     _write_mp4_or_npz(clip_dir / "eo.mp4", eo_crops, cfg.fps)
     _write_mp4_or_npz(clip_dir / "ir.mp4", ir_crops, cfg.fps)
 
@@ -477,7 +539,9 @@ def write_clip_bundle(
         "class_name": spec.class_name,
         "class_id": spec.asset.class_id,
         "asset_slug": spec.asset.slug,
+        "body_color": spec.body_color,
         "span_m": round(spec.span_m, 3),
+        "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
         "bg_mode": spec.bg_mode,

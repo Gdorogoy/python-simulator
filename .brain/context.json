@@ -23,12 +23,12 @@
       "type": "feature"
     },
     "file:app/datagen/assets.py": {
-      "hash": "6172e7228350",
+      "hash": "7f658ecaed3b",
       "label": "app/datagen/assets.py",
       "op": "add",
       "path": "app/datagen/assets.py",
-      "reason": "per-part thermal signatures without splitting single-mesh GLBs",
-      "summary": "15 Sketchfab .glb downloader and +K hotspot projection onto IR masks",
+      "reason": "Makes full 3D quad/bird body visible in IR instead of only 2 bright dots",
+      "summary": "USD asset catalog with warm 3D body + motor/core thermal defaults",
       "type": "feature"
     },
     "file:app/datagen/config.py": {
@@ -50,21 +50,21 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "f6fa5ded32c8",
+      "hash": "4ef5c53fea4b",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
-      "reason": "Dropped decoy/fixed_wing for now and disabled IR noise/shimmer filters by default",
-      "summary": "Clip runner (quad+bird only, clean unfiltered video by default, --ir-filters opt-in), >=95% crop gate, D1/D2 benchmark",
+      "reason": "Adds raw unfiltered regular.mp4 and zooms onto 3D drone/bird body",
+      "summary": "Writes regular.mp4 + eo.mp4 + ir.mp4; daytime ridge-tower PTZ, telephoto zoom, velocity-aligned 3D attitude, quad+bird only",
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
-      "hash": "bd1a618050a6",
+      "hash": "5e92a07c9fca",
       "label": "app/datagen/ir_composite.py",
       "op": "add",
       "path": "app/datagen/ir_composite.py",
-      "reason": "Allows clean unfiltered IR body rendering when --ir-filters is off",
-      "summary": "LWIR thermal synthesis from AOVs with optional enable_shimmer flag",
+      "reason": "Matches real LWIR sky texture and smooth 3D drone body glow",
+      "summary": "LWIR synthesis with sky horizon/cloud backdrop and optical PSF smoothing",
       "type": "feature"
     },
     "file:app/datagen/plan.md": {
@@ -77,21 +77,30 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "491f3c6e5314",
+      "hash": "3b0046aa6333",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
-      "reason": "Fixes EO white screen, separate EO/IR focal sync, and 3D mesh body silhouette in IR",
-      "summary": "Dual-cam EO/IR rig; IsaacReplicatorBackend uses DomeLight+SunLight and instance_segmentation for 3D body IR",
+      "reason": "Fixes frozen XformOps, mirrored projection, clay-gray EO, and 2D box IR fallback",
+      "summary": "Tri-stream rig (regular_rgb + eo_rgb + ir_u8); SkySphere, TerrainVertexColorMat, tactical drone + sand bomb USD materials, 3D mesh silhouette IR",
       "type": "feature"
     },
     "file:app/datagen/terrain_builder.py": {
-      "hash": "237855a286e5",
+      "hash": "b6de4c6b4a16",
       "label": "app/datagen/terrain_builder.py",
       "op": "add",
       "path": "app/datagen/terrain_builder.py",
-      "reason": "baked once to avoid per-clip terrain rebuild cost",
-      "summary": "10x10km Galilee heightmap (ground_z.npy) and USD mesh export (map_10km.usda)",
+      "reason": "Omniverse RTX requires bound UsdPreviewSurface+UsdPrimvarReader to render vertex displayColor",
+      "summary": "Galilee heightmap + USD export with bound TerrainVertexColorMat UsdPreviewSurface",
+      "type": "feature"
+    },
+    "file:app/test/test_generate.py": {
+      "hash": "24dd5c4d0469",
+      "label": "app/test/test_generate.py",
+      "op": "add",
+      "path": "app/test/test_generate.py",
+      "reason": "Added regular.mp4 deliverable check",
+      "summary": "Milestone C+D tests covering regular.mp4, eo.mp4, ir.mp4, >=95% crop gate, sharding, and pilot report",
       "type": "feature"
     }
   },

@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import Sequence
 
 import numpy as np
-from scipy.ndimage import map_coordinates
+from scipy.ndimage import gaussian_filter, map_coordinates
 
 # Segment ids used by the demo scene and the tests. Real runs get these from assets.py.
 SEG_SKY = 0
@@ -169,6 +169,35 @@ def apply_hotspots(
     return t_out, eps_out
 
 
+def make_sky_thermal_field(
+    shape: tuple[int, int],
+    rng: np.random.Generator,
+    *,
+    cloud_amp_k: float = 11.0,
+    horizon_warmth_k: float = 12.0,
+) -> np.ndarray:
+    """Smooth sky thermal backdrop (zenith-to-horizon airmass gradient + multi-scale cloud wisps)."""
+    h, w = shape
+    row_frac = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
+    horizon_grad = horizon_warmth_k * np.power(row_frac, 1.8)
+
+    # Multi-scale smooth cloud temperature field
+    clouds = np.zeros((h, w), dtype=np.float32)
+    yy = np.arange(h, dtype=np.float32)
+    xx = np.arange(w, dtype=np.float32)
+    for scale_px, weight in ((160.0, 0.60), (72.0, 0.28), (32.0, 0.12)):
+        gh = max(int(np.ceil(h / scale_px)) + 2, 3)
+        gw = max(int(np.ceil(w / scale_px)) + 2, 3)
+        coarse = rng.normal(0.0, 1.0, size=(gh, gw)).astype(np.float32)
+        grid = np.meshgrid(yy / scale_px, xx / scale_px, indexing="ij")
+        clouds += weight * map_coordinates(coarse, grid, order=1, mode="wrap")
+
+    clouds = (clouds - clouds.min()) / max(float(clouds.max() - clouds.min()), 1e-6)
+    # Wispy thresholded cloud bands like real LWIR sky backgrounds
+    wisps = np.clip((clouds - 0.35) / 0.65, 0.0, 1.0) ** 1.3
+    return (horizon_grad + cloud_amp_k * wisps).astype(np.float32)
+
+
 def compose_ir(
     seg: np.ndarray,
     normals: np.ndarray,
@@ -184,6 +213,8 @@ def compose_ir(
     focal_mm: float = 100.0,
     wht: WhiteHot | None = None,
     enable_shimmer: bool = True,
+    sky_thermal_offset_k: np.ndarray | None = None,
+    psf_sigma_px: float = 0.0,
     debug: bool = False,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
     """Compose one IR frame.
@@ -209,7 +240,10 @@ def compose_ir(
     t = np.where(seg >= 100, sun.t_amb_k + delta_t, t)
     if hotspots:
         t, eps = apply_hotspots(t, eps, seg, hotspots)
-    t = np.where(is_sky, sun.t_amb_k - SKY_DEPRESSION_K, t)
+    sky_temp = sun.t_amb_k - SKY_DEPRESSION_K
+    if sky_thermal_offset_k is not None and sky_thermal_offset_k.shape == seg.shape:
+        sky_temp = sky_temp + sky_thermal_offset_k
+    t = np.where(is_sky, sky_temp, t)
 
     # 3. attenuation toward the air path. Sky has no path, so it keeps its own temperature.
     #    A surface emits eps*T and reflects the rest of its surroundings (approximately the air),
@@ -218,6 +252,10 @@ def compose_ir(
     surface = eps * t + (1.0 - eps) * sun.t_amb_k
     attenuated = tau * surface + (1.0 - tau) * sun.t_amb_k
     t = np.where(is_sky, t, attenuated)
+
+    # Optional optical diffraction / thermal bloom PSF before sensor readout (smooths 3D silhouette edges)
+    if psf_sigma_px > 0.0:
+        t = gaussian_filter(t.astype(np.float32), sigma=float(psf_sigma_px))
 
     # 4. sensor noise, still in kelvin; then the fixed-gain display map.
     t = t + rng.normal(0.0, netd_k, size=t.shape).astype(np.float32)
