@@ -476,12 +476,14 @@ class IsaacReplicatorBackend:
     """Hardware-raytraced Omniverse Replicator backend (requires a running `SimulationApp`)."""
 
     def __init__(self, ground: GroundZ, cfg: DatagenConfig) -> None:
+        import omni.kit.app
         import omni.replicator.core as rep
         import omni.usd
         from pxr import Gf, Sdf, UsdGeom, UsdLux
 
         from app.datagen.terrain_builder import DEFAULT_USD, export_terrain_usd
 
+        self._kit_app = omni.kit.app.get_app()
         self._rep = rep
         self._Gf = Gf
         self._UsdGeom = UsdGeom
@@ -498,7 +500,7 @@ class IsaacReplicatorBackend:
         UsdGeom.SetStageMetersPerUnit(self.stage, 1.0)
 
         terrain_prim = self.stage.DefinePrim("/World/Terrain", "Xform")
-        terrain_prim.GetReferences().AddReference(str(DEFAULT_USD))
+        terrain_prim.GetReferences().AddReference(DEFAULT_USD.as_posix())
 
         sun_light = UsdLux.DistantLight.Define(self.stage, Sdf.Path("/World/SunLight"))
         sun_light.CreateIntensityAttr(3000.0)
@@ -550,12 +552,13 @@ class IsaacReplicatorBackend:
             prim = self.stage.GetPrimAtPath(prim_path)
             if not prim.IsValid():
                 prim = self.stage.DefinePrim(prim_path, "Xform")
-                mesh_file = actor.asset.mesh_path()
-                if mesh_file.exists():
-                    prim.GetReferences().AddReference(str(mesh_file))
-                else:
-                    cube = UsdGeom.Cube.Define(self.stage, f"{prim_path}/Geom")
-                    cube.CreateSizeAttr(1.0)
+                usd_file = actor.asset.usd_path()
+                if not usd_file.exists():
+                    raise FileNotFoundError(
+                        f"USD mesh not found for {actor.asset.slug}: {usd_file} "
+                        "(run temp/convertor.py to convert meshes to .usd)"
+                    )
+                prim.GetReferences().AddReference(usd_file.as_posix())
             xform = UsdGeom.Xformable(prim)
             xform.ClearXformOpOrder()
             xform.AddTranslateOp().Set(Gf.Vec3d(*[float(v) for v in actor.xyz]))
@@ -570,7 +573,9 @@ class IsaacReplicatorBackend:
         self._sync_camera(self.eo_cam, ptz, eo_optics)
         self._sync_camera(self.ir_cam, ptz, ir_optics)
         self._sync_actors(actors)
-        self._rep.orchestrator.step(rt_subframes=1, delta_time=0.0, pause_timeline=False)
+        n_updates = 4 if self._last_step_key is None else 2
+        for _ in range(n_updates):
+            self._kit_app.update()
         self._last_step_key = key
 
     def read_eo(

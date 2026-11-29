@@ -27,7 +27,7 @@ import numpy as np
 from app.datagen.config import CLASS_IDS, QUAD_SPAN_M
 from app.datagen.ir_composite import Hotspot2D, ThermalMaterial
 
-ASSET_ROOT = Path(__file__).resolve().parent / "assets"
+ASSET_ROOT = Path(__file__).resolve().parent / "assets_v2"
 MESH_ROOT = ASSET_ROOT / "meshes"
 
 SPAN_RANGES_M: dict[str, tuple[float, float]] = {
@@ -35,6 +35,48 @@ SPAN_RANGES_M: dict[str, tuple[float, float]] = {
     "fixed_wing": (1.20, 2.50), # 1.20 .. 2.50 m wingspan
     "decoy": (0.20, 1.50),      # 0.20 .. 1.50 m
     "bird": (0.25, 1.00),       # 0.25 .. 1.00 m wingspan
+}
+
+CLASS_THERMAL_DEFAULTS: dict[str, dict] = {
+    "quad": {
+        "base_seg_id": 111,
+        "base_epsilon": 0.86,
+        "base_delta_t_k": 2.0,
+        "flap_hz_range": (0.0, 0.0),
+        "hotspots": (
+            ("motor_fl", (0.32, 0.32, 0.02), 0.08, 33.0, 0.95),
+            ("motor_fr", (0.32, -0.32, 0.02), 0.08, 33.0, 0.95),
+            ("motor_rl", (-0.32, 0.32, 0.02), 0.08, 33.0, 0.95),
+            ("motor_rr", (-0.32, -0.32, 0.02), 0.08, 33.0, 0.95),
+            ("battery_esc", (0.0, 0.0, 0.03), 0.10, 11.0, 0.92),
+        ),
+    },
+    "fixed_wing": {
+        "base_seg_id": 111,
+        "base_epsilon": 0.86,
+        "base_delta_t_k": 2.0,
+        "flap_hz_range": (0.0, 0.0),
+        "hotspots": (
+            ("engine_exhaust", (-0.40, 0.0, 0.01), 0.075, 58.0, 0.95),
+            ("avionics_battery", (0.08, 0.0, 0.0), 0.10, 8.0, 0.90),
+        ),
+    },
+    "decoy": {
+        "base_seg_id": 140,
+        "base_epsilon": 0.97,
+        "base_delta_t_k": 8.0,
+        "flap_hz_range": (0.0, 0.0),
+        "hotspots": (),
+    },
+    "bird": {
+        "base_seg_id": 121,
+        "base_epsilon": 0.98,
+        "base_delta_t_k": 1.0,
+        "flap_hz_range": (2.0, 6.0),
+        "hotspots": (
+            ("torso_core", (0.0, 0.0, 0.0), 0.12, 11.0, 0.98),
+        ),
+    },
 }
 
 
@@ -99,6 +141,9 @@ class AssetThermalConfig:
     def mesh_path(self, root: Path = MESH_ROOT) -> Path:
         return root / self.class_name / self.mesh_file
 
+    def usd_path(self, root: Path = MESH_ROOT) -> Path:
+        return self.mesh_path(root).with_suffix(".usd")
+
     @classmethod
     def load_json(cls, path: str | Path) -> "AssetThermalConfig":
         d = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -123,12 +168,42 @@ class AssetThermalConfig:
         )
 
 
+    @classmethod
+    def from_usd(cls, path: str | Path) -> "AssetThermalConfig":
+        p = Path(path)
+        class_name = p.parent.name
+        if class_name not in CLASS_IDS:
+            raise ValueError(f"unknown class folder {class_name!r} for {p}")
+        defaults = CLASS_THERMAL_DEFAULTS[class_name]
+        hotspots = tuple(
+            Hotspot3D(name=n, offset_norm=off, radius_norm=r, delta_t_k=dt, epsilon=eps)
+            for n, off, r, dt, eps in defaults["hotspots"]
+        )
+        return cls(
+            slug=p.stem,
+            name=p.stem.replace("_", " "),
+            class_name=class_name,
+            class_id=CLASS_IDS[class_name],
+            sketchfab_uid=None,
+            sketchfab_url=None,
+            mesh_file=p.name,
+            span_range_m=SPAN_RANGES_M[class_name],
+            base_seg_id=int(defaults["base_seg_id"]),
+            base_epsilon=float(defaults["base_epsilon"]),
+            base_delta_t_k=float(defaults["base_delta_t_k"]),
+            hotspots=hotspots,
+            flap_hz_range=tuple(defaults["flap_hz_range"]),
+            notes="loaded directly from .usd",
+        )
+
+
 def load_catalog(root: Path = MESH_ROOT) -> dict[str, AssetThermalConfig]:
-    """Load all per-model `.json` configs from `app/datagen/assets/meshes/<class>/`."""
+    """Load all `.usd` models from `app/datagen/assets_v2/meshes/<class>/` (no .json/.glb)."""
     return {
         cfg.slug: cfg
-        for path in sorted(root.glob("*/*.json"))
-        for cfg in (AssetThermalConfig.load_json(path),)
+        for path in sorted(root.glob("*/*.usd"))
+        if path.parent.name in CLASS_IDS
+        for cfg in (AssetThermalConfig.from_usd(path),)
     }
 
 

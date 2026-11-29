@@ -16,15 +16,50 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+_PRE_SIM_APP = None
+_PRE_ARGS = None
+_PRE_PARSER = None
+if __name__ == "__main__":
+    _PRE_PARSER = argparse.ArgumentParser(description="Generate synthetic EO/IR Counter-UAS clips.")
+    _PRE_PARSER.add_argument("--sensor", default="tier2", choices=("tier1", "tier2"))
+    _PRE_PARSER.add_argument("--clips", type=int, default=5)
+    _PRE_PARSER.add_argument("--duration", type=float, default=1.0, help="clip duration in seconds")
+    _PRE_PARSER.add_argument("--shard", default="1/1", help="shard i/n for multi-GPU runs")
+    _PRE_PARSER.add_argument("--out", default="app/temp/datagen_clips")
+    _PRE_PARSER.add_argument("--seed", type=int, default=0)
+    _PRE_PARSER.add_argument("--backend", default="auto", choices=("auto", "isaac", "synthetic"))
+    _PRE_PARSER.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
+    _PRE_PARSER.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
+    try:
+        from isaaclab.app import AppLauncher
+
+        AppLauncher.add_app_launcher_args(_PRE_PARSER)
+        _HAS_ISAACLAB = True
+    except ImportError:
+        _PRE_PARSER.add_argument("--headless", action="store_true", default=True)
+        _HAS_ISAACLAB = False
+
+    _PRE_ARGS = _PRE_PARSER.parse_args()
+    _USE_ISAAC = (_PRE_ARGS.backend == "isaac") or (_PRE_ARGS.backend == "auto" and _HAS_ISAACLAB)
+    if _PRE_ARGS.backend == "isaac" and not _HAS_ISAACLAB:
+        raise RuntimeError("--backend isaac requested, but isaaclab.app is not installed in this venv")
+    if _USE_ISAAC:
+        _PRE_ARGS.enable_cameras = True
+        if sys.platform == "win32" and "--/app/vulkan" not in getattr(_PRE_ARGS, "kit_args", ""):
+            _PRE_ARGS.kit_args = f"{getattr(_PRE_ARGS, 'kit_args', '')} --/app/vulkan=false".strip()
+        print("[datagen] booting Isaac Sim (AppLauncher, enable_cameras=True)...", flush=True)
+        _PRE_SIM_APP = AppLauncher(_PRE_ARGS).app
+
 import numpy as np
 
-from app.datagen.assets import AssetThermalConfig, load_catalog
+from app.datagen.assets import MESH_ROOT, AssetThermalConfig, load_catalog
 from app.datagen.config import CLIP_COUNT, RANGE_BUCKETS_M, DatagenConfig
 from app.datagen.export_yolo import ExportStats, crop_origin, export_clip, load_labels
 from app.datagen.ir_composite import SunState, make_fpn
@@ -116,7 +151,19 @@ def sample_clip_spec(
     rng = np.random.default_rng(base_seed)
 
     bucket_m = RANGE_BUCKETS_M[clip_idx % len(RANGE_BUCKETS_M)]
-    class_name = str(rng.choice(CLASS_ORDER, p=CLASS_MIX_WEIGHTS))
+    available = [
+        (cls, w)
+        for cls, w in zip(CLASS_ORDER, CLASS_MIX_WEIGHTS)
+        if any(a.class_name == cls for a in catalog.values())
+    ]
+    if not available:
+        raise ValueError(
+            f"No .usd assets found under {MESH_ROOT!s} (exists={MESH_ROOT.exists()})"
+        )
+    avail_classes = tuple(cls for cls, _ in available)
+    avail_weights = np.array([w for _, w in available], dtype=np.float64)
+    avail_weights /= avail_weights.sum()
+    class_name = str(rng.choice(avail_classes, p=avail_weights))
     candidates = [a for a in catalog.values() if a.class_name == class_name]
     asset = candidates[int(rng.integers(0, len(candidates)))]
 
@@ -270,6 +317,11 @@ def simulate_clip_frames(
                 rng=rng,
             )
             frames.append(frame)
+            print(
+                f"[datagen] clip={spec.clip_idx} attempt={attempt + 1}/{max_attempts} "
+                f"frame={frame_idx + 1}/{n_frames} asset={spec.asset.slug} in_crop={frame.in_crop}",
+                flush=True,
+            )
             pos = pos + vel * dt_s
             ptz = step_ptz(ptz, lead_xyz, dt_s, rng=rng)
 
@@ -633,37 +685,36 @@ def pilot_report(out_root: str | Path) -> dict:
     return report
 
 
+def _normalize_out_path(raw: str) -> Path:
+    """Convert WSL `/mnt/<drive>/...` paths when running under Windows `python.exe`."""
+    if sys.platform == "win32" and raw.startswith("/mnt/") and len(raw) > 6 and raw[6] == "/":
+        drive = raw[5].upper()
+        return Path(f"{drive}:{raw[6:]}")
+    return Path(raw)
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate synthetic EO/IR Counter-UAS clips.")
-    parser.add_argument("--sensor", default="tier2", choices=("tier1", "tier2"))
-    parser.add_argument("--clips", type=int, default=5)
-    parser.add_argument("--duration", type=float, default=1.0, help="clip duration in seconds")
-    parser.add_argument("--shard", default="1/1", help="shard i/n for multi-GPU runs")
-    parser.add_argument("--out", default="/tmp/datagen_clips")
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--backend", default="auto", choices=("auto", "isaac", "synthetic"))
-    parser.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
-    parser.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
-
-    try:
-        from isaaclab.app import AppLauncher
-
-        AppLauncher.add_app_launcher_args(parser)
-        has_isaaclab = True
-    except ImportError:
+    if _PRE_ARGS is not None:
+        args = _PRE_ARGS
+        sim_app = _PRE_SIM_APP
+        use_isaac = sim_app is not None
+    else:
+        parser = argparse.ArgumentParser(description="Generate synthetic EO/IR Counter-UAS clips.")
+        parser.add_argument("--sensor", default="tier2", choices=("tier1", "tier2"))
+        parser.add_argument("--clips", type=int, default=5)
+        parser.add_argument("--duration", type=float, default=1.0, help="clip duration in seconds")
+        parser.add_argument("--shard", default="1/1", help="shard i/n for multi-GPU runs")
+        parser.add_argument("--out", default="app/temp/datagen_clips")
+        parser.add_argument("--seed", type=int, default=0)
+        parser.add_argument("--backend", default="auto", choices=("auto", "isaac", "synthetic"))
+        parser.add_argument("--benchmark", action="store_true", help="run Milestone D1+D2 benchmark & bucket audit")
+        parser.add_argument("--bench-frames", type=int, default=250, help="frames for the D1 timing clip")
         parser.add_argument("--headless", action="store_true", default=True)
-        has_isaaclab = False
+        args = parser.parse_args()
+        sim_app = None
+        use_isaac = False
 
-    args = parser.parse_args()
-    use_isaac = (args.backend == "isaac") or (args.backend == "auto" and has_isaaclab)
-    if args.backend == "isaac" and not has_isaaclab:
-        raise RuntimeError("--backend isaac requested, but isaaclab.app is not installed in this venv")
-
-    sim_app = None
-    if use_isaac:
-        args.enable_cameras = True
-        print("[datagen] booting Isaac Sim (AppLauncher, enable_cameras=True)...")
-        sim_app = AppLauncher(args).app
+    out_root = _normalize_out_path(args.out)
 
     try:
         cfg = DatagenConfig(sensor_tier=args.sensor, headless=bool(getattr(args, "headless", True)))
@@ -671,21 +722,22 @@ def main() -> int:
         backend: RigBackend = (
             IsaacReplicatorBackend(ground, cfg) if use_isaac else SyntheticRigBackend(ground)
         )
-        print(f"[datagen] active backend: {type(backend).__name__}")
+        print(f"[datagen] active backend: {type(backend).__name__} -> out={out_root}", flush=True)
 
         if args.benchmark:
-            bench_dir = Path(args.out) / "_d1_bench"
+            bench_dir = out_root / "_d1_bench"
             d1 = benchmark_throughput(
                 cfg, out_root=bench_dir, n_frames=args.bench_frames, ground=ground, backend=backend
             )
             print(
                 f"D1 benchmark ({d1.sensor_tier}, {d1.n_frames} frames): {d1.fps_measured} fps  "
-                f"({d1.sec_per_clip_avg}s/clip)  2k_pilot={d1.pilot_2k_hours}h  20k_full={d1.full_20k_hours}h"
+                f"({d1.sec_per_clip_avg}s/clip)  2k_pilot={d1.pilot_2k_hours}h  20k_full={d1.full_20k_hours}h",
+                flush=True,
             )
             results = generate_dataset(
                 cfg=cfg,
                 clips=args.clips,
-                out_root=args.out,
+                out_root=out_root,
                 duration_s=args.duration,
                 shard=args.shard,
                 ground=ground,
@@ -693,15 +745,17 @@ def main() -> int:
                 seed=args.seed,
             )
             spans = audit_bucket_spans(results, cfg)
-            rep = pilot_report(args.out)
+            rep = pilot_report(out_root)
             print(
                 f"D2 pilot audit: clips={rep['clips']}  min_in_crop={rep['min_in_crop_ratio']}  "
-                f"pass_gate={rep['pass_gate']}"
+                f"pass_gate={rep['pass_gate']}",
+                flush=True,
             )
             for row in spans:
                 print(
                     f"  {row['clip']:<44} bucket={row['bucket']:<10} "
-                    f"px={row['measured_px']:5.2f} (exp {row['expected_px']:5.2f})  in_bounds={row['in_bounds']}"
+                    f"px={row['measured_px']:5.2f} (exp {row['expected_px']:5.2f})  in_bounds={row['in_bounds']}",
+                    flush=True,
                 )
             return 0
 
@@ -709,7 +763,7 @@ def main() -> int:
         results = generate_dataset(
             cfg=cfg,
             clips=args.clips,
-            out_root=args.out,
+            out_root=out_root,
             duration_s=args.duration,
             shard=args.shard,
             ground=ground,
@@ -722,16 +776,25 @@ def main() -> int:
 
         print(
             f"generated {len(results)} clips ({total_frames} frames) in {elapsed:.2f}s "
-            f"({fps_eff:.1f} frames/s) -> {args.out}"
+            f"({fps_eff:.1f} frames/s) -> {out_root}",
+            flush=True,
         )
         for r in results:
             b0, b1 = int(r.spec.bucket_m[0]), int(r.spec.bucket_m[1])
             print(
                 f"  {r.clip_dir.name:<44} frames={r.n_frames:3d}  "
                 f"in_crop={r.in_crop_ratio * 100:5.1f}%  attempts={r.attempts}  "
-                f"boxes={r.yolo_stats.boxes_out}  bucket={b0}-{b1}m"
+                f"boxes={r.yolo_stats.boxes_out}  bucket={b0}-{b1}m",
+                flush=True,
             )
         return 0
+    except Exception:
+        import traceback
+
+        traceback.print_exc()
+        sys.stdout.flush()
+        sys.stderr.flush()
+        return 1
     finally:
         if sim_app is not None:
             sim_app.close()
