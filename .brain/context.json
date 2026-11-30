@@ -50,12 +50,12 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "70d2e2eb7c7a",
+      "hash": "496d782827ea",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
-      "reason": "Eliminates 7-14 GB per-clip RAM spike from buffering uncompressed frames",
-      "summary": "Streams regular.mp4+eo.mp4+ir.mp4 directly to disk with analytical crop pre-check (flat RAM), steady camera, --inspect free-fly GUI",
+      "reason": "Wired movements.json/movements.py and lowered crop gate from 95% to 75% for sharp maneuvers",
+      "summary": "Streams regular+eo+ir mp4s with JSON movement profiles, >=75% crop gate, steady camera, --inspect GUI",
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
@@ -65,6 +65,33 @@
       "path": "app/datagen/ir_composite.py",
       "reason": "Moves heavy per-frame IR math off CPU/RAM onto RTX GPU",
       "summary": "CUDA-accelerated compose_ir (_compose_ir_cuda) with NumPy fallback, sky thermal clouds, and optical PSF",
+      "type": "feature"
+    },
+    "file:app/datagen/isaac_catchup.md": {
+      "hash": "72016f801fcd",
+      "label": "app/datagen/isaac_catchup.md",
+      "op": "add",
+      "path": "app/datagen/isaac_catchup.md",
+      "reason": "User requested saved MD reference for Isaac terrain, placement, viewing, and render loop",
+      "summary": "Isaac Sim + USD + Replicator quick catch-up guide for datagen",
+      "type": "feature"
+    },
+    "file:app/datagen/movements.json": {
+      "hash": "4b8df127fe69",
+      "label": "app/datagen/movements.json",
+      "op": "add",
+      "path": "app/datagen/movements.json",
+      "reason": "Data-driven realistic FPV/loiter/jink/dive trajectories",
+      "summary": "Declarative JSON drone flight profiles (log, x2, sin, inverse, linear) with randomized coef, bumps, and non_linear_act",
+      "type": "feature"
+    },
+    "file:app/datagen/movements.py": {
+      "hash": "9c4a785272e3",
+      "label": "app/datagen/movements.py",
+      "op": "add",
+      "path": "app/datagen/movements.py",
+      "reason": "Prevents log(0)/1/0/x^2 singularities while preserving sharp & non-linear flight kinematics",
+      "summary": "Bounded u in [0,1] trajectory evaluator for movements.json with Gaussian bumps, non_linear_act, attitude, and >=15m AGL clamp",
       "type": "feature"
     },
     "file:app/datagen/plan.md": {
@@ -101,6 +128,15 @@
       "path": "app/test/test_generate.py",
       "reason": "Added regular.mp4 deliverable check",
       "summary": "Milestone C+D tests covering regular.mp4, eo.mp4, ir.mp4, >=95% crop gate, sharding, and pilot report",
+      "type": "feature"
+    },
+    "file:app/test/test_movements.py": {
+      "hash": "9ddd04091de0",
+      "label": "app/test/test_movements.py",
+      "op": "add",
+      "path": "app/test/test_movements.py",
+      "reason": "Verifies all 7 JSON movement profiles analytically",
+      "summary": "Tests bounded basis curves, 30fps evaluation, >=15m AGL, and >=75% crop containment across terrain",
       "type": "feature"
     }
   },

@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "name": "log_climb",
+      "weight": 0.18,
+      "movement_type": "log",
+      "speed_band": "cruise",
+      "speed_mps": [14.0, 28.0],
+      "coef": {
+        "k": [4.0, 14.0],
+        "dz_m": [18.0, 65.0],
+        "d_lat_m": [-18.0, 18.0]
+      },
+      "bumps": [
+        { "u_range": [0.25, 0.75], "dz_m": [-6.0, 8.0], "d_lat_m": [-4.0, 4.0], "width": [0.05, 0.10] }
+      ],
+      "non_linear_act": { "type": "none" }
+    },
+    {
+      "name": "quad_accelerate",
+      "weight": 0.16,
+      "movement_type": "x2",
+      "speed_band": "fast",
+      "speed_mps": [16.0, 34.0],
+      "coef": {
+        "k": [1.5, 4.0],
+        "dz_m": [-25.0, 35.0],
+        "d_lat_m": [-22.0, 22.0]
+      },
+      "bumps": [
+        { "u_range": [0.20, 0.55], "dz_m": [-5.0, 6.0], "d_lat_m": [-5.0, 5.0], "width": [0.04, 0.09] },
+        { "u_range": [0.60, 0.88], "dz_m": [-8.0, 8.0], "d_lat_m": [-6.0, 6.0], "width": [0.04, 0.08] }
+      ],
+      "non_linear_act": { "type": "burst", "trigger_u": [0.45, 0.75], "speed_mult": [1.35, 1.85], "width": 0.06 }
+    },
+    {
+      "name": "sin_weave",
+      "weight": 0.18,
+      "movement_type": "sin",
+      "speed_band": "cruise",
+      "speed_mps": [12.0, 26.0],
+      "coef": {
+        "cycles": [1.0, 2.5],
+        "phase_rad": [0.0, 6.283],
+        "dz_m": [6.0, 18.0],
+        "d_lat_m": [10.0, 28.0]
+      },
+      "bumps": [
+        { "u_range": [0.30, 0.70], "dz_m": [-5.0, 5.0], "d_lat_m": [-4.0, 4.0], "width": [0.05, 0.09] }
+      ],
+      "non_linear_act": { "type": "none" }
+    },
+    {
+      "name": "inverse_surge",
+      "weight": 0.14,
+      "movement_type": "inverse",
+      "speed_band": "fast",
+      "speed_mps": [15.0, 30.0],
+      "coef": {
+        "k": [3.0, 12.0],
+        "dz_m": [-30.0, 35.0],
+        "d_lat_m": [-20.0, 20.0]
+      },
+      "bumps": [
+        { "u_range": [0.20, 0.80], "dz_m": [-6.0, 6.0], "d_lat_m": [-5.0, 5.0], "width": [0.04, 0.08] }
+      ],
+      "non_linear_act": { "type": "none" }
+    },
+    {
+      "name": "sharp_dive_pullup",
+      "weight": 0.14,
+      "movement_type": "linear",
+      "speed_band": "sharp",
+      "speed_mps": [18.0, 36.0],
+      "coef": {
+        "dz_m": [-10.0, 15.0],
+        "d_lat_m": [-10.0, 10.0]
+      },
+      "bumps": [
+        { "u_range": [0.15, 0.40], "dz_m": [-4.0, 4.0], "d_lat_m": [-3.0, 3.0], "width": [0.04, 0.07] }
+      ],
+      "non_linear_act": {
+        "type": "dive_pullup",
+        "trigger_u": [0.35, 0.65],
+        "dive_m": [18.0, 42.0],
+        "pullup_m": [14.0, 32.0],
+        "width": 0.07
+      }
+    },
+    {
+      "name": "sharp_turn_jink",
+      "weight": 0.10,
+      "movement_type": "linear",
+      "speed_band": "sharp",
+      "speed_mps": [16.0, 32.0],
+      "coef": {
+        "dz_m": [-8.0, 12.0],
+        "d_lat_m": [-8.0, 8.0]
+      },
+      "bumps": [
+        { "u_range": [0.25, 0.75], "dz_m": [-5.0, 6.0], "d_lat_m": [-5.0, 5.0], "width": [0.04, 0.08] }
+      ],
+      "non_linear_act": {
+        "type": "sharp_turn",
+        "trigger_u": [0.35, 0.65],
+        "turn_deg": [35.0, 95.0],
+        "width": 0.06
+      }
+    },
+    {
+      "name": "slow_loiter",
+      "weight": 0.10,
+      "movement_type": "sin",
+      "speed_band": "slow",
+      "speed_mps": [3.0, 9.0],
+      "coef": {
+        "cycles": [0.6, 1.5],
+        "phase_rad": [0.0, 6.283],
+        "dz_m": [2.0, 7.0],
+        "d_lat_m": [3.0, 10.0]
+      },
+      "bumps": [
+        { "u_range": [0.25, 0.75], "dz_m": [-2.5, 2.5], "d_lat_m": [-2.0, 2.0], "width": [0.06, 0.12] }
+      ],
+      "non_linear_act": { "type": "none" }
+    }
+  ]
+}

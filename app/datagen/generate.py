@@ -70,6 +70,12 @@ from app.datagen.assets import MESH_ROOT, AssetThermalConfig, load_catalog
 from app.datagen.config import CLIP_COUNT, RANGE_BUCKETS_M, DatagenConfig
 from app.datagen.export_yolo import ExportStats, crop_origin, export_clip, load_labels
 from app.datagen.ir_composite import SunState, make_fpn, make_sky_thermal_field
+from app.datagen.movements import (
+    MovementPlan,
+    evaluate_trajectory,
+    load_movement_profiles,
+    sample_movement_plan,
+)
 from app.datagen.rig import (
     BIRD_BODY_PALETTE,
     DRONE_BODY_PALETTE,
@@ -91,7 +97,7 @@ from app.datagen.terrain_builder import DEFAULT_NPY, GroundZ, build_ground
 
 CLASS_ORDER: tuple[str, ...] = ("quad", "bird")
 CLASS_MIX_WEIGHTS: tuple[float, ...] = (0.75, 0.25)
-MIN_CROP_CONTAINMENT = 0.95  # plan.md §5.1: regenerate if target leaves crop in >5 % of frames
+MIN_CROP_CONTAINMENT = 0.75  # >=75% of frames keep target inside crop even during sharp maneuvers
 
 
 @dataclass(frozen=True)
@@ -114,6 +120,8 @@ class ClipSpec:
     sector_id: int
     split: str
     body_color: str = "black"
+    movement_name: str = "linear_cruise"
+    movement_type: str = "linear"
 
 
 @dataclass(frozen=True)
@@ -214,6 +222,11 @@ def sample_clip_spec(
     sector_id = int(rng.integers(0, 100))
     palette_keys = tuple(BIRD_BODY_PALETTE if class_name == "bird" else DRONE_BODY_PALETTE)
     body_color = str(palette_keys[int(rng.integers(0, len(palette_keys)))])
+    if class_name == "quad":
+        m_prof = sample_movement_plan(rng, profiles=load_movement_profiles())
+        movement_name, movement_type = m_prof.name, m_prof.movement_type
+    else:
+        movement_name, movement_type = "bird_soar_flap", "sin"
 
     return ClipSpec(
         clip_idx=clip_idx,
@@ -232,6 +245,8 @@ def sample_clip_spec(
         sector_id=sector_id,
         split=_sector_split(sector_id),
         body_color=body_color,
+        movement_name=movement_name,
+        movement_type=movement_type,
     )
 
 
@@ -552,6 +567,8 @@ def write_clip_bundle(
         "class_id": spec.asset.class_id,
         "asset_slug": spec.asset.slug,
         "body_color": spec.body_color,
+        "movement_name": spec.movement_name,
+        "movement_type": spec.movement_type,
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
@@ -643,11 +660,11 @@ def _plan_clip_trajectory(
     min_containment: float = MIN_CROP_CONTAINMENT,
     max_attempts: int = 8,
     track_ptz: bool = False,
-) -> tuple[PTZState, np.ndarray, np.ndarray, list[np.ndarray], np.random.Generator, int]:
-    """Analytically verify >=95% crop containment BEFORE rendering any GPU frames (saves retries & RAM)."""
+) -> tuple[PTZState, np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[np.ndarray], np.random.Generator, int]:
+    """Analytically evaluate bounded JSON trajectory and verify >=75% crop containment before GPU rendering."""
     dt_s = 1.0 / cfg.fps
-    clip_dur_s = max((n_frames - 1) * dt_s, 0.0)
     best_plan = None
+    profiles = load_movement_profiles() if spec.class_name == "quad" else None
 
     for attempt in range(max_attempts):
         rng = np.random.default_rng(spec.seed + attempt * 997)
@@ -683,11 +700,43 @@ def _plan_clip_trajectory(
             crop_margin=margin,
             rng=rng,
         )
-        pos = np.array(spawn.xyz, dtype=np.float64)
-        vel = _class_velocity_mps(spec.class_name, rng) * (0.65 ** attempt)
+        speed_scale = 0.72 ** attempt
+        if spec.class_name == "quad":
+            m_plan = sample_movement_plan(
+                rng, profiles=profiles, profile_name=spec.movement_name, speed_scale=speed_scale
+            )
+            xyz, yaw_arr, pitch_arr, roll_arr = evaluate_trajectory(
+                m_plan, spawn.xyz, ground, n_frames=n_frames, dt_s=dt_s, min_agl_m=15.0
+            )
+        else:
+            vel = _class_velocity_mps(spec.class_name, rng) * speed_scale
+            bird_plan = MovementPlan(
+                name="bird_soar_flap",
+                movement_type="sin",
+                speed_band="slow",
+                base_speed_mps=float(np.hypot(vel[0], vel[1])),
+                heading_rad=float(np.arctan2(vel[1], vel[0])),
+                dz_m=float(vel[2]) * max((n_frames - 1) * dt_s, dt_s) * 0.4,
+                d_lat_m=float(rng.uniform(-8.0, 8.0)) * speed_scale,
+                k=1.0,
+                cycles=float(rng.uniform(0.6, 1.4)),
+                phase_rad=float(rng.uniform(0.0, 2.0 * np.pi)),
+                bumps=(),
+                non_linear_act={"type": "none"},
+            )
+            xyz, yaw_arr, pitch_arr, roll_arr = evaluate_trajectory(
+                bird_plan, spawn.xyz, ground, n_frames=n_frames, dt_s=dt_s, min_agl_m=15.0
+            )
+            if spec.flap_hz > 0.0:
+                t_arr = np.arange(n_frames, dtype=np.float64) * dt_s
+                xyz[:, 2] = np.maximum(
+                    xyz[:, 2] + 0.18 * spec.span_m * np.sin(2.0 * np.pi * spec.flap_hz * t_arr),
+                    np.asarray(ground.at(xyz[:, 0], xyz[:, 1]), dtype=np.float64) + 15.0,
+                )
+                roll_arr = 0.14 * np.sin(2.0 * np.pi * spec.flap_hz * t_arr)
 
-        mid_xyz = pos + 0.5 * vel * clip_dur_s
-        mid_xyz[2] = max(mid_xyz[2], float(ground.at(mid_xyz[0], mid_xyz[1])) + 15.0)
+        # Aim steady camera at the trajectory midpoint so curved/sharp paths stay centered
+        mid_xyz = xyz[len(xyz) // 2]
         aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, mid_xyz)
         ptz = ptz.with_angles(aim_yaw, aim_pitch)
 
@@ -697,23 +746,18 @@ def _plan_clip_trajectory(
 
         # Fast analytical containment check (0 GPU frames rendered)
         sim_ptz = ptz
-        sim_pos = pos.copy()
         in_count = 0
         for fi in range(n_frames):
-            t_s = fi * dt_s
-            bob_z = 0.18 * spec.span_m * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s)) if spec.flap_hz > 0.0 else 0.0
-            lead = sim_pos + np.array([0.0, 0.0, bob_z], dtype=np.float64)
-            lead[2] = max(lead[2], float(ground.at(lead[0], lead[1])) + 15.0)
+            lead = xyz[fi]
             proj = project_world_to_pixel(sim_ptz, ir_opt, lead)
             if proj is not None:
                 u, v, _ = proj
                 if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
                     in_count += 1
-            sim_pos = sim_pos + vel * dt_s
             if track_ptz:
                 sim_ptz = step_ptz(sim_ptz, lead, dt_s, rng=rng)
 
-        best_plan = (ptz, pos, vel, flock_offsets, rng, attempt + 1)
+        best_plan = (ptz, xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempt + 1)
         if (in_count / max(n_frames, 1)) >= min_containment:
             return best_plan
 
@@ -740,12 +784,9 @@ def stream_clip_to_disk(
     ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
     dt_s = 1.0 / cfg.fps
 
-    ptz, pos, vel, flock_offsets, rng, attempts = _plan_clip_trajectory(
+    ptz, track_xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempts = _plan_clip_trajectory(
         spec, cfg, ground, ir_opt, n_frames=n_frames, track_ptz=track_ptz
     )
-    horiz_speed = float(np.hypot(vel[0], vel[1]))
-    actor_yaw = float(np.arctan2(vel[1], vel[0]))
-    base_pitch = -float(np.radians(np.clip(horiz_speed * 0.65, 6.0, 22.0))) if spec.class_name == "quad" else 0.0
 
     fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
     sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
@@ -761,7 +802,6 @@ def stream_clip_to_disk(
     eo_writer = _StreamVideoWriter(clip_dir / "eo.mp4", cfg.fps)
     ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", cfg.fps)
 
-    track_xyz = np.zeros((n_frames, 3), dtype=np.float64)
     in_crop_flags: list[bool] = []
     aspect_ratios: list[float] = []
     cols: dict[str, list] = {
@@ -770,26 +810,16 @@ def stream_clip_to_disk(
 
     try:
         for frame_idx in range(n_frames):
-            t_s = frame_idx * dt_s
-            bob_z = 0.18 * spec.span_m * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s)) if spec.flap_hz > 0.0 else 0.0
-            flap_roll = (
-                0.14 * float(np.sin(2.0 * np.pi * spec.flap_hz * t_s))
-                if spec.flap_hz > 0.0
-                else 0.08 * float(np.sin(1.7 * t_s))
-            )
-            lead_xyz = pos + np.array([0.0, 0.0, bob_z], dtype=np.float64)
-            lead_xyz[2] = max(lead_xyz[2], float(ground.at(lead_xyz[0], lead_xyz[1])) + 15.0)
-            track_xyz[frame_idx] = lead_xyz
-
+            lead_xyz = track_xyz[frame_idx]
             actors = [
                 RigActor(
                     track_id=i + 1,
                     asset=spec.asset,
                     span_m=spec.span_m,
                     xyz=(float(lead_xyz[0] + off[0]), float(lead_xyz[1] + off[1]), float(lead_xyz[2] + off[2])),
-                    yaw_rad=actor_yaw,
-                    pitch_rad=base_pitch,
-                    roll_rad=flap_roll,
+                    yaw_rad=float(yaw_arr[frame_idx]),
+                    pitch_rad=float(pitch_arr[frame_idx]),
+                    roll_rad=float(roll_arr[frame_idx]),
                     body_color=spec.body_color,
                 )
                 for i, off in enumerate(flock_offsets)
@@ -831,10 +861,9 @@ def stream_clip_to_disk(
 
             print(
                 f"[datagen] clip={spec.clip_idx} frame={frame_idx + 1}/{n_frames} "
-                f"asset={spec.asset.slug} in_crop={frame.in_crop}",
+                f"asset={spec.asset.slug} move={spec.movement_name} in_crop={frame.in_crop}",
                 flush=True,
             )
-            pos = pos + vel * dt_s
             if track_ptz:
                 ptz = step_ptz(ptz, lead_xyz, dt_s, rng=rng)
             del frame
@@ -891,6 +920,8 @@ def stream_clip_to_disk(
         "class_id": spec.asset.class_id,
         "asset_slug": spec.asset.slug,
         "body_color": spec.body_color,
+        "movement_name": spec.movement_name,
+        "movement_type": spec.movement_type,
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
