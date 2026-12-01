@@ -7,6 +7,7 @@ from app.datagen.config import RANGE_BUCKETS_M, DatagenConfig
 from app.datagen.generate import MIN_CROP_CONTAINMENT, _plan_clip_trajectory, sample_clip_spec
 from app.datagen.movements import (
     VALID_MOVEMENT_TYPES,
+    MovementPlan,
     eval_bounded_basis,
     evaluate_trajectory,
     load_movement_profiles,
@@ -34,7 +35,16 @@ def test_all_movement_basis_curves_stay_bounded():
             assert vals.min() >= -1e-9 and vals.max() <= 1.0 + 1e-9
 
 
-@pytest.mark.parametrize("profile_idx", range(7))
+def test_bumps_in_movements_json_are_softened():
+    profiles = load_movement_profiles()
+    assert len(profiles) >= 11
+    for prof in profiles:
+        for b in prof.get("bumps", []):
+            assert max(abs(x) for x in b["dz_m"]) <= 4.0, f"bump dz_m too strong in {prof['name']}"
+            assert max(abs(x) for x in b["d_lat_m"]) <= 3.5, f"bump d_lat_m too strong in {prof['name']}"
+
+
+@pytest.mark.parametrize("profile_idx", range(len(load_movement_profiles())))
 def test_every_json_profile_evaluates_cleanly_at_30fps(terrain, profile_idx):
     profiles = load_movement_profiles()
     prof = profiles[profile_idx]
@@ -52,6 +62,79 @@ def test_every_json_profile_evaluates_cleanly_at_30fps(terrain, profile_idx):
     assert np.all(xyz[:, 2] >= gnd + 15.0 - 1e-6)
 
 
+@pytest.mark.parametrize(
+    "lock_axes,locked_cols,free_cols",
+    [
+        (("x",), (0,), (1, 2)),
+        (("y",), (1,), (0, 2)),
+        (("z",), (2,), (0, 1)),
+        (("x", "y"), (0, 1), (2,)),
+        (("x", "z"), (0, 2), (1,)),
+        (("y", "z"), (1, 2), (0,)),
+    ],
+)
+def test_axis_locked_trajectories_keep_locked_axes_constant(terrain, lock_axes, locked_cols, free_cols):
+    plan = MovementPlan(
+        name="lock_test",
+        movement_type="log",
+        speed_band="cruise",
+        base_speed_mps=0.0 if lock_axes == ("x", "y") else 15.0,
+        heading_rad=0.6,
+        dz_m=24.0,
+        d_lat_m=12.0,
+        k=5.0,
+        cycles=1.0,
+        phase_rad=0.0,
+        bumps=(),
+        non_linear_act={"type": "none"},
+        lock_axes=lock_axes,
+    )
+    start_z = float(terrain.at(100.0, -50.0)) + 90.0
+    xyz, yaw, pitch, roll = evaluate_trajectory(
+        plan, (100.0, -50.0, start_z), terrain, n_frames=120, dt_s=1.0 / 30.0
+    )
+    for col in locked_cols:
+        assert np.ptp(xyz[:, col]) == pytest.approx(0.0, abs=1e-9)
+    for col in free_cols:
+        assert np.ptp(xyz[:, col]) > 5.0
+    if lock_axes == ("x", "y"):
+        assert np.ptp(yaw) == pytest.approx(0.0, abs=1e-9)
+        assert np.all(pitch == 0.0) and np.all(roll == 0.0)
+
+
+def test_planar_log_climb_draws_log_curve_in_yz_plane(terrain):
+    plan = MovementPlan(
+        name="planar_log_yz",
+        movement_type="log",
+        speed_band="cruise",
+        base_speed_mps=10.0,
+        heading_rad=0.5 * np.pi,  # +Y
+        dz_m=20.0,
+        d_lat_m=0.0,
+        k=6.0,
+        cycles=1.0,
+        phase_rad=0.0,
+        bumps=(),
+        non_linear_act={"type": "none"},
+        lock_axes=("x",),
+    )
+    start_z = float(terrain.at(50.0, 0.0)) + 80.0
+    xyz, _, _, _ = evaluate_trajectory(plan, (50.0, 0.0, start_z), terrain, n_frames=121, dt_s=1.0 / 30.0)
+    assert np.ptp(xyz[:, 0]) == pytest.approx(0.0, abs=1e-9)
+    early_dz = xyz[30, 2] - xyz[0, 2]
+    late_dz = xyz[120, 2] - xyz[90, 2]
+    assert early_dz > late_dz * 2.0
+    assert xyz[-1, 2] == pytest.approx(start_z + 20.0, abs=1e-6)
+
+
+def test_invalid_lock_axes_rejected():
+    rng = np.random.default_rng(1)
+    with pytest.raises(ValueError):
+        sample_movement_plan(rng, lock_axes=("x", "y", "z"))
+    with pytest.raises(ValueError):
+        sample_movement_plan(rng, lock_axes=("w",))
+
+
 def test_30fps_tier2_crop_containment_across_all_buckets_and_terrain(terrain):
     from app.datagen.assets import load_catalog
 
@@ -62,7 +145,6 @@ def test_30fps_tier2_crop_containment_across_all_buckets_and_terrain(terrain):
 
     for i, prof in enumerate(profiles):
         spec = sample_clip_spec(i % len(RANGE_BUCKETS_M), cfg, catalog, seed=300 + i)
-        # Force quad + specific movement profile
         quad_asset = next(a for a in catalog.values() if a.class_name == "quad")
         spec = type(spec)(
             **{
@@ -71,6 +153,7 @@ def test_30fps_tier2_crop_containment_across_all_buckets_and_terrain(terrain):
                 "asset": quad_asset,
                 "movement_name": prof["name"],
                 "movement_type": prof["movement_type"],
+                "lock_axes": (),
                 "bg_mode": ("sky", "horizon", "ground")[i % 3],
             }
         )

@@ -16,6 +16,27 @@ from app.datagen.terrain_builder import GroundZ
 
 DEFAULT_MOVEMENTS_JSON = Path(__file__).resolve().parent / "movements.json"
 VALID_MOVEMENT_TYPES = ("linear", "log", "x2", "sin", "inverse")
+VALID_LOCK_AXES = ("x", "y", "z")
+
+
+def _normalize_lock_axes(raw: object) -> tuple[str, ...]:
+    """Validate and canonicalize an axis-lock spec into a sorted tuple in ('x', 'y', 'z') order."""
+    if raw is None:
+        return ()
+    if isinstance(raw, str):
+        items = [ch.lower() for ch in raw if ch.strip() and ch not in (",", " ")]
+    elif isinstance(raw, (list, tuple, set)):
+        items = [str(ax).strip().lower() for ax in raw]
+    else:
+        raise ValueError(f"invalid lock_axes specification: {raw!r}")
+    seen: set[str] = set()
+    for ax in items:
+        if ax not in VALID_LOCK_AXES:
+            raise ValueError(f"unknown lock axis {ax!r}; expected one of {VALID_LOCK_AXES}")
+        seen.add(ax)
+    if len(seen) >= 3:
+        raise ValueError("lock_axes cannot lock all three axes ('x', 'y', 'z') simultaneously")
+    return tuple(ax for ax in VALID_LOCK_AXES if ax in seen)
 
 
 @dataclass(frozen=True)
@@ -44,6 +65,7 @@ class MovementPlan:
     phase_rad: float
     bumps: tuple[BumpSpec, ...]
     non_linear_act: dict[str, float | str]
+    lock_axes: tuple[str, ...] = ()
 
 
 def load_movement_profiles(path: str | Path = DEFAULT_MOVEMENTS_JSON) -> list[dict]:
@@ -56,6 +78,14 @@ def load_movement_profiles(path: str | Path = DEFAULT_MOVEMENTS_JSON) -> list[di
         mtype = p["movement_type"]
         if mtype not in VALID_MOVEMENT_TYPES:
             raise ValueError(f"unknown movement_type {mtype!r} in {p.get('name')}")
+        if "lock_axes" in p:
+            _normalize_lock_axes(p["lock_axes"])
+        if "lock_axes_choices" in p:
+            choices = p["lock_axes_choices"]
+            if not isinstance(choices, list) or not choices:
+                raise ValueError(f"lock_axes_choices must be a non-empty list in {p.get('name')}")
+            for choice in choices:
+                _normalize_lock_axes(choice)
     return profiles
 
 
@@ -71,8 +101,9 @@ def sample_movement_plan(
     profiles: list[dict] | None = None,
     profile_name: str | None = None,
     speed_scale: float = 1.0,
+    lock_axes: tuple[str, ...] | list[str] | str | None = None,
 ) -> MovementPlan:
-    """Sample one concrete `MovementPlan` (randomized coef, bumps, and non-linear action)."""
+    """Sample one concrete `MovementPlan` (randomized coef, bumps, lock_axes, and non-linear action)."""
     profs = load_movement_profiles() if profiles is None else profiles
     if profile_name is not None:
         matches = [p for p in profs if p["name"] == profile_name]
@@ -111,6 +142,14 @@ def sample_movement_plan(
         sign = -1.0 if rng.random() < 0.5 else 1.0
         nl_act["turn_deg"] = sign * abs(float(nl_act.get("turn_deg", 60.0)))
 
+    if lock_axes is not None:
+        chosen_lock = _normalize_lock_axes(lock_axes)
+    elif "lock_axes_choices" in prof:
+        choices = prof["lock_axes_choices"]
+        chosen_lock = _normalize_lock_axes(choices[int(rng.integers(0, len(choices)))])
+    else:
+        chosen_lock = _normalize_lock_axes(prof.get("lock_axes", ()))
+
     return MovementPlan(
         name=str(prof["name"]),
         movement_type=str(prof["movement_type"]),
@@ -124,6 +163,7 @@ def sample_movement_plan(
         phase_rad=_rand_range(rng, coef.get("phase_rad", [0.0, 0.0])),
         bumps=bumps,
         non_linear_act=nl_act,
+        lock_axes=chosen_lock,
     )
 
 
@@ -155,76 +195,119 @@ def evaluate_trajectory(
     """Evaluate ``(xyz, yaw_rad, pitch_rad, roll_rad)`` over ``n_frames`` with ``AGL >= min_agl_m``."""
     u = np.linspace(0.0, 1.0, n_frames, dtype=np.float64) if n_frames > 1 else np.zeros(1, dtype=np.float64)
     dur_s = max((n_frames - 1) * dt_s, dt_s)
+    lock_set = set(_normalize_lock_axes(plan.lock_axes))
+    lock_x = "x" in lock_set
+    lock_y = "y" in lock_set
+    lock_z = "z" in lock_set
 
-    # 1. Speed & heading along u (with optional burst or sharp_turn non-linear action)
+    # 1. Speed, heading & bounded basis along u
     speed = np.full(n_frames, plan.base_speed_mps, dtype=np.float64)
-    heading = np.full(n_frames, plan.heading_rad, dtype=np.float64)
     nl_type = str(plan.non_linear_act.get("type", "none"))
     u_trig = float(plan.non_linear_act.get("trigger_u", 0.5))
     nl_w = max(float(plan.non_linear_act.get("width", 0.06)), 0.02)
+    basis = eval_bounded_basis(plan.movement_type, u, k=plan.k, cycles=plan.cycles, phase_rad=plan.phase_rad)
 
     if nl_type == "burst":
         mult = float(plan.non_linear_act.get("speed_mult", 1.5))
         gate = 0.5 * (1.0 + np.tanh((u - u_trig) / nl_w))
         speed = speed * (1.0 + (mult - 1.0) * gate)
-    elif nl_type == "sharp_turn":
-        turn_rad = np.radians(float(plan.non_linear_act.get("turn_deg", 60.0)))
-        gate = 0.5 * (1.0 + np.tanh((u - u_trig) / nl_w))
-        heading = heading + turn_rad * gate
 
-    # Integrate forward path along heading
-    vx = speed * np.cos(heading)
-    vy = speed * np.sin(heading)
-    x = np.empty(n_frames, dtype=np.float64)
-    y = np.empty(n_frames, dtype=np.float64)
-    x[0] = float(start_xyz[0])
-    y[0] = float(start_xyz[1])
-    for i in range(1, n_frames):
-        x[i] = x[i - 1] + 0.5 * (vx[i - 1] + vx[i]) * dt_s
-        y[i] = y[i - 1] + 0.5 * (vy[i - 1] + vy[i]) * dt_s
+    # 2. Horizontal path respecting locked axes
+    x0, y0, z0 = float(start_xyz[0]), float(start_xyz[1]), float(start_xyz[2])
+    if lock_x and lock_y:
+        # Pure vertical takeoff / descent / hover-climb (x and y stay fixed)
+        base_heading = plan.heading_rad
+        x = np.full(n_frames, x0, dtype=np.float64)
+        y = np.full(n_frames, y0, dtype=np.float64)
+    elif lock_x:
+        # Moves in Y-Z plane (or 1D along Y if z is also locked); x stays strictly constant
+        dir_y = 1.0 if np.sin(plan.heading_rad) >= 0.0 else -1.0
+        base_heading = 0.5 * np.pi if dir_y > 0.0 else -0.5 * np.pi
+        x = np.full(n_frames, x0, dtype=np.float64)
+        if lock_z and plan.movement_type in ("log", "x2", "inverse"):
+            y = y0 + dir_y * (plan.base_speed_mps * dur_s) * basis
+        else:
+            vy = dir_y * speed
+            y = np.empty(n_frames, dtype=np.float64)
+            y[0] = y0
+            for i in range(1, n_frames):
+                y[i] = y[i - 1] + 0.5 * (vy[i - 1] + vy[i]) * dt_s
+    elif lock_y:
+        # Moves in X-Z plane (or 1D along X if z is also locked); y stays strictly constant
+        dir_x = 1.0 if np.cos(plan.heading_rad) >= 0.0 else -1.0
+        base_heading = 0.0 if dir_x > 0.0 else np.pi
+        y = np.full(n_frames, y0, dtype=np.float64)
+        if lock_z and plan.movement_type in ("log", "x2", "inverse"):
+            x = x0 + dir_x * (plan.base_speed_mps * dur_s) * basis
+        else:
+            vx = dir_x * speed
+            x = np.empty(n_frames, dtype=np.float64)
+            x[0] = x0
+            for i in range(1, n_frames):
+                x[i] = x[i - 1] + 0.5 * (vx[i - 1] + vx[i]) * dt_s
+    else:
+        # Free horizontal plane (free 3D, or altitude-hold cruise when lock_z=True)
+        base_heading = plan.heading_rad
+        heading = np.full(n_frames, base_heading, dtype=np.float64)
+        if nl_type == "sharp_turn":
+            turn_rad = np.radians(float(plan.non_linear_act.get("turn_deg", 60.0)))
+            gate = 0.5 * (1.0 + np.tanh((u - u_trig) / nl_w))
+            heading = heading + turn_rad * gate
 
-    # 2. Bounded basis curve for altitude & lateral weave
-    basis = eval_bounded_basis(plan.movement_type, u, k=plan.k, cycles=plan.cycles, phase_rad=plan.phase_rad)
-    z = float(start_xyz[2]) + plan.dz_m * basis
-    lat_offset = plan.d_lat_m * basis
+        vx = speed * np.cos(heading)
+        vy = speed * np.sin(heading)
+        x = np.empty(n_frames, dtype=np.float64)
+        y = np.empty(n_frames, dtype=np.float64)
+        x[0] = x0
+        y[0] = y0
+        for i in range(1, n_frames):
+            x[i] = x[i - 1] + 0.5 * (vx[i - 1] + vx[i]) * dt_s
+            y[i] = y[i - 1] + 0.5 * (vy[i - 1] + vy[i]) * dt_s
 
-    # 3. Smooth localized bumps
-    for b in plan.bumps:
-        pulse = np.exp(-0.5 * ((u - b.u_center) / b.width) ** 2)
-        z = z + b.dz_m * pulse
-        lat_offset = lat_offset + b.d_lat_m * pulse
+        lat_offset = plan.d_lat_m * basis
+        for b in plan.bumps:
+            pulse = np.exp(-0.5 * ((u - b.u_center) / b.width) ** 2)
+            lat_offset = lat_offset + b.d_lat_m * pulse
+        nx, ny = -float(np.sin(base_heading)), float(np.cos(base_heading))
+        x = x + lat_offset * nx
+        y = y + lat_offset * ny
 
-    # 4. Dive -> sharp pull-up non-linear vertical action
-    if nl_type == "dive_pullup":
-        dive_m = float(plan.non_linear_act.get("dive_m", 25.0))
-        pullup_m = float(plan.non_linear_act.get("pullup_m", 20.0))
-        dive_pulse = np.exp(-0.5 * ((u - u_trig) / nl_w) ** 2)
-        pull_gate = 0.5 * (1.0 + np.tanh((u - (u_trig + 1.4 * nl_w)) / nl_w))
-        z = z - dive_m * dive_pulse + pullup_m * pull_gate
-
-    # Apply lateral offset perpendicular to initial heading
-    nx, ny = -float(np.sin(plan.heading_rad)), float(np.cos(plan.heading_rad))
-    x = x + lat_offset * nx
-    y = y + lat_offset * ny
-
-    # 5. Clamp every frame above terrain + min_agl_m
+    # 3. Vertical path respecting lock_z and terrain clearance (AGL >= min_agl_m)
     gnd_z = np.asarray(ground.at(x, y), dtype=np.float64)
-    z = np.maximum(z, gnd_z + float(min_agl_m))
+    if lock_z:
+        z_const = max(z0, float(np.max(gnd_z)) + float(min_agl_m))
+        z = np.full(n_frames, z_const, dtype=np.float64)
+    else:
+        z = z0 + plan.dz_m * basis
+        for b in plan.bumps:
+            pulse = np.exp(-0.5 * ((u - b.u_center) / b.width) ** 2)
+            z = z + b.dz_m * pulse
+        if nl_type == "dive_pullup":
+            dive_m = float(plan.non_linear_act.get("dive_m", 25.0))
+            pullup_m = float(plan.non_linear_act.get("pullup_m", 20.0))
+            dive_pulse = np.exp(-0.5 * ((u - u_trig) / nl_w) ** 2)
+            pull_gate = 0.5 * (1.0 + np.tanh((u - (u_trig + 1.4 * nl_w)) / nl_w))
+            z = z - dive_m * dive_pulse + pullup_m * pull_gate
+        z = np.maximum(z, gnd_z + float(min_agl_m))
+
     xyz = np.stack([x, y, z], axis=-1)
 
-    # 6. Derive 3D attitude (yaw, pitch, roll) from trajectory velocity & lateral turn rate
+    # 4. Derive 3D attitude (yaw, pitch, roll) safely even when hovering/climbing vertically
     if n_frames >= 2:
         vel = np.gradient(xyz, dt_s, axis=0)
         h_spd = np.hypot(vel[:, 0], vel[:, 1])
-        yaw_rad = np.arctan2(vel[:, 1], vel[:, 0])
-        pitch_rad = -np.radians(np.clip(h_spd * 0.55, 4.0, 24.0)) + np.clip(
-            np.arctan2(vel[:, 2], np.maximum(h_spd, 1.0)) * 0.35, -0.25, 0.25
+        moving = h_spd >= 0.2
+        yaw_rad = np.full(n_frames, base_heading, dtype=np.float64)
+        yaw_rad[moving] = np.arctan2(vel[moving, 1], vel[moving, 0])
+        pitch_rad = np.zeros(n_frames, dtype=np.float64)
+        pitch_rad[moving] = -np.radians(np.clip(h_spd[moving] * 0.55, 4.0, 24.0)) + np.clip(
+            np.arctan2(vel[moving, 2], np.maximum(h_spd[moving], 1.0)) * 0.35, -0.25, 0.25
         )
         yaw_rate = np.gradient(np.unwrap(yaw_rad), dt_s)
-        roll_rad = np.clip(yaw_rate * 0.45, -0.65, 0.65)
+        roll_rad = np.where(moving, np.clip(yaw_rate * 0.45, -0.65, 0.65), 0.0)
     else:
-        yaw_rad = np.array([plan.heading_rad], dtype=np.float64)
-        pitch_rad = np.array([-0.15], dtype=np.float64)
+        yaw_rad = np.array([base_heading], dtype=np.float64)
+        pitch_rad = np.array([0.0 if (lock_x and lock_y) else -0.15], dtype=np.float64)
         roll_rad = np.zeros(1, dtype=np.float64)
 
     return xyz, yaw_rad, pitch_rad, roll_rad

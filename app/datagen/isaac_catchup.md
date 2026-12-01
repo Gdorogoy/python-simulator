@@ -139,22 +139,54 @@ sim_app.close()
 
 ---
 
-## Bounded Drone Movements (`movements.json` + `movements.py`)
+## Bounded & Axis-Locked Drone Movements (`movements.json` + `movements.py`)
 
-Every flight curve is evaluated on **normalized clip time** `u = t / T` in `[0, 1]` and bounded to `[0, 1]` (or `[-2, 2]` for `sin`) before scaling by `dz_m` / `d_lat_m` — so `log(0)`, `1/0`, and `x^2` never blow up.
+Every flight curve is evaluated on **normalized clip progress** `u = t / T` in `[0, 1]`, where **`t`** is the current time in the clip and **`T`** is the full clip duration (`u = 0.0` at frame 0, `u = 1.0` at the last frame). Each curve `f(u)` is bounded to `[0, 1]` (or `[-2, 2]` for `sin`) before scaling by `dz_m` / `d_lat_m` — so `log(0)`, `1/0`, and `x^2` never blow up regardless of FPS or clip length.
 
 ### Bounded Basis Functions (`eval_bounded_basis`)
 
 1. **`linear`:** `f(u) = u`
 2. **`log`:** `f(u) = log(1 + k * u) / log(1 + k)` — steep climb at `u = 0`, flattens toward `1`.
-   - *Trace (`k = 9`, `dz = 30 m`):* `u = 0.2 -> log(2.8) / log(10) = 0.45` (`+13.4 m`); `u = 1.0 -> 1.0` (`+30 m`).
+   - *Trace (`k = 3`, `z0 = 20 m`, `dz = 20 m`):* `u = 0.0 -> 20.0 m`, `u = 0.25 -> 28.1 m`, `u = 0.50 -> 33.2 m`, `u = 1.0 -> 40.0 m`.
 3. **`x2`:** `f(u) = ((1 + k * u)^2 - 1) / ((1 + k)^2 - 1)` — slow start, accelerates smoothly to `1.0`.
 4. **`inverse`:** `f(u) = (1 - 1 / (1 + k * u)) / (1 - 1 / (1 + k))` — no `1/0` singularity; fast initial surge then levels off.
 5. **`sin`:** `f(u) = sin(2 * pi * cycles * u + phase) - sin(phase)` — bounded in `[-2, 2]`, starts at `0`.
 
-### `bumps`, `non_linear_act` & Safety Clamp
+### Axis-Locked Realistic Flight Modes (`lock_axes` / `lock_axes_choices`)
 
-- **`bumps`:** Smooth Gaussian pulses `dz * exp(-0.5 * ((u - u_center) / width)^2)` so the drone never teleports.
+Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locked flights** (logged in `metadata.json` under `lock_axes`) so clips match real Counter-UAS motion:
+
+| `lock_axes` | Free Axes | Real Flight Meaning | Example Profile |
+| :--- | :--- | :--- | :--- |
+| `[]` | `X, Y, Z` | Free 3D flight + maneuvers | `log_climb`, `quad_accelerate`, `sin_weave`, `sharp_dive_pullup` |
+| `["x"]` or `["y"]` | `Y-Z` or `X-Z` | Planar curve — draws exact `z(y) = z0 + dz * f_log((y-y0)/L)` graph | `planar_log_climb` |
+| `["z"]` | `X-Y` | **Altitude-hold cruise** (flat `z`, curved horizontal path) | `altitude_hold_curve` |
+| `["x", "y"]` | `Z` | **Vertical takeoff / climb** in place (`yaw` held steady, `pitch = roll = 0`) | `vertical_takeoff_log` |
+| `["x", "z"]` or `["y", "z"]` | `Y` or `X` | **Straight 1D level flyby** along corridor | `straight_level_flyby` |
+
+### Softened `bumps`, `non_linear_act` & Safety Clamps
+
+- **`bumps` (50% softer):** Smooth Gaussian wind/pilot nudges `dz * exp(-0.5 * ((u - u_center) / width)^2)` capped to `1.0-4.0 m` with wider `width = 0.07..0.14` so bumps never overpower the base curve or look like teleports.
 - **`non_linear_act`:** Smooth `tanh((u - trigger_u) / width)` gates for `burst` (speed jump), `dive_pullup` (Gaussian dive + `tanh` pull-up), and `sharp_turn` (heading snap `35..95 deg`).
-- **Attitude & ground safety:** `yaw`, `pitch`, and `roll` are derived from trajectory velocity and turn rate (`evaluate_trajectory()`), and every frame is clamped to `AGL >= 15 m` above `ground.at(x, y)`.
+- **Attitude & ground safety:** `yaw`, `pitch`, and `roll` are derived from trajectory velocity (`evaluate_trajectory()`), holding `yaw = base_heading` and `pitch = roll = 0` whenever horizontal speed `< 0.2 m/s` (prevents `arctan2(0, 0)` spin on vertical climbs). Every frame is clamped to `AGL >= 15 m` (for locked `z`, `z_const = max(z0, max(ground_z) + 15 m)` so altitude stays strictly flat).
 - **Crop gate (`generate.py`):** `_plan_clip_trajectory()` verifies `in_crop_ratio >= 0.75` analytically before rendering any GPU frames.
+
+---
+
+## Forest & Mountain Backgrounds (`20%` Equal 5-Way Split via `UsdGeom.PointInstancer`)
+
+`background_mix` in `config.py` is split equally across 5 modes: **`sky` 20% / `horizon` 20% / `ground` 20% / `forest` 20% / `mountains` 20%**.
+
+### Forest (`20%`)
+
+- **Camera stays outside the forest:** `sample_forest_layout()` in `rig.py` places ~340 trees in a corridor starting at **`50%-75%` of the camera-to-target distance** (`d_start = rng.uniform(0.50, 0.75) * r_horiz`) and extending past the drone (`d_end = max(1.28 * r_horiz, r_horiz + 240 m)`). Every tree base snaps to `ground.at(x, y)`.
+- **Zero VRAM bloat:** `IsaacReplicatorBackend` defines 3 lightweight Z-up prototypes once at startup (`/World/Forest/Prototypes/{Pine,Cypress,Broadleaf}`) + one `UsdGeom.PointInstancer` (`/World/Forest/TreeInstancer`). For non-forest clips, `configure_forest(None)` empties the instancer (0 GPU cost).
+- **Two flight modes (`forest_mode` in `metadata.json`):**
+  1. **`emerge` (50%):** Drone starts inside/at canopy height (`11..19 m` AGL) and climbs out of the trees (`dz >= +12 m`).
+  2. **`enter` (50%):** Drone starts above the treeline (`34..56 m` AGL) and descends into the canopy (`dz <= -12 m`, `min_agl = 10 m`).
+- **Sightline protection:** Trees directly along the narrow `±10 m` camera-to-target ray in front of the drone are capped to shrub height (`~6 m`) so surrounding `11..23 m` trees frame the emergence/entry without hiding the target behind a single trunk.
+
+### Mountains (`20%`)
+
+- **Valley-to-peak framing (`generate.py`):** Unlike other modes (which place the camera on a high hill via `argmax`), `mountains` places the camera in a **valley (`argmin`)** and probes 16 azimuths at `1.8-2.8 km` to aim directly into the tallest Galilee ridge behind the drone.
+- **Jagged rock crag instancer (`rig.py`):** `IsaacReplicatorBackend` builds 3 faceted Z-up rocky peak `UsdGeom.Mesh` prototypes (`/World/Mountains/Prototypes/{SpirePeak,RidgeWall,CliffMassif}`, canonical `100 m` height in limestone, sandstone, and slate) inside `/World/Mountains/CragInstancer`. `sample_mountain_layout()` places ~48 crags strictly **behind the drone** (`1.18x..1.95x` range, bases sunk `18 m` into slopes so they never float) and logs `mountain_peak_elev_deg` in `metadata.json`. Emptied on non-mountain clips (`0` GPU cost).

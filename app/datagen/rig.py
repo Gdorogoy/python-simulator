@@ -130,6 +130,32 @@ class SpawnPoint:
 
 
 @dataclass(frozen=True)
+class ForestLayout:
+    """Scattered 3D forest band placed at 50%-75% camera distance out past the target."""
+
+    positions_xyz: np.ndarray   # (N, 3) float32 world meters (tree base snapped to terrain)
+    proto_indices: np.ndarray   # (N,) int32 in {0: pine, 1: cypress, 2: broadleaf}
+    scales_xyz: np.ndarray      # (N, 3) float32 (sx, sy, sz) relative to canonical 12 m height
+    yaw_rad: np.ndarray         # (N,) float32 rotation around +Z
+    start_frac: float           # fraction of cam->target distance where forest begins [0.50, 0.75]
+    d_start_m: float            # horizontal meters from camera to forest front edge
+    d_end_m: float              # horizontal meters from camera to forest back edge
+
+
+@dataclass(frozen=True)
+class MountainLayout:
+    """Jagged 3D rocky crag / mountain backdrop placed strictly behind the drone."""
+
+    positions_xyz: np.ndarray   # (N, 3) float32 world meters (base sunk slightly into terrain)
+    proto_indices: np.ndarray   # (N,) int32 in {0: spire, 1: ridge_wall, 2: cliff_massif}
+    scales_xyz: np.ndarray      # (N, 3) float32 relative to canonical 100 m rock crag
+    yaw_rad: np.ndarray         # (N,) float32 rotation around +Z
+    d_start_m: float            # horizontal meters from camera to nearest mountain crag (> target)
+    d_end_m: float              # horizontal meters from camera to farthest mountain crag
+    peak_elev_deg: float        # max summit elevation angle above camera horizon (degrees)
+
+
+@dataclass(frozen=True)
 class RigActor:
     """One active target in the scene at the current frame."""
 
@@ -285,8 +311,10 @@ def spawn_in_frustum(
     lo_m, hi_m = float(bucket_m[0]), float(bucket_m[1])
     if lo_m <= 0.0 or hi_m < lo_m:
         raise ValueError(f"invalid bucket_m {bucket_m}")
-    if bg_mode not in ("sky", "horizon", "ground"):
-        raise ValueError(f"unknown bg_mode {bg_mode!r}; expected 'sky', 'horizon', or 'ground'")
+    if bg_mode not in ("sky", "horizon", "ground", "forest", "mountains"):
+        raise ValueError(
+            f"unknown bg_mode {bg_mode!r}; expected 'sky', 'horizon', 'ground', 'forest', or 'mountains'"
+        )
     if not (0.0 < crop_margin <= 0.49):
         raise ValueError(f"crop_margin must be in (0, 0.49], got {crop_margin}")
 
@@ -299,6 +327,10 @@ def spawn_in_frustum(
         d_pitch = float(rng.uniform(0.05 * half_cone, half_cone))
     elif bg_mode == "ground":
         d_pitch = float(rng.uniform(-half_cone, -0.05 * half_cone))
+    elif bg_mode == "forest":
+        d_pitch = float(rng.uniform(-0.35 * half_cone, 0.15 * half_cone))
+    elif bg_mode == "mountains":
+        d_pitch = float(rng.uniform(-0.25 * half_cone, 0.25 * half_cone))
     else:
         d_pitch = float(rng.uniform(-0.25 * half_cone, 0.25 * half_cone))
 
@@ -320,6 +352,126 @@ def spawn_in_frustum(
         d_yaw_rad=d_yaw,
         d_pitch_rad=d_pitch,
         bg_mode=bg_mode,
+    )
+
+
+def sample_forest_layout(
+    ground: GroundZ,
+    ptz: PTZState,
+    target_xyz: Sequence[float],
+    *,
+    rng: np.random.Generator | None = None,
+    start_frac_range: tuple[float, float] = (0.50, 0.75),
+    tree_count: int = 340,
+) -> ForestLayout:
+    """Scatter a 3D forest band starting at 50%-75% of camera-to-target distance out past the target.
+
+    The camera always stays outside the forest; trees surround and back the drone's emerge/enter corridor.
+    """
+    rng = np.random.default_rng() if rng is None else rng
+    cam_x, cam_y = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1])
+    dx = float(target_xyz[0]) - cam_x
+    dy = float(target_xyz[1]) - cam_y
+    r_horiz = float(np.hypot(dx, dy))
+    if r_horiz < 1.0:
+        fx, fy = float(np.cos(ptz.yaw_rad)), float(np.sin(ptz.yaw_rad))
+        r_horiz = 300.0
+    else:
+        fx, fy = dx / r_horiz, dy / r_horiz
+    rx, ry = -fy, fx
+
+    lo_f, hi_f = float(start_frac_range[0]), float(start_frac_range[1])
+    start_frac = float(rng.uniform(lo_f, hi_f))
+    d_start = max(start_frac * r_horiz, 60.0)
+    d_end = max(r_horiz * 1.28, r_horiz + 240.0)
+    half_w = max(140.0, 0.36 * r_horiz)
+
+    n = max(int(tree_count), 1)
+    dist_along = rng.uniform(d_start, d_end, size=n)
+    lat = rng.uniform(-half_w, half_w, size=n)
+
+    tx = cam_x + dist_along * fx + lat * rx
+    ty = cam_y + dist_along * fy + lat * ry
+    tz = np.asarray(ground.at(tx, ty), dtype=np.float64)
+
+    proto_indices = rng.choice(3, size=n, p=(0.45, 0.30, 0.25)).astype(np.int32)
+    sx = rng.uniform(0.85, 1.40, size=n)
+    sy = sx * rng.uniform(0.90, 1.10, size=n)
+    sz = rng.uniform(0.90, 1.95, size=n)  # canonical 12 m prototype -> 11..23 m tall trees
+
+    # Keep a narrow sightline notch in front of the target low (shrubs) so tall foreground trunks
+    # do not completely blind YOLO ground-truth frames while surrounding trees stay full height.
+    in_front_center = (dist_along < r_horiz) & (np.abs(lat) < 10.0)
+    sz = np.where(in_front_center, np.minimum(sz, 0.50), sz)
+
+    positions_xyz = np.stack([tx, ty, tz], axis=-1).astype(np.float32)
+    scales_xyz = np.stack([sx, sy, sz], axis=-1).astype(np.float32)
+    yaw_rad = rng.uniform(0.0, 2.0 * np.pi, size=n).astype(np.float32)
+
+    return ForestLayout(
+        positions_xyz=positions_xyz,
+        proto_indices=proto_indices,
+        scales_xyz=scales_xyz,
+        yaw_rad=yaw_rad,
+        start_frac=start_frac,
+        d_start_m=d_start,
+        d_end_m=d_end,
+    )
+
+
+def sample_mountain_layout(
+    ground: GroundZ,
+    ptz: PTZState,
+    target_xyz: Sequence[float],
+    *,
+    rng: np.random.Generator | None = None,
+    crag_count: int = 48,
+) -> MountainLayout:
+    """Scatter jagged 3D mountain peaks & rocky cliff massifs strictly behind the drone."""
+    rng = np.random.default_rng() if rng is None else rng
+    cam_x, cam_y, cam_z = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1]), float(ptz.cam_xyz[2])
+    dx = float(target_xyz[0]) - cam_x
+    dy = float(target_xyz[1]) - cam_y
+    r_horiz = float(np.hypot(dx, dy))
+    if r_horiz < 1.0:
+        fx, fy = float(np.cos(ptz.yaw_rad)), float(np.sin(ptz.yaw_rad))
+        r_horiz = 500.0
+    else:
+        fx, fy = dx / r_horiz, dy / r_horiz
+    rx, ry = -fy, fx
+
+    # Strictly behind the target so mountains frame the drone without occluding foreground
+    d_start = max(1.18 * r_horiz, r_horiz + 120.0)
+    d_end = max(1.95 * r_horiz, r_horiz + 900.0)
+    half_w = max(320.0, 0.55 * r_horiz)
+
+    n = max(int(crag_count), 1)
+    dist_along = rng.uniform(d_start, d_end, size=n)
+    lat = rng.uniform(-half_w, half_w, size=n)
+
+    mx = cam_x + dist_along * fx + lat * rx
+    my = cam_y + dist_along * fy + lat * ry
+    # Sink base 18 m into slope so steep ridge footings never float above ground
+    mz = np.asarray(ground.at(mx, my), dtype=np.float64) - 18.0
+
+    proto_indices = rng.choice(3, size=n, p=(0.40, 0.35, 0.25)).astype(np.int32)
+    sx = rng.uniform(0.95, 2.30, size=n)
+    sy = sx * rng.uniform(0.75, 1.35, size=n)
+    # Canonical 100 m prototype -> 120..360 m jagged peaks rising well behind the drone
+    sz = rng.uniform(1.20, 3.60, size=n)
+
+    summit_z = mz + 100.0 * sz
+    horiz_d = np.maximum(np.hypot(mx - cam_x, my - cam_y), 1.0)
+    peak_elev_deg = float(np.degrees(np.max(np.arctan2(summit_z - cam_z, horiz_d))))
+
+    return MountainLayout(
+        positions_xyz=np.stack([mx, my, mz], axis=-1).astype(np.float32),
+        proto_indices=proto_indices,
+        scales_xyz=np.stack([sx, sy, sz], axis=-1).astype(np.float32),
+        yaw_rad=rng.uniform(0.0, 2.0 * np.pi, size=n).astype(np.float32),
+        d_start_m=d_start,
+        d_end_m=d_end,
+        peak_elev_deg=peak_elev_deg,
     )
 
 
@@ -510,6 +662,189 @@ class SyntheticRigBackend:
     def __init__(self, ground: GroundZ, *, horizon_frac: float = 0.46) -> None:
         self.ground = ground
         self.horizon_frac = horizon_frac
+        self._forest_layout: ForestLayout | None = None
+        self._mountain_layout: MountainLayout | None = None
+
+    def configure_forest(self, layout: ForestLayout | None) -> None:
+        """Attach or clear a 3D forest layout for the current clip."""
+        self._forest_layout = layout
+
+    def configure_mountains(self, layout: MountainLayout | None) -> None:
+        """Attach or clear a 3D mountain crag backdrop for the current clip."""
+        self._mountain_layout = layout
+
+    def _draw_synthetic_mountains_eo(self, rgb: np.ndarray, ptz: PTZState, optics: Optics) -> None:
+        if self._mountain_layout is None:
+            return
+        h, w = optics.height_px, optics.width_px
+        layout = self._mountain_layout
+        projected: list[tuple[float, int, int, int, int, int]] = []
+        for i in range(len(layout.positions_xyz)):
+            base = layout.positions_xyz[i]
+            peak_h = 100.0 * float(layout.scales_xyz[i, 2])
+            peak_w = 110.0 * float(layout.scales_xyz[i, 0])
+            p_base = project_world_to_pixel(ptz, optics, base)
+            if p_base is None:
+                continue
+            u_px, v_base, d_m = p_base
+            h_px = max(int(round(peak_h * optics.focal_px / d_m)), 6)
+            w_px = max(int(round(peak_w * optics.focal_px / d_m)), 8)
+            x_c = int(round(u_px))
+            y_bot = int(round(v_base))
+            if x_c + w_px < 0 or x_c - w_px >= w or y_bot < 0 or y_bot - h_px >= h:
+                continue
+            projected.append((d_m, x_c, y_bot, w_px, h_px, int(layout.proto_indices[i])))
+        projected.sort(key=lambda item: item[0], reverse=True)
+
+        lit_colors = (
+            np.array([148, 140, 128], dtype=np.uint8),  # grey limestone
+            np.array([162, 146, 122], dtype=np.uint8),  # warm sandstone ridge
+            np.array([124, 122, 118], dtype=np.uint8),  # slate massif
+        )
+        shadow_colors = (
+            np.array([86, 86, 88], dtype=np.uint8),
+            np.array([96, 88, 78], dtype=np.uint8),
+            np.array([72, 74, 78], dtype=np.uint8),
+        )
+        for _, x_c, y_bot, w_px, h_px, proto in projected:
+            y1 = max(y_bot - h_px, 0)
+            y2 = min(y_bot + 1, h)
+            lit = lit_colors[proto % len(lit_colors)]
+            shd = shadow_colors[proto % len(shadow_colors)]
+            half_w = max(w_px // 2, 2)
+            for row in range(y1, y2):
+                frac = (row - (y_bot - h_px)) / max(h_px, 1)
+                span = max(int(round(half_w * (0.08 + 0.92 * frac))), 1)
+                cx1, cx2 = max(x_c - span, 0), min(x_c + span + 1, w)
+                mid = int(np.clip(x_c, cx1, cx2))
+                if mid > cx1:
+                    rgb[row, cx1:mid] = lit
+                if cx2 > mid:
+                    rgb[row, mid:cx2] = shd
+
+    def _draw_synthetic_mountains_ir(
+        self, seg: np.ndarray, normals: np.ndarray, depth: np.ndarray, ptz: PTZState, optics: Optics
+    ) -> None:
+        if self._mountain_layout is None:
+            return
+        h, w = optics.height_px, optics.width_px
+        layout = self._mountain_layout
+        projected: list[tuple[float, int, int, int, int]] = []
+        for i in range(len(layout.positions_xyz)):
+            base = layout.positions_xyz[i]
+            peak_h = 100.0 * float(layout.scales_xyz[i, 2])
+            peak_w = 110.0 * float(layout.scales_xyz[i, 0])
+            p_base = project_world_to_pixel(ptz, optics, base)
+            if p_base is None:
+                continue
+            u_px, v_base, d_m = p_base
+            h_px = max(int(round(peak_h * optics.focal_px / d_m)), 4)
+            w_px = max(int(round(peak_w * optics.focal_px / d_m)), 6)
+            x_c = int(round(u_px))
+            y_bot = int(round(v_base))
+            if x_c + w_px < 0 or x_c - w_px >= w or y_bot < 0 or y_bot - h_px >= h:
+                continue
+            projected.append((d_m, x_c, y_bot, w_px, h_px))
+        projected.sort(key=lambda item: item[0], reverse=True)
+        for d_m, x_c, y_bot, w_px, h_px in projected:
+            y1 = max(y_bot - h_px, 0)
+            y2 = min(y_bot + 1, h)
+            half_w = max(w_px // 2, 2)
+            for row in range(y1, y2):
+                frac = (row - (y_bot - h_px)) / max(h_px, 1)
+                span = max(int(round(half_w * (0.08 + 0.92 * frac))), 1)
+                cx1, cx2 = max(x_c - span, 0), min(x_c + span + 1, w)
+                mid = int(np.clip(x_c, cx1, cx2))
+                if cx2 > cx1:
+                    seg[row, cx1:cx2] = SEG_GROUND
+                    depth[row, cx1:cx2] = np.minimum(depth[row, cx1:cx2], float(d_m))
+                if mid > cx1:
+                    normals[row, cx1:mid] = (0.55, 0.25, 0.79)
+                if cx2 > mid:
+                    normals[row, mid:cx2] = (-0.55, -0.25, 0.79)
+
+    def _draw_synthetic_forest_eo(self, rgb: np.ndarray, ptz: PTZState, optics: Optics) -> None:
+        if self._forest_layout is None:
+            return
+        h, w = optics.height_px, optics.width_px
+        layout = self._forest_layout
+        # Draw trees back-to-front so closer canopies overlap distant ones
+        projected: list[tuple[float, int, int, int, int, int]] = []
+        for i in range(len(layout.positions_xyz)):
+            base = layout.positions_xyz[i]
+            tree_h = 12.0 * float(layout.scales_xyz[i, 2])
+            tree_w = 5.4 * float(layout.scales_xyz[i, 0])
+            p_base = project_world_to_pixel(ptz, optics, base)
+            if p_base is None:
+                continue
+            u_px, v_base, d_m = p_base
+            h_px = max(int(round(tree_h * optics.focal_px / d_m)), 3)
+            w_px = max(int(round(tree_w * optics.focal_px / d_m)), 2)
+            x_c = int(round(u_px))
+            y_bot = int(round(v_base))
+            if x_c + w_px < 0 or x_c - w_px >= w or y_bot < 0 or y_bot - h_px >= h:
+                continue
+            projected.append((d_m, x_c, y_bot, w_px, h_px, int(layout.proto_indices[i])))
+        projected.sort(key=lambda item: item[0], reverse=True)
+
+        canopy_colors = (
+            np.array([34, 62, 32], dtype=np.uint8),   # pine
+            np.array([40, 68, 38], dtype=np.uint8),   # cypress
+            np.array([56, 78, 40], dtype=np.uint8),   # broadleaf
+        )
+        bark_color = np.array([76, 56, 38], dtype=np.uint8)
+        for _, x_c, y_bot, w_px, h_px, proto in projected:
+            # Trunk
+            tw = max(w_px // 5, 1)
+            th = max(h_px // 3, 1)
+            tx1, tx2 = max(x_c - tw, 0), min(x_c + tw + 1, w)
+            ty1, ty2 = max(y_bot - th, 0), min(y_bot + 1, h)
+            if tx2 > tx1 and ty2 > ty1:
+                rgb[ty1:ty2, tx1:tx2] = bark_color
+            # Tapered canopy
+            cy1, cy2 = max(y_bot - h_px, 0), min(y_bot - th + 1, h)
+            if cy2 <= cy1:
+                continue
+            col = canopy_colors[proto % len(canopy_colors)]
+            half_w = max(w_px // 2, 1)
+            for row in range(cy1, cy2):
+                frac = (row - (y_bot - h_px)) / max(h_px - th, 1)
+                span = max(int(round(half_w * (0.25 + 0.85 * frac))), 1)
+                cx1, cx2 = max(x_c - span, 0), min(x_c + span + 1, w)
+                if cx2 > cx1:
+                    rgb[row, cx1:cx2] = col
+
+    def _draw_synthetic_forest_ir(
+        self, seg: np.ndarray, normals: np.ndarray, depth: np.ndarray, ptz: PTZState, optics: Optics
+    ) -> None:
+        if self._forest_layout is None:
+            return
+        h, w = optics.height_px, optics.width_px
+        layout = self._forest_layout
+        projected: list[tuple[float, int, int, int, int]] = []
+        for i in range(len(layout.positions_xyz)):
+            base = layout.positions_xyz[i]
+            tree_h = 12.0 * float(layout.scales_xyz[i, 2])
+            tree_w = 5.4 * float(layout.scales_xyz[i, 0])
+            p_base = project_world_to_pixel(ptz, optics, base)
+            if p_base is None:
+                continue
+            u_px, v_base, d_m = p_base
+            h_px = max(int(round(tree_h * optics.focal_px / d_m)), 2)
+            w_px = max(int(round(tree_w * optics.focal_px / d_m)), 2)
+            x_c = int(round(u_px))
+            y_bot = int(round(v_base))
+            if x_c + w_px < 0 or x_c - w_px >= w or y_bot < 0 or y_bot - h_px >= h:
+                continue
+            projected.append((d_m, x_c, y_bot, w_px, h_px))
+        projected.sort(key=lambda item: item[0], reverse=True)
+        for d_m, x_c, y_bot, w_px, h_px in projected:
+            cy1, cy2 = max(y_bot - h_px, 0), min(y_bot + 1, h)
+            cx1, cx2 = max(x_c - max(w_px // 2, 1), 0), min(x_c + max(w_px // 2, 1) + 1, w)
+            if cy2 > cy1 and cx2 > cx1:
+                seg[cy1:cy2, cx1:cx2] = SEG_GROUND
+                depth[cy1:cy2, cx1:cx2] = np.minimum(depth[cy1:cy2, cx1:cx2], float(d_m))
+                normals[cy1:cy2, cx1:cx2] = (0.25, -0.35, 0.88)
 
     def _rasterize_actors(
         self, ptz: PTZState, optics: Optics, actors: Sequence[RigActor]
@@ -598,6 +933,8 @@ class SyntheticRigBackend:
         ridge_tan = np.array([168.0, 156.0, 132.0], dtype=np.float32)
         olive_earth = np.array([112.0, 106.0, 74.0], dtype=np.float32)
         rgb[horizon:] = np.round((1.0 - gnd_t) * ridge_tan + gnd_t * olive_earth).astype(np.uint8)
+        self._draw_synthetic_mountains_eo(rgb, ptz, optics)
+        self._draw_synthetic_forest_eo(rgb, ptz, optics)
 
         placed = self._rasterize_actors(ptz, optics, actors)
         sand_u8 = _srgb_u8(BOMB_SAND_RGB)
@@ -626,6 +963,8 @@ class SyntheticRigBackend:
         normals[horizon:, :, 1] = np.linspace(0.0, 0.34, h - horizon, dtype=np.float32)[:, None]
         depth = np.full((h, w), np.inf, dtype=np.float32)
         depth[horizon:] = np.linspace(4800.0, 600.0, h - horizon, dtype=np.float32)[:, None]
+        self._draw_synthetic_mountains_ir(seg, normals, depth, ptz, optics)
+        self._draw_synthetic_forest_ir(seg, normals, depth, ptz, optics)
 
         placed = self._rasterize_actors(ptz, optics, actors)
         for actor, x1, y1, x2, y2, d_m in placed:
@@ -651,7 +990,7 @@ class IsaacReplicatorBackend:
         import omni.kit.app
         import omni.replicator.core as rep
         import omni.usd
-        from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdShade
+        from pxr import Gf, Sdf, Usd, UsdGeom, UsdLux, UsdShade, Vt
 
         from app.datagen.terrain_builder import DEFAULT_USD, export_terrain_usd
 
@@ -662,6 +1001,7 @@ class IsaacReplicatorBackend:
         self._Usd = Usd
         self._UsdGeom = UsdGeom
         self._UsdShade = UsdShade
+        self._Vt = Vt
         self.ground = ground
         self.cfg = cfg
 
@@ -769,6 +1109,239 @@ class IsaacReplicatorBackend:
         self._eo_optics: Optics | None = None
         self._ir_optics: Optics | None = None
         self._last_step_key: tuple | None = None
+        self._forest_instancer = self._init_forest_instancer()
+        self._mountain_instancer = self._init_mountain_instancer()
+
+    def _init_forest_instancer(self):
+        """Create 3 lightweight Z-up USD tree prototypes + one PointInstancer (0 cost when empty)."""
+        Gf, Sdf, UsdGeom, UsdShade, Vt = self._Gf, self._Sdf, self._UsdGeom, self._UsdShade, self._Vt
+
+        bark_mat = self._create_solid_material(
+            "/World/Materials/TreeBark", (0.14, 0.09, 0.05), roughness=0.92, metallic=0.0
+        )
+        pine_mat = self._create_solid_material(
+            "/World/Materials/TreePine", (0.045, 0.115, 0.042), roughness=0.88, metallic=0.0
+        )
+        cypress_mat = self._create_solid_material(
+            "/World/Materials/TreeCypress", (0.055, 0.130, 0.052), roughness=0.86, metallic=0.0
+        )
+        broadleaf_mat = self._create_solid_material(
+            "/World/Materials/TreeBroadleaf", (0.095, 0.165, 0.058), roughness=0.84, metallic=0.0
+        )
+
+        self.stage.DefinePrim("/World/Forest", "Xform")
+        self.stage.DefinePrim("/World/Forest/Prototypes", "Scope")
+
+        def _bind(prim, mat) -> None:
+            UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, UsdShade.Tokens.strongerThanDescendants)
+
+        # Prototype 0: Pine (trunk + 3 stacked cones, canonical 12 m height)
+        p0_path = Sdf.Path("/World/Forest/Prototypes/Pine")
+        self.stage.DefinePrim(p0_path, "Xform")
+        trunk0 = UsdGeom.Cylinder.Define(self.stage, p0_path.AppendChild("Trunk"))
+        trunk0.CreateAxisAttr(UsdGeom.Tokens.z)
+        trunk0.CreateRadiusAttr(0.32)
+        trunk0.CreateHeightAttr(4.5)
+        UsdGeom.Xformable(trunk0.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 2.25))
+        _bind(trunk0.GetPrim(), bark_mat)
+        for idx, (rad, h_m, z_c) in enumerate(((2.9, 4.8, 5.6), (2.2, 4.2, 8.2), (1.4, 3.6, 10.4))):
+            cone = UsdGeom.Cone.Define(self.stage, p0_path.AppendChild(f"Crown_{idx}"))
+            cone.CreateAxisAttr(UsdGeom.Tokens.z)
+            cone.CreateRadiusAttr(rad)
+            cone.CreateHeightAttr(h_m)
+            UsdGeom.Xformable(cone.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, z_c))
+            _bind(cone.GetPrim(), pine_mat)
+
+        # Prototype 1: Mediterranean Cypress (slender tall spire, canonical 12 m height)
+        p1_path = Sdf.Path("/World/Forest/Prototypes/Cypress")
+        self.stage.DefinePrim(p1_path, "Xform")
+        trunk1 = UsdGeom.Cylinder.Define(self.stage, p1_path.AppendChild("Trunk"))
+        trunk1.CreateAxisAttr(UsdGeom.Tokens.z)
+        trunk1.CreateRadiusAttr(0.26)
+        trunk1.CreateHeightAttr(2.8)
+        UsdGeom.Xformable(trunk1.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 1.4))
+        _bind(trunk1.GetPrim(), bark_mat)
+        spire = UsdGeom.Cone.Define(self.stage, p1_path.AppendChild("Crown"))
+        spire.CreateAxisAttr(UsdGeom.Tokens.z)
+        spire.CreateRadiusAttr(1.45)
+        spire.CreateHeightAttr(10.0)
+        UsdGeom.Xformable(spire.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 7.2))
+        _bind(spire.GetPrim(), cypress_mat)
+
+        # Prototype 2: Broadleaf / Olive Oak (trunk + 3 overlapping canopy spheres, canonical 12 m height)
+        p2_path = Sdf.Path("/World/Forest/Prototypes/Broadleaf")
+        self.stage.DefinePrim(p2_path, "Xform")
+        trunk2 = UsdGeom.Cylinder.Define(self.stage, p2_path.AppendChild("Trunk"))
+        trunk2.CreateAxisAttr(UsdGeom.Tokens.z)
+        trunk2.CreateRadiusAttr(0.38)
+        trunk2.CreateHeightAttr(4.8)
+        UsdGeom.Xformable(trunk2.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 2.4))
+        _bind(trunk2.GetPrim(), bark_mat)
+        for idx, (rad, off) in enumerate(((2.6, (0.0, 0.0, 8.2)), (2.1, (1.4, 0.8, 7.6)), (2.0, (-1.3, -0.9, 7.8)))):
+            sph = UsdGeom.Sphere.Define(self.stage, p2_path.AppendChild(f"Crown_{idx}"))
+            sph.CreateRadiusAttr(rad)
+            UsdGeom.Xformable(sph.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(*off))
+            _bind(sph.GetPrim(), broadleaf_mat)
+
+        instancer = UsdGeom.PointInstancer.Define(self.stage, Sdf.Path("/World/Forest/TreeInstancer"))
+        instancer.CreatePrototypesRel().SetTargets([p0_path, p1_path, p2_path])
+        instancer.CreateProtoIndicesAttr(Vt.IntArray([]))
+        instancer.CreatePositionsAttr(Vt.Vec3fArray([]))
+        instancer.CreateOrientationsAttr(Vt.QuathArray([]))
+        instancer.CreateScalesAttr(Vt.Vec3fArray([]))
+        return instancer
+
+    def configure_forest(self, layout: ForestLayout | None) -> None:
+        """Populate or clear the GPU PointInstancer trees for the current clip."""
+        Gf, Vt = self._Gf, self._Vt
+        if layout is None or len(layout.positions_xyz) == 0:
+            self._forest_instancer.GetProtoIndicesAttr().Set(Vt.IntArray([]))
+            self._forest_instancer.GetPositionsAttr().Set(Vt.Vec3fArray([]))
+            self._forest_instancer.GetOrientationsAttr().Set(Vt.QuathArray([]))
+            self._forest_instancer.GetScalesAttr().Set(Vt.Vec3fArray([]))
+        else:
+            indices = Vt.IntArray([int(i) for i in layout.proto_indices])
+            positions = Vt.Vec3fArray(
+                [Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in layout.positions_xyz]
+            )
+            half_yaw = 0.5 * layout.yaw_rad
+            orientations = Vt.QuathArray(
+                [Gf.Quath(float(np.cos(a)), 0.0, 0.0, float(np.sin(a))) for a in half_yaw]
+            )
+            scales = Vt.Vec3fArray(
+                [Gf.Vec3f(float(s[0]), float(s[1]), float(s[2])) for s in layout.scales_xyz]
+            )
+            self._forest_instancer.GetProtoIndicesAttr().Set(indices)
+            self._forest_instancer.GetPositionsAttr().Set(positions)
+            self._forest_instancer.GetOrientationsAttr().Set(orientations)
+            self._forest_instancer.GetScalesAttr().Set(scales)
+        self._last_step_key = None
+
+    def _init_mountain_instancer(self):
+        """Create 3 jagged faceted Z-up rock-peak prototypes + one PointInstancer (0 cost when empty)."""
+        Gf, Sdf, UsdGeom, UsdShade, Vt = self._Gf, self._Sdf, self._UsdGeom, self._UsdShade, self._Vt
+
+        limestone_mat = self._create_solid_material(
+            "/World/Materials/MountainLimestone", (0.40, 0.37, 0.32), roughness=0.94, metallic=0.0
+        )
+        sandstone_mat = self._create_solid_material(
+            "/World/Materials/MountainSandstone", (0.44, 0.36, 0.27), roughness=0.92, metallic=0.0
+        )
+        slate_mat = self._create_solid_material(
+            "/World/Materials/MountainSlate", (0.26, 0.27, 0.29), roughness=0.90, metallic=0.02
+        )
+
+        self.stage.DefinePrim("/World/Mountains", "Xform")
+        self.stage.DefinePrim("/World/Mountains/Prototypes", "Scope")
+
+        def _build_crag_mesh(
+            prim_path,
+            *,
+            base_radii: tuple[float, ...],
+            mid_radii: tuple[float, ...],
+            mid_z: float,
+            apex_xyz: tuple[float, float, float],
+            mat,
+        ) -> None:
+            m = len(base_radii)
+            angles = np.linspace(0.0, 2.0 * np.pi, m, endpoint=False)
+            pts: list = []
+            # Base ring [0..m-1]
+            for ang, r in zip(angles, base_radii):
+                pts.append(Gf.Vec3f(float(r * np.cos(ang)), float(r * np.sin(ang)), 0.0))
+            # Mid shoulder ring [m..2m-1] (slight angular twist for natural rocky creases)
+            for ang, r in zip(angles + 0.18, mid_radii):
+                pts.append(Gf.Vec3f(float(r * np.cos(ang)), float(r * np.sin(ang)), float(mid_z)))
+            # Apex [2m]
+            pts.append(Gf.Vec3f(float(apex_xyz[0]), float(apex_xyz[1]), float(apex_xyz[2])))
+
+            apex_idx = 2 * m
+            face_counts: list[int] = []
+            face_indices: list[int] = []
+            for i in range(m):
+                j = (i + 1) % m
+                # Lower wall: 2 CCW triangles (outward normals)
+                face_counts.extend([3, 3])
+                face_indices.extend([i, j, m + j, i, m + j, m + i])
+                # Upper summit slope: CCW triangle to apex
+                face_counts.append(3)
+                face_indices.extend([m + i, m + j, apex_idx])
+
+            mesh = UsdGeom.Mesh.Define(self.stage, prim_path)
+            mesh.CreatePointsAttr(Vt.Vec3fArray(pts))
+            mesh.CreateFaceVertexCountsAttr(Vt.IntArray(face_counts))
+            mesh.CreateFaceVertexIndicesAttr(Vt.IntArray(face_indices))
+            mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+            UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(
+                mat, UsdShade.Tokens.strongerThanDescendants
+            )
+
+        # Prototype 0: Tall jagged spire peak (canonical 100 m height)
+        p0 = Sdf.Path("/World/Mountains/Prototypes/SpirePeak")
+        _build_crag_mesh(
+            p0,
+            base_radii=(58.0, 44.0, 62.0, 48.0, 55.0, 42.0, 50.0),
+            mid_radii=(30.0, 22.0, 34.0, 24.0, 28.0, 20.0, 26.0),
+            mid_z=54.0,
+            apex_xyz=(6.0, -4.0, 100.0),
+            mat=limestone_mat,
+        )
+
+        # Prototype 1: Broad asymmetric ridge wall (canonical 100 m height)
+        p1 = Sdf.Path("/World/Mountains/Prototypes/RidgeWall")
+        _build_crag_mesh(
+            p1,
+            base_radii=(82.0, 52.0, 42.0, 76.0, 84.0, 54.0, 45.0),
+            mid_radii=(52.0, 32.0, 24.0, 48.0, 54.0, 30.0, 26.0),
+            mid_z=62.0,
+            apex_xyz=(-12.0, 8.0, 100.0),
+            mat=sandstone_mat,
+        )
+
+        # Prototype 2: Steep slate cliff massif (canonical 100 m height)
+        p2 = Sdf.Path("/World/Mountains/Prototypes/CliffMassif")
+        _build_crag_mesh(
+            p2,
+            base_radii=(66.0, 60.0, 48.0, 68.0, 52.0, 64.0, 46.0),
+            mid_radii=(44.0, 38.0, 28.0, 42.0, 32.0, 40.0, 30.0),
+            mid_z=68.0,
+            apex_xyz=(4.0, 10.0, 100.0),
+            mat=slate_mat,
+        )
+
+        instancer = UsdGeom.PointInstancer.Define(self.stage, Sdf.Path("/World/Mountains/CragInstancer"))
+        instancer.CreatePrototypesRel().SetTargets([p0, p1, p2])
+        instancer.CreateProtoIndicesAttr(Vt.IntArray([]))
+        instancer.CreatePositionsAttr(Vt.Vec3fArray([]))
+        instancer.CreateOrientationsAttr(Vt.QuathArray([]))
+        instancer.CreateScalesAttr(Vt.Vec3fArray([]))
+        return instancer
+
+    def configure_mountains(self, layout: MountainLayout | None) -> None:
+        """Populate or clear the GPU PointInstancer mountain crags for the current clip."""
+        Gf, Vt = self._Gf, self._Vt
+        if layout is None or len(layout.positions_xyz) == 0:
+            self._mountain_instancer.GetProtoIndicesAttr().Set(Vt.IntArray([]))
+            self._mountain_instancer.GetPositionsAttr().Set(Vt.Vec3fArray([]))
+            self._mountain_instancer.GetOrientationsAttr().Set(Vt.QuathArray([]))
+            self._mountain_instancer.GetScalesAttr().Set(Vt.Vec3fArray([]))
+        else:
+            indices = Vt.IntArray([int(i) for i in layout.proto_indices])
+            positions = Vt.Vec3fArray(
+                [Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in layout.positions_xyz]
+            )
+            half_yaw = 0.5 * layout.yaw_rad
+            orientations = Vt.QuathArray(
+                [Gf.Quath(float(np.cos(a)), 0.0, 0.0, float(np.sin(a))) for a in half_yaw]
+            )
+            scales = Vt.Vec3fArray(
+                [Gf.Vec3f(float(s[0]), float(s[1]), float(s[2])) for s in layout.scales_xyz]
+            )
+            self._mountain_instancer.GetProtoIndicesAttr().Set(indices)
+            self._mountain_instancer.GetPositionsAttr().Set(positions)
+            self._mountain_instancer.GetOrientationsAttr().Set(orientations)
+            self._mountain_instancer.GetScalesAttr().Set(scales)
+        self._last_step_key = None
 
     @staticmethod
     def _ensure_daytime_sky_texture():

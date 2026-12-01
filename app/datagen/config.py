@@ -90,7 +90,13 @@ class DatagenConfig:
     # Dict defaults need default_factory: a bare {...} is a mutable default and raises
     # ValueError at class creation. Field order is (lo, hi) everywhere, matching the rest.
     background_mix: dict[str, float] = field(
-        default_factory=lambda: {"sky": 0.4, "horizon": 0.3, "ground": 0.3}
+        default_factory=lambda: {
+            "sky": 0.20,
+            "horizon": 0.20,
+            "ground": 0.20,
+            "forest": 0.20,
+            "mountains": 0.20,
+        }
     )
     visibility_m: tuple[int, int] = (3_000, 20_000)
     netd_mk: float = 50.0

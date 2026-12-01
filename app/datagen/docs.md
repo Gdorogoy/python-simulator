@@ -995,3 +995,28 @@ return {"clips": len(metas), "bucket_counts": bucket_counts, "pass_gate": min_in
 ```bash
 uv run python -m app.datagen.generate --benchmark --bench-frames 30 --clips 5 --duration 0.2 --out /tmp/datagen_d_bench
 ```
+
+---
+
+## Declarative Drone Movements (`movements.json` + `movements.py`)
+
+Quadcopter clip trajectories are defined in `app/datagen/movements.json` (v2) and evaluated analytically by `app/datagen/movements.py` before GPU rendering (`_plan_clip_trajectory()` enforces `in_crop_ratio >= 0.75`).
+
+- **Normalized clip progress:** Every curve evaluates on `u = t / T in [0, 1]` (`t` = current clip time, `T` = total clip duration). Basis curves (`linear`, `log`, `x2`, `inverse`, `sin`) map `u -> [0, 1]` (or `[-2, 2]` for `sin`) before scaling by `dz_m` and `d_lat_m`.
+- **Axis locking (`lock_axes` / `lock_axes_choices`):** Supports all 7 non-degenerate subsets of `("x", "y", "z")`:
+  - `[]`: Free 3D flight (~58% weight across 7 profiles).
+  - `["x"]` / `["y"]`: Planar `Y-Z` or `X-Z` trajectory (`planar_log_climb` draws a clean `log` graph in the unlocked vertical plane).
+  - `["z"]`: Altitude-hold horizontal curve (`altitude_hold_curve`, strictly constant `z = max(z0, max(ground_z) + 15 m)`).
+  - `["x", "y"]`: Pure vertical takeoff/climb (`vertical_takeoff_log`, holds `yaw` steady with `pitch = roll = 0`).
+  - `["x", "z"]` / `["y", "z"]`: Straight 1D level corridor flyby (`straight_level_flyby`).
+- **Softened Gaussian bumps & `non_linear_act`:** Bump amplitudes are capped to `<= 4.0 m` (`width = 0.07..0.14`) so perturbations feel like wind/pilot corrections without overwhelming the underlying function. Smooth `tanh` gates drive `burst`, `dive_pullup`, and `sharp_turn`.
+- **Metadata & tests:** Each clip's `metadata.json` records `movement_name`, `movement_type`, and `lock_axes`. Verified at 30 fps across all profiles, buckets, and lock modes in `app/test/test_movements.py`.
+
+---
+
+## Forest & Mountain Backgrounds (`background_mix` 20% Each)
+
+`DatagenConfig.background_mix` splits clips equally across 5 modes: `sky`, `horizon`, `ground`, `forest`, and `mountains` (`0.20` each).
+
+- **Forest (`sample_forest_layout()` + `configure_forest()`):** Camera remains outside the forest in open terrain. ~340 trees start at `50%-75%` of camera-to-target distance and extend past the drone, snapped to `ground.at(x, y)`. Uses 3 Z-up prototypes (`Pine`, `Cypress`, `Broadleaf`) in `/World/Forest/TreeInstancer`. Clips split 50/50 between `forest_mode="emerge"` (climbs out from `11..19 m` canopy height) and `forest_mode="enter"` (descends from `34..56 m` into the canopy). Verified in `app/test/test_forest.py`.
+- **Mountains (`sample_mountain_layout()` + `configure_mountains()`):** Camera is placed in a low valley (`argmin`) and aimed toward the highest distant ridge (`1.8-2.8 km`). ~48 faceted Z-up rock peaks (`SpirePeak`, `RidgeWall`, `CliffMassif` in `/World/Mountains/CragInstancer`) spawn strictly behind the drone (`1.18x..1.95x` range, bases sunk `18 m` into terrain) so sunlit/shadowed rock walls fill both EO and IR backgrounds without blocking foreground. Logs `mountain_peak_elev_deg` in `metadata.json` and is verified in `app/test/test_mountains.py`.

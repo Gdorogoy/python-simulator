@@ -20,7 +20,7 @@ import json
 import sys
 import time
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Sequence
 
@@ -79,7 +79,9 @@ from app.datagen.movements import (
 from app.datagen.rig import (
     BIRD_BODY_PALETTE,
     DRONE_BODY_PALETTE,
+    ForestLayout,
     IsaacReplicatorBackend,
+    MountainLayout,
     Optics,
     PTZState,
     RigActor,
@@ -90,6 +92,8 @@ from app.datagen.rig import (
     look_angles,
     project_world_to_pixel,
     render_rig_frame,
+    sample_forest_layout,
+    sample_mountain_layout,
     spawn_in_frustum,
     step_ptz,
 )
@@ -122,6 +126,8 @@ class ClipSpec:
     body_color: str = "black"
     movement_name: str = "linear_cruise"
     movement_type: str = "linear"
+    lock_axes: tuple[str, ...] = ()
+    forest_mode: str = "none"
 
 
 @dataclass(frozen=True)
@@ -210,6 +216,7 @@ def sample_clip_spec(
     bg_probs = np.array([cfg.background_mix[k] for k in bg_names], dtype=np.float64)
     bg_probs /= bg_probs.sum()
     bg_mode = str(rng.choice(bg_names, p=bg_probs))
+    forest_mode = ("emerge" if rng.random() < 0.5 else "enter") if bg_mode == "forest" else "none"
 
     # Daytime-only sun state (clear daylight illumination; night/dusk deferred for later)
     sun = SunState(
@@ -224,9 +231,9 @@ def sample_clip_spec(
     body_color = str(palette_keys[int(rng.integers(0, len(palette_keys)))])
     if class_name == "quad":
         m_prof = sample_movement_plan(rng, profiles=load_movement_profiles())
-        movement_name, movement_type = m_prof.name, m_prof.movement_type
+        movement_name, movement_type, lock_axes = m_prof.name, m_prof.movement_type, m_prof.lock_axes
     else:
-        movement_name, movement_type = "bird_soar_flap", "sin"
+        movement_name, movement_type, lock_axes = "bird_soar_flap", "sin", ()
 
     return ClipSpec(
         clip_idx=clip_idx,
@@ -247,6 +254,8 @@ def sample_clip_spec(
         body_color=body_color,
         movement_name=movement_name,
         movement_type=movement_type,
+        lock_axes=lock_axes,
+        forest_mode=forest_mode,
     )
 
 
@@ -336,6 +345,14 @@ def simulate_clip_frames(
         mid_xyz[2] = max(mid_xyz[2], float(ground.at(mid_xyz[0], mid_xyz[1])) + 15.0)
         aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, mid_xyz)
         ptz = ptz.with_angles(aim_yaw, aim_pitch)
+        if hasattr(backend, "configure_forest"):
+            backend.configure_forest(
+                sample_forest_layout(ground, ptz, mid_xyz, rng=rng) if spec.bg_mode == "forest" else None
+            )
+        if hasattr(backend, "configure_mountains"):
+            backend.configure_mountains(
+                sample_mountain_layout(ground, ptz, mid_xyz, rng=rng) if spec.bg_mode == "mountains" else None
+            )
         horiz_speed = float(np.hypot(vel[0], vel[1]))
         actor_yaw = float(np.arctan2(vel[1], vel[0]))
         base_pitch = (
@@ -569,11 +586,13 @@ def write_clip_bundle(
         "body_color": spec.body_color,
         "movement_name": spec.movement_name,
         "movement_type": spec.movement_type,
+        "lock_axes": list(spec.lock_axes),
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
         "bg_mode": spec.bg_mode,
+        "forest_mode": spec.forest_mode,
         "sun_elevation_deg": round(spec.sun.elevation_deg, 2),
         "t_amb_k": round(spec.sun.t_amb_k, 2),
         "visibility_m": round(spec.visibility_m, 1),
@@ -668,20 +687,45 @@ def _plan_clip_trajectory(
 
     for attempt in range(max_attempts):
         rng = np.random.default_rng(spec.seed + attempt * 997)
-        cand_xy = rng.uniform(-2400.0, 2400.0, size=(8, 2))
-        cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
-        best_i = int(np.argmax(cand_z))
-        cam_x, cam_y = float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1])
-        cam_z = cand_z[best_i] + 22.0
+        if spec.bg_mode == "mountains":
+            # Place camera in a low valley and aim toward the tallest distant ridge behind the drone
+            cand_xy = rng.uniform(-2200.0, 2200.0, size=(12, 2))
+            cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
+            best_i = int(np.argmin(cand_z))
+            cam_x, cam_y = float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1])
+            cam_z = cand_z[best_i] + 22.0
 
-        init_pitch = (
-            float(rng.uniform(0.13, 0.24))
-            if spec.bg_mode == "sky"
-            else (float(rng.uniform(0.02, 0.06)) if spec.bg_mode == "horizon" else float(rng.uniform(-0.06, -0.01)))
-        )
+            probe_angles = np.linspace(-np.pi, np.pi, 16, endpoint=False)
+            best_yaw = float(rng.uniform(-np.pi, np.pi))
+            best_elev = -1.0
+            for ang in probe_angles:
+                for probe_d in (1800.0, 2800.0):
+                    px = cam_x + probe_d * float(np.cos(ang))
+                    py = cam_y + probe_d * float(np.sin(ang))
+                    elev = (float(ground.at(px, py)) - cam_z) / probe_d
+                    if elev > best_elev:
+                        best_elev = elev
+                        best_yaw = float(ang)
+            init_yaw = best_yaw + float(rng.uniform(-0.20, 0.20))
+            init_pitch = float(np.clip(max(best_elev, 0.04) * rng.uniform(0.55, 0.90), 0.03, 0.22))
+        else:
+            cand_xy = rng.uniform(-2400.0, 2400.0, size=(8, 2))
+            cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
+            best_i = int(np.argmax(cand_z))
+            cam_x, cam_y = float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1])
+            cam_z = cand_z[best_i] + 22.0
+            init_yaw = float(rng.uniform(-np.pi, np.pi))
+            if spec.bg_mode == "sky":
+                init_pitch = float(rng.uniform(0.13, 0.24))
+            elif spec.bg_mode == "horizon":
+                init_pitch = float(rng.uniform(0.02, 0.06))
+            elif spec.bg_mode == "forest":
+                init_pitch = float(rng.uniform(-0.04, 0.03))
+            else:
+                init_pitch = float(rng.uniform(-0.06, -0.01))
         ptz = PTZState(
             cam_xyz=(cam_x, cam_y, cam_z),
-            yaw_rad=float(rng.uniform(-np.pi, np.pi)),
+            yaw_rad=init_yaw,
             pitch_rad=init_pitch,
             max_rate_rad_s=np.radians(90.0),
             tau_lag_s=0.06,
@@ -689,7 +733,18 @@ def _plan_clip_trajectory(
         )
 
         margin = max(0.28 - 0.04 * attempt, 0.10)
-        min_agl = 60.0 if spec.bg_mode == "sky" else 22.0
+        is_forest = spec.bg_mode == "forest"
+        f_mode = spec.forest_mode if is_forest else "none"
+        if is_forest and f_mode == "none":
+            f_mode = "emerge"
+        if spec.bg_mode == "sky":
+            min_agl = 60.0
+        elif is_forest and f_mode == "emerge":
+            min_agl = 12.0
+        elif is_forest and f_mode == "enter":
+            min_agl = 34.0
+        else:
+            min_agl = 22.0
         spawn = spawn_in_frustum(
             ground,
             ptz,
@@ -700,38 +755,73 @@ def _plan_clip_trajectory(
             crop_margin=margin,
             rng=rng,
         )
+        start_xyz = np.array(spawn.xyz, dtype=np.float64)
+        spawn_gnd = float(ground.at(start_xyz[0], start_xyz[1]))
+        if is_forest and f_mode == "emerge":
+            # Start right inside/at canopy height so the drone visibly rises out from within the trees
+            start_xyz[2] = spawn_gnd + float(rng.uniform(11.0, 19.0))
+        elif is_forest and f_mode == "enter":
+            # Start cleanly above the treeline so the drone visibly descends into the forest canopy
+            start_xyz[2] = spawn_gnd + float(rng.uniform(34.0, 56.0))
+
         speed_scale = 0.72 ** attempt
+        traj_min_agl = 10.0 if is_forest else 15.0
         if spec.class_name == "quad":
             m_plan = sample_movement_plan(
-                rng, profiles=profiles, profile_name=spec.movement_name, speed_scale=speed_scale
+                rng,
+                profiles=profiles,
+                profile_name=spec.movement_name,
+                speed_scale=speed_scale,
+                lock_axes=spec.lock_axes or None,
             )
+            if is_forest:
+                free_z_locks = tuple(ax for ax in m_plan.lock_axes if ax != "z")
+                nl_act = {"type": "none"} if m_plan.non_linear_act.get("type") == "dive_pullup" else m_plan.non_linear_act
+                if f_mode == "emerge":
+                    m_type = "log" if m_plan.movement_type == "sin" else m_plan.movement_type
+                    dz_val = max(abs(m_plan.dz_m), max(18.0 * speed_scale, 12.0))
+                else:
+                    m_type = "x2" if m_plan.movement_type == "sin" else m_plan.movement_type
+                    dz_val = -max(abs(m_plan.dz_m), max(18.0 * speed_scale, 12.0))
+                m_plan = replace(
+                    m_plan,
+                    movement_type=m_type,
+                    dz_m=dz_val,
+                    lock_axes=free_z_locks,
+                    non_linear_act=nl_act,
+                )
             xyz, yaw_arr, pitch_arr, roll_arr = evaluate_trajectory(
-                m_plan, spawn.xyz, ground, n_frames=n_frames, dt_s=dt_s, min_agl_m=15.0
+                m_plan, start_xyz, ground, n_frames=n_frames, dt_s=dt_s, min_agl_m=traj_min_agl
             )
         else:
             vel = _class_velocity_mps(spec.class_name, rng) * speed_scale
+            bird_dz = float(vel[2]) * max((n_frames - 1) * dt_s, dt_s) * 0.4
+            bird_type = "sin"
+            if is_forest:
+                bird_type = "log" if f_mode == "emerge" else "x2"
+                bird_dz = (14.0 if f_mode == "emerge" else -14.0) * speed_scale
             bird_plan = MovementPlan(
                 name="bird_soar_flap",
-                movement_type="sin",
+                movement_type=bird_type,
                 speed_band="slow",
                 base_speed_mps=float(np.hypot(vel[0], vel[1])),
                 heading_rad=float(np.arctan2(vel[1], vel[0])),
-                dz_m=float(vel[2]) * max((n_frames - 1) * dt_s, dt_s) * 0.4,
+                dz_m=bird_dz,
                 d_lat_m=float(rng.uniform(-8.0, 8.0)) * speed_scale,
-                k=1.0,
+                k=3.0,
                 cycles=float(rng.uniform(0.6, 1.4)),
                 phase_rad=float(rng.uniform(0.0, 2.0 * np.pi)),
                 bumps=(),
                 non_linear_act={"type": "none"},
             )
             xyz, yaw_arr, pitch_arr, roll_arr = evaluate_trajectory(
-                bird_plan, spawn.xyz, ground, n_frames=n_frames, dt_s=dt_s, min_agl_m=15.0
+                bird_plan, start_xyz, ground, n_frames=n_frames, dt_s=dt_s, min_agl_m=traj_min_agl
             )
             if spec.flap_hz > 0.0:
                 t_arr = np.arange(n_frames, dtype=np.float64) * dt_s
                 xyz[:, 2] = np.maximum(
                     xyz[:, 2] + 0.18 * spec.span_m * np.sin(2.0 * np.pi * spec.flap_hz * t_arr),
-                    np.asarray(ground.at(xyz[:, 0], xyz[:, 1]), dtype=np.float64) + 15.0,
+                    np.asarray(ground.at(xyz[:, 0], xyz[:, 1]), dtype=np.float64) + traj_min_agl,
                 )
                 roll_arr = 0.14 * np.sin(2.0 * np.pi * spec.flap_hz * t_arr)
 
@@ -787,6 +877,20 @@ def stream_clip_to_disk(
     ptz, track_xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempts = _plan_clip_trajectory(
         spec, cfg, ground, ir_opt, n_frames=n_frames, track_ptz=track_ptz
     )
+    forest_layout: ForestLayout | None = (
+        sample_forest_layout(ground, ptz, track_xyz[len(track_xyz) // 2], rng=rng)
+        if spec.bg_mode == "forest"
+        else None
+    )
+    mountain_layout: MountainLayout | None = (
+        sample_mountain_layout(ground, ptz, track_xyz[len(track_xyz) // 2], rng=rng)
+        if spec.bg_mode == "mountains"
+        else None
+    )
+    if hasattr(backend, "configure_forest"):
+        backend.configure_forest(forest_layout)
+    if hasattr(backend, "configure_mountains"):
+        backend.configure_mountains(mountain_layout)
 
     fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
     sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
@@ -922,11 +1026,17 @@ def stream_clip_to_disk(
         "body_color": spec.body_color,
         "movement_name": spec.movement_name,
         "movement_type": spec.movement_type,
+        "lock_axes": list(spec.lock_axes),
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
         "bg_mode": spec.bg_mode,
+        "forest_mode": spec.forest_mode,
+        "forest_start_frac": round(forest_layout.start_frac, 3) if forest_layout is not None else None,
+        "mountain_peak_elev_deg": (
+            round(mountain_layout.peak_elev_deg, 2) if mountain_layout is not None else None
+        ),
         "sun_elevation_deg": round(spec.sun.elevation_deg, 2),
         "t_amb_k": round(spec.sun.t_amb_k, 2),
         "visibility_m": round(spec.visibility_m, 1),

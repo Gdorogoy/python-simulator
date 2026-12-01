@@ -74,7 +74,13 @@ def test_quad_span_matches_the_threat_band():
 def test_background_mix_not_shared_between_instances():
     a, b = DatagenConfig(), DatagenConfig()
     a.background_mix["sky"] = 0.9
-    assert b.background_mix["sky"] == 0.4
+    assert b.background_mix == {
+        "sky": 0.20,
+        "horizon": 0.20,
+        "ground": 0.20,
+        "forest": 0.20,
+        "mountains": 0.20,
+    }
 
 
 def test_shutter_never_exceeds_frame_period():

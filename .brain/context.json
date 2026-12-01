@@ -32,12 +32,21 @@
       "type": "feature"
     },
     "file:app/datagen/config.py": {
-      "hash": "8d3a3d0ca954",
+      "hash": "d44140e6078b",
       "label": "app/datagen/config.py",
       "op": "add",
       "path": "app/datagen/config.py",
       "reason": "single source of truth for datagen parameters",
       "summary": "DatagenConfig, native/crop resolutions, range buckets, EO/IR AOV split",
+      "type": "feature"
+    },
+    "file:app/datagen/docs.md": {
+      "hash": "09a38c31222a",
+      "label": "app/datagen/docs.md",
+      "op": "add",
+      "path": "app/datagen/docs.md",
+      "reason": "Added declarative axis-locked movement documentation",
+      "summary": "Datagen implementation notes covering milestones A-D plus bounded and axis-locked drone movement specs",
       "type": "feature"
     },
     "file:app/datagen/export_yolo.py": {
@@ -50,7 +59,7 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "496d782827ea",
+      "hash": "1ce02641cd7e",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
@@ -68,7 +77,7 @@
       "type": "feature"
     },
     "file:app/datagen/isaac_catchup.md": {
-      "hash": "72016f801fcd",
+      "hash": "21d25567abd2",
       "label": "app/datagen/isaac_catchup.md",
       "op": "add",
       "path": "app/datagen/isaac_catchup.md",
@@ -77,21 +86,21 @@
       "type": "feature"
     },
     "file:app/datagen/movements.json": {
-      "hash": "4b8df127fe69",
+      "hash": "68c43369466c",
       "label": "app/datagen/movements.json",
       "op": "add",
       "path": "app/datagen/movements.json",
-      "reason": "Data-driven realistic FPV/loiter/jink/dive trajectories",
-      "summary": "Declarative JSON drone flight profiles (log, x2, sin, inverse, linear) with randomized coef, bumps, and non_linear_act",
+      "reason": "Reduced bump impulse by ~50% and added axis-locked realistic clips",
+      "summary": "11 quadcopter flight profiles (v2): 58% free 3D + 42% axis-locked (planar_log_climb, altitude_hold_curve, vertical_takeoff_log, straight_level_flyby) with 50% softer bumps",
       "type": "feature"
     },
     "file:app/datagen/movements.py": {
-      "hash": "9c4a785272e3",
+      "hash": "57e0f1241c54",
       "label": "app/datagen/movements.py",
       "op": "add",
       "path": "app/datagen/movements.py",
-      "reason": "Prevents log(0)/1/0/x^2 singularities while preserving sharp & non-linear flight kinematics",
-      "summary": "Bounded u in [0,1] trajectory evaluator for movements.json with Gaussian bumps, non_linear_act, attitude, and >=15m AGL clamp",
+      "reason": "Added axis-locked realistic flight modes and vertical climb yaw guard",
+      "summary": "Bounded JSON movement evaluator with 7 axis-lock modes (x, y, z, xy, xz, yz, free 3D) and hover-safe attitude",
       "type": "feature"
     },
     "file:app/datagen/plan.md": {
@@ -104,7 +113,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "bd229255d7e3",
+      "hash": "8ad3cd09f550",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
@@ -121,6 +130,24 @@
       "summary": "Galilee heightmap + USD export with bound TerrainVertexColorMat UsdPreviewSurface",
       "type": "feature"
     },
+    "file:app/test/test_datagen_config.py": {
+      "hash": "b43d362e2d57",
+      "label": "app/test/test_datagen_config.py",
+      "op": "add",
+      "path": "app/test/test_datagen_config.py",
+      "reason": "Updated background_mix assertion for 4-way 25% split",
+      "summary": "DatagenConfig unit tests including equal 25% 4-way background_mix (sky/horizon/ground/forest)",
+      "type": "feature"
+    },
+    "file:app/test/test_forest.py": {
+      "hash": "4d81379be4d4",
+      "label": "app/test/test_forest.py",
+      "op": "add",
+      "path": "app/test/test_forest.py",
+      "reason": "Added forest background mode test coverage",
+      "summary": "Unit tests for 25% forest split, 50%-75% camera distance treeline placement, emerge/enter trajectories, and synthetic rendering",
+      "type": "feature"
+    },
     "file:app/test/test_generate.py": {
       "hash": "24dd5c4d0469",
       "label": "app/test/test_generate.py",
@@ -130,13 +157,31 @@
       "summary": "Milestone C+D tests covering regular.mp4, eo.mp4, ir.mp4, >=95% crop gate, sharding, and pilot report",
       "type": "feature"
     },
+    "file:app/test/test_mountains.py": {
+      "hash": "1f75a4d355b8",
+      "label": "app/test/test_mountains.py",
+      "op": "add",
+      "path": "app/test/test_mountains.py",
+      "reason": "Added mountains background mode test coverage",
+      "summary": "Unit tests for 20% 5-way background_mix, valley-to-peak framing, behind-target rocky crag placement, and synthetic mountain rendering",
+      "type": "feature"
+    },
     "file:app/test/test_movements.py": {
-      "hash": "9ddd04091de0",
+      "hash": "90d3f7ed0d73",
       "label": "app/test/test_movements.py",
       "op": "add",
       "path": "app/test/test_movements.py",
       "reason": "Verifies all 7 JSON movement profiles analytically",
       "summary": "Tests bounded basis curves, 30fps evaluation, >=15m AGL, and >=75% crop containment across terrain",
+      "type": "feature"
+    },
+    "file:future/mlops_pipeline.md": {
+      "hash": "c0d23911593d",
+      "label": "future/mlops_pipeline.md",
+      "op": "add",
+      "path": "future/mlops_pipeline.md",
+      "reason": "User deferred MLOps implementation and asked to save the detailed design in future/",
+      "summary": "Future MLOps CI/CT/CD plan: 276-test CI with summary, 5-clip canary resumable datagen CT, FastAPI Video Archive CD over SSH/Tailscale",
       "type": "feature"
     }
   },

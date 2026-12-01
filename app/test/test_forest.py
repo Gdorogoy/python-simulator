@@ -1,0 +1,158 @@
+"""Tests for 25% forest background mode, 50%-75% distance treeline placement, and emerge/enter flights."""
+
+import json
+
+import numpy as np
+import pytest
+
+from app.datagen.assets import load_catalog
+from app.datagen.config import DatagenConfig
+from app.datagen.generate import (
+    MIN_CROP_CONTAINMENT,
+    _plan_clip_trajectory,
+    sample_clip_spec,
+    stream_clip_to_disk,
+)
+from app.datagen.rig import (
+    PTZState,
+    RigActor,
+    SyntheticRigBackend,
+    camera_optics,
+    project_world_to_pixel,
+    render_rig_frame,
+    sample_forest_layout,
+)
+from app.datagen.terrain_builder import DEFAULT_NPY, GroundZ, build_ground
+
+
+@pytest.fixture(scope="module")
+def terrain():
+    return GroundZ.load(DEFAULT_NPY) if DEFAULT_NPY.exists() else build_ground()[0]
+
+
+def test_background_mix_includes_equal_forest_share():
+    cfg = DatagenConfig()
+    assert cfg.background_mix["forest"] == pytest.approx(0.20)
+    assert set(cfg.background_mix) == {"sky", "horizon", "ground", "forest", "mountains"}
+    assert sum(cfg.background_mix.values()) == pytest.approx(1.0)
+
+
+def test_forest_band_starts_at_50_to_75_percent_camera_distance(terrain):
+    cam_xyz = (0.0, 0.0, float(terrain.at(0.0, 0.0)) + 22.0)
+    ptz = PTZState(cam_xyz=cam_xyz, yaw_rad=0.0, pitch_rad=0.0, jitter_rad=0.0)
+    target_xyz = (800.0, 0.0, float(terrain.at(800.0, 0.0)) + 25.0)
+
+    for seed in range(10):
+        layout = sample_forest_layout(terrain, ptz, target_xyz, rng=np.random.default_rng(seed), tree_count=200)
+        assert 0.50 <= layout.start_frac <= 0.75
+        assert 400.0 <= layout.d_start_m <= 600.0
+        assert layout.d_end_m > 800.0
+        # Camera stays strictly outside the forest: every tree is at >= d_start_m along forward axis
+        along_x = layout.positions_xyz[:, 0] - cam_xyz[0]
+        assert np.all(along_x >= layout.d_start_m - 1e-3)
+        # Every tree base snaps cleanly to terrain height
+        gnd = np.asarray(terrain.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]), dtype=np.float32)
+        assert np.allclose(layout.positions_xyz[:, 2], gnd, atol=1e-2)
+
+
+@pytest.mark.parametrize("forest_mode", ["emerge", "enter"])
+def test_forest_emerge_and_enter_trajectories_and_crop(terrain, forest_mode):
+    cfg = DatagenConfig(sensor_tier="tier2")
+    catalog = load_catalog()
+    quad_asset = next(a for a in catalog.values() if a.class_name == "quad")
+
+    spec = sample_clip_spec(0, cfg, catalog, seed=42)
+    spec = type(spec)(
+        **{
+            **spec.__dict__,
+            "class_name": "quad",
+            "asset": quad_asset,
+            "bg_mode": "forest",
+            "forest_mode": forest_mode,
+            "movement_name": "planar_log_climb",
+            "movement_type": "log",
+            "lock_axes": ("x",),
+        }
+    )
+    ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+    n_frames = 120
+    ptz, xyz, _, _, _, _, _, _ = _plan_clip_trajectory(
+        spec, cfg, terrain, ir_opt, n_frames=n_frames, min_containment=MIN_CROP_CONTAINMENT
+    )
+
+    if forest_mode == "emerge":
+        assert xyz[-1, 2] > xyz[0, 2] + 5.0
+    else:
+        assert xyz[-1, 2] < xyz[0, 2] - 5.0
+
+    in_count = 0
+    for fi in range(n_frames):
+        proj = project_world_to_pixel(ptz, ir_opt, xyz[fi])
+        if proj is not None:
+            u, v, _ = proj
+            if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
+                in_count += 1
+    assert (in_count / n_frames) >= MIN_CROP_CONTAINMENT
+
+
+def test_synthetic_backend_renders_and_clears_forest_trees(terrain):
+    cfg = DatagenConfig(sensor_tier="tier1")
+    catalog = load_catalog()
+    quad = next(a for a in catalog.values() if a.class_name == "quad")
+    backend = SyntheticRigBackend(terrain)
+
+    from app.datagen.rig import look_angles
+
+    cam_xyz = (0.0, 0.0, float(terrain.at(0.0, 0.0)) + 22.0)
+    target_xyz = (500.0, 0.0, float(terrain.at(500.0, 0.0)) + 20.0)
+    aim_yaw, aim_pitch, _ = look_angles(cam_xyz, target_xyz)
+    ptz = PTZState(cam_xyz=cam_xyz, yaw_rad=aim_yaw, pitch_rad=aim_pitch, jitter_rad=0.0)
+    actor = RigActor(track_id=1, asset=quad, span_m=0.7, xyz=target_xyz)
+    eo_opt = camera_optics(cfg, "eo", 300.0)
+    ir_opt = camera_optics(cfg, "ir", 300.0)
+
+    from app.datagen.ir_composite import SunState
+
+    sun = SunState(elevation_deg=45.0, azimuth_deg=120.0, t_amb_k=295.0)
+    base_frame = render_rig_frame(
+        backend, ptz=ptz, eo_optics=eo_opt, ir_optics=ir_opt, actors=[actor], sun=sun, rng=np.random.default_rng(1)
+    )
+    layout = sample_forest_layout(terrain, ptz, target_xyz, rng=np.random.default_rng(2), tree_count=260)
+    backend.configure_forest(layout)
+    forest_frame = render_rig_frame(
+        backend, ptz=ptz, eo_optics=eo_opt, ir_optics=ir_opt, actors=[actor], sun=sun, rng=np.random.default_rng(1)
+    )
+    assert not np.array_equal(base_frame.eo_rgb, forest_frame.eo_rgb)
+
+    backend.configure_forest(None)
+    cleared_frame = render_rig_frame(
+        backend, ptz=ptz, eo_optics=eo_opt, ir_optics=ir_opt, actors=[actor], sun=sun, rng=np.random.default_rng(1)
+    )
+    assert np.array_equal(base_frame.eo_rgb, cleared_frame.eo_rgb)
+
+
+def test_stream_clip_to_disk_writes_forest_metadata(terrain, tmp_path):
+    cfg = DatagenConfig(sensor_tier="tier2")
+    catalog = load_catalog()
+    quad_asset = next(a for a in catalog.values() if a.class_name == "quad")
+    spec = sample_clip_spec(0, cfg, catalog, seed=99)
+    spec = type(spec)(
+        **{
+            **spec.__dict__,
+            "class_name": "quad",
+            "asset": quad_asset,
+            "bg_mode": "forest",
+            "forest_mode": "emerge",
+        }
+    )
+    backend = SyntheticRigBackend(terrain)
+    res = stream_clip_to_disk(
+        tmp_path / "clip_00000", spec=spec, cfg=cfg, ground=terrain, backend=backend, n_frames=12
+    )
+    meta = json.loads((res.clip_dir / "metadata.json").read_text(encoding="utf-8"))
+    assert meta["bg_mode"] == "forest"
+    assert meta["forest_mode"] == "emerge"
+    assert 0.50 <= meta["forest_start_frac"] <= 0.75
+    assert (res.clip_dir / "regular.mp4").exists()
+    assert (res.clip_dir / "eo.mp4").exists()
+    assert (res.clip_dir / "ir.mp4").exists()
