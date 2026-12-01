@@ -128,6 +128,7 @@ class ClipSpec:
     movement_type: str = "linear"
     lock_axes: tuple[str, ...] = ()
     forest_mode: str = "none"
+    approach_mode: str = "side_profile"
 
 
 @dataclass(frozen=True)
@@ -217,6 +218,7 @@ def sample_clip_spec(
     bg_probs /= bg_probs.sum()
     bg_mode = str(rng.choice(bg_names, p=bg_probs))
     forest_mode = ("emerge" if rng.random() < 0.5 else "enter") if bg_mode == "forest" else "none"
+    approach_mode = "toward_camera" if rng.random() < 0.5 else "side_profile"
 
     # Daytime-only sun state (clear daylight illumination; night/dusk deferred for later)
     sun = SunState(
@@ -256,6 +258,7 @@ def sample_clip_spec(
         movement_type=movement_type,
         lock_axes=lock_axes,
         forest_mode=forest_mode,
+        approach_mode=approach_mode,
     )
 
 
@@ -587,6 +590,7 @@ def write_clip_bundle(
         "movement_name": spec.movement_name,
         "movement_type": spec.movement_type,
         "lock_axes": list(spec.lock_axes),
+        "approach_mode": spec.approach_mode,
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
@@ -766,6 +770,13 @@ def _plan_clip_trajectory(
 
         speed_scale = 0.72 ** attempt
         traj_min_agl = 10.0 if is_forest else 15.0
+        to_cam_yaw = float(np.arctan2(ptz.cam_xyz[1] - start_xyz[1], ptz.cam_xyz[0] - start_xyz[0]))
+        if spec.approach_mode == "toward_camera":
+            target_heading = to_cam_yaw + float(rng.uniform(-0.35, 0.35))
+        else:
+            side_sign = -1.0 if rng.random() < 0.5 else 1.0
+            target_heading = to_cam_yaw + side_sign * 0.5 * np.pi + float(rng.uniform(-0.35, 0.35))
+
         if spec.class_name == "quad":
             m_plan = sample_movement_plan(
                 rng,
@@ -774,6 +785,11 @@ def _plan_clip_trajectory(
                 speed_scale=speed_scale,
                 lock_axes=spec.lock_axes or None,
             )
+            eff_locks = m_plan.lock_axes
+            if spec.approach_mode == "toward_camera" and set(eff_locks) in ({"x"}, {"y"}, {"x", "z"}, {"y", "z"}):
+                # Allow direct camera-axis approach while preserving altitude lock ("z") if present
+                eff_locks = ("z",) if "z" in eff_locks else ()
+            m_plan = replace(m_plan, heading_rad=target_heading, lock_axes=eff_locks)
             if is_forest:
                 free_z_locks = tuple(ax for ax in m_plan.lock_axes if ax != "z")
                 nl_act = {"type": "none"} if m_plan.non_linear_act.get("type") == "dive_pullup" else m_plan.non_linear_act
@@ -805,7 +821,7 @@ def _plan_clip_trajectory(
                 movement_type=bird_type,
                 speed_band="slow",
                 base_speed_mps=float(np.hypot(vel[0], vel[1])),
-                heading_rad=float(np.arctan2(vel[1], vel[0])),
+                heading_rad=target_heading,
                 dz_m=bird_dz,
                 d_lat_m=float(rng.uniform(-8.0, 8.0)) * speed_scale,
                 k=3.0,
@@ -1027,6 +1043,7 @@ def stream_clip_to_disk(
         "movement_name": spec.movement_name,
         "movement_type": spec.movement_type,
         "lock_axes": list(spec.lock_axes),
+        "approach_mode": spec.approach_mode,
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,

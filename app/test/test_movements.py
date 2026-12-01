@@ -169,3 +169,37 @@ def test_30fps_tier2_crop_containment_across_all_buckets_and_terrain(terrain):
                 if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
                     in_count += 1
         assert (in_count / n_frames) >= MIN_CROP_CONTAINMENT, f"{prof['name']} fell below 75% crop"
+
+
+def test_50_50_toward_camera_vs_side_profile_approach(terrain):
+    from app.datagen.assets import load_catalog
+
+    cfg = DatagenConfig(sensor_tier="tier2")
+    catalog = load_catalog()
+    modes = [sample_clip_spec(i, cfg, catalog, seed=500 + i).approach_mode for i in range(100)]
+    toward_frac = modes.count("toward_camera") / len(modes)
+    assert 0.35 <= toward_frac <= 0.65
+
+    quad_asset = next(a for a in catalog.values() if a.class_name == "quad")
+    spec = sample_clip_spec(1, cfg, catalog, seed=601)
+    spec = type(spec)(
+        **{
+            **spec.__dict__,
+            "class_name": "quad",
+            "asset": quad_asset,
+            "movement_name": "log_climb",
+            "movement_type": "log",
+            "lock_axes": (),
+            "bg_mode": "sky",
+            "approach_mode": "toward_camera",
+        }
+    )
+    ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+    ptz, xyz, _, _, _, _, _, _ = _plan_clip_trajectory(
+        spec, cfg, terrain, ir_opt, n_frames=120, min_containment=MIN_CROP_CONTAINMENT
+    )
+    cam_xy = np.array(ptz.cam_xyz[:2])
+    d_start = float(np.linalg.norm(xyz[0, :2] - cam_xy))
+    d_end = float(np.linalg.norm(xyz[-1, :2] - cam_xy))
+    assert d_end < d_start - 15.0
+
