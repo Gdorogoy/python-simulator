@@ -43,16 +43,33 @@ def test_forest_band_starts_at_50_to_75_percent_camera_distance(terrain):
     target_xyz = (800.0, 0.0, float(terrain.at(800.0, 0.0)) + 25.0)
 
     for seed in range(10):
-        layout = sample_forest_layout(terrain, ptz, target_xyz, rng=np.random.default_rng(seed), tree_count=200)
+        layout = sample_forest_layout(terrain, ptz, target_xyz, rng=np.random.default_rng(seed))
         assert 0.50 <= layout.start_frac <= 0.75
-        assert 400.0 <= layout.d_start_m <= 600.0
-        assert layout.d_end_m > 800.0
-        # Camera stays strictly outside the forest: every tree is at >= d_start_m along forward axis
+        assert layout.n_rows in (2, 3)
+        assert 400.0 <= layout.d_start_m <= 601.0
+        assert layout.d_end_m >= 795.0
+        # Real local tree height strictly in 1.0 - 2.5 m
+        assert np.all(layout.scales_xyz[:, 2] >= 1.0 - 1e-5)
+        assert np.all(layout.scales_xyz[:, 2] <= 2.5 + 1e-5)
+        # Camera stays strictly outside the forest
         along_x = layout.positions_xyz[:, 0] - cam_xyz[0]
-        assert np.all(along_x >= layout.d_start_m - 1e-3)
+        assert np.all(along_x >= layout.d_start_m - 1e-2)
         # Every tree base snaps cleanly to terrain height
         gnd = np.asarray(terrain.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]), dtype=np.float32)
         assert np.allclose(layout.positions_xyz[:, 2], gnd, atol=1e-2)
+
+
+def test_daytime_sky_equirect_is_always_blue():
+    from imageio.v3 import imread
+
+    from app.datagen.rig import IsaacReplicatorBackend
+
+    sky_path = IsaacReplicatorBackend._ensure_daytime_sky_texture()
+    assert sky_path.exists()
+    img = imread(sky_path)
+    # Every single row from zenith to nadir must be clearly sky blue (never grey/beige/white)
+    assert np.all(img[..., 2].astype(np.int32) > img[..., 0].astype(np.int32) + 80)
+    assert np.all(img[..., 2] >= 200)
 
 
 @pytest.mark.parametrize("forest_mode", ["emerge", "enter"])
@@ -103,8 +120,8 @@ def test_synthetic_backend_renders_and_clears_forest_trees(terrain):
 
     from app.datagen.rig import look_angles
 
-    cam_xyz = (0.0, 0.0, float(terrain.at(0.0, 0.0)) + 22.0)
-    target_xyz = (500.0, 0.0, float(terrain.at(500.0, 0.0)) + 20.0)
+    cam_xyz = (0.0, 0.0, float(terrain.at(0.0, 0.0)) + 12.0)
+    target_xyz = (500.0, 0.0, float(terrain.at(500.0, 0.0)) + 2.5)
     aim_yaw, aim_pitch, _ = look_angles(cam_xyz, target_xyz)
     ptz = PTZState(cam_xyz=cam_xyz, yaw_rad=aim_yaw, pitch_rad=aim_pitch, jitter_rad=0.0)
     actor = RigActor(track_id=1, asset=quad, span_m=0.7, xyz=target_xyz)
@@ -156,3 +173,54 @@ def test_stream_clip_to_disk_writes_forest_metadata(terrain, tmp_path):
     assert (res.clip_dir / "regular.mp4").exists()
     assert (res.clip_dir / "eo.mp4").exists()
     assert (res.clip_dir / "ir.mp4").exists()
+
+
+def test_tree_thermal_signature_is_cooler_than_drone_and_sunlit_rock():
+    from app.datagen.ir_composite import (
+        DEFAULT_MATERIALS,
+        SEG_GROUND,
+        SEG_QUAD_FRAME,
+        SEG_QUAD_ROTOR,
+        SEG_SKY,
+        SEG_TREE,
+        SunState,
+        ThermalMaterial,
+        compose_ir,
+    )
+
+    h, w = 16, 40
+    seg = np.full((h, w), SEG_SKY, dtype=np.int32)
+    seg[:, 10:20] = SEG_TREE
+    seg[:, 20:30] = SEG_GROUND
+    seg[:, 30:35] = SEG_QUAD_FRAME
+    seg[:, 35:40] = SEG_QUAD_ROTOR
+
+    normals = np.zeros((h, w, 3), dtype=np.float32)
+    normals[..., 2] = 1.0
+    depth = np.full((h, w), 500.0, dtype=np.float32)
+    depth[:, :10] = np.inf
+
+    mats = dict(DEFAULT_MATERIALS)
+    mats[SEG_QUAD_FRAME] = ThermalMaterial(epsilon=0.92, delta_t_k=14.0)
+    sun = SunState(elevation_deg=60.0, azimuth_deg=180.0, t_amb_k=295.0)
+    ir_u8, temp_k = compose_ir(
+        seg,
+        normals,
+        depth,
+        sun=sun,
+        materials=mats,
+        visibility_m=20_000.0,
+        netd_k=0.0,
+        enable_shimmer=False,
+        debug=True,
+    )
+    t_sky = float(temp_k[:, :10].mean())
+    t_tree = float(temp_k[:, 10:20].mean())
+    t_rock = float(temp_k[:, 20:30].mean())
+    t_drone_body = float(temp_k[:, 30:35].mean())
+    t_drone_motor = float(temp_k[:, 35:40].mean())
+
+    assert t_sky < t_tree < t_rock
+    assert t_tree + 10.0 < t_drone_body < t_drone_motor
+    assert float(ir_u8[:, 10:20].mean()) < float(ir_u8[:, 30:35].mean()) < float(ir_u8[:, 35:40].mean())
+

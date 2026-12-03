@@ -28,6 +28,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 # Segment ids used by the demo scene and the tests. Real runs get these from assets.py.
 SEG_SKY = 0
 SEG_GROUND = 1
+SEG_TREE = 2
 SEG_QUAD_ROTOR = 110
 SEG_QUAD_FRAME = 111
 SEG_BIRD_CORE = 120
@@ -37,6 +38,7 @@ SEG_DECOY = 140
 
 # Physical constants of the model (not of the sensor).
 SOLAR_GAIN_K = 25.0        # rock face perpendicular to a zenith sun
+TREE_SOLAR_GAIN_K = 4.0    # living foliage stays cool via transpiration (far cooler than rock/drone)
 SKY_DEPRESSION_K = 20.0    # clear sky reads colder than the air
 SHIMMER_MIN_FOCAL_MM = 300.0
 SHIMMER_BASE_PX = 1.5
@@ -97,6 +99,7 @@ class WhiteHot:
 
 DEFAULT_MATERIALS: dict[int, ThermalMaterial] = {
     SEG_GROUND: ThermalMaterial(epsilon=0.92, delta_t_k=0.0, inertia_k=6.0),
+    SEG_TREE: ThermalMaterial(epsilon=0.97, delta_t_k=-1.5, inertia_k=0.0),
     SEG_QUAD_ROTOR: ThermalMaterial(epsilon=0.95, delta_t_k=35.0),
     SEG_QUAD_FRAME: ThermalMaterial(epsilon=0.85, delta_t_k=2.0),
     SEG_BIRD_CORE: ThermalMaterial(epsilon=0.98, delta_t_k=12.0),
@@ -243,6 +246,10 @@ def _compose_ir_cuda(
             inertia[m] = float(mat.inertia_k)
 
     t = float(sun.t_amb_k) + float(sun.solar_weight) * (SOLAR_GAIN_K * cos_inc + inertia)
+    is_tree = seg_t == SEG_TREE
+    if is_tree.any():
+        t_tree = float(sun.t_amb_k) + dt + float(sun.solar_weight) * (TREE_SOLAR_GAIN_K * cos_inc)
+        t = torch.where(is_tree, t_tree, t)
     is_sky = seg_t == SEG_SKY
     t = torch.where(seg_t >= 100, float(sun.t_amb_k) + dt, t)
 
@@ -359,6 +366,9 @@ def compose_ir(
     eps, delta_t, inertia = _material_fields(seg, materials)
     solar = sun.solar_weight
     t = sun.t_amb_k + solar * (SOLAR_GAIN_K * cos_inc + inertia)
+    is_tree = seg == SEG_TREE
+    if is_tree.any():
+        t = np.where(is_tree, sun.t_amb_k + delta_t + solar * (TREE_SOLAR_GAIN_K * cos_inc), t)
 
     # 2. targets: base mesh temperature, plus any position-based +K hotspots from the asset JSON.
     is_sky = seg == SEG_SKY

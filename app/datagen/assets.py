@@ -29,6 +29,11 @@ from app.datagen.ir_composite import Hotspot2D, ThermalMaterial
 
 ASSET_ROOT = Path(__file__).resolve().parent / "assets_v2"
 MESH_ROOT = ASSET_ROOT / "meshes"
+TREE_MESH_ROOT = MESH_ROOT / "trees"
+MOUNTAIN_TREES_SKETCHFAB_UID = "b914384f931d4b3585bd4f0bf48f0da3"
+MOUNTAIN_TREES_SKETCHFAB_URL = (
+    "https://sketchfab.com/3d-models/mountain-trees-b914384f931d4b3585bd4f0bf48f0da3"
+)
 
 SPAN_RANGES_M: dict[str, tuple[float, float]] = {
     "quad": QUAD_SPAN_M,        # 0.45 .. 1.00 m tip-to-tip incl. props
@@ -284,14 +289,62 @@ def download_sketchfab_model(
     return out_path
 
 
+def download_mountain_trees(
+    *,
+    token: str,
+    out_dir: Path = TREE_MESH_ROOT,
+    timeout_s: float = 30.0,
+) -> Path:
+    """Download Sketchfab 'Mountain Trees' (`b914384f931d4b3585bd4f0bf48f0da3`) into `assets_v2/meshes/trees/`."""
+    if not token:
+        raise ValueError("Sketchfab download requires --token or SKETCHFAB_API_TOKEN")
+
+    ctx = ssl._create_unverified_context()
+    req = urllib.request.Request(
+        f"https://api.sketchfab.com/v3/models/{MOUNTAIN_TREES_SKETCHFAB_UID}/download",
+        headers={"Authorization": f"Token {token.strip()}", "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout_s, context=ctx) as resp:
+        links = json.loads(resp.read().decode("utf-8"))
+
+    # Prefer USDZ (loads natively in Isaac Sim), then GLB/glTF
+    fmt, archive = None, None
+    for key in ("usdz", "glb", "gltf", "source"):
+        if links.get(key) and "url" in links[key]:
+            fmt, archive = key, links[key]
+            break
+    if archive is None:
+        raise RuntimeError(f"no downloadable archive for mountain-trees ({MOUNTAIN_TREES_SKETCHFAB_UID})")
+
+    with urllib.request.urlopen(archive["url"], timeout=timeout_s * 2, context=ctx) as dl:
+        payload = dl.read()
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ext = ".usdz" if fmt == "usdz" else (".glb" if fmt == "glb" else ".zip")
+    out_path = out_dir / f"mountain_trees{ext}"
+    out_path.write_bytes(payload)
+    if ext == ".zip" and payload[:4] == b"PK\x03\x04":
+        with zipfile.ZipFile(io.BytesIO(payload)) as zf:
+            zf.extractall(out_dir / "mountain_trees_extracted")
+    return out_path
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Download Sketchfab .glb meshes for the 15 JSON configs.")
-    parser.add_argument("--download", action="store_true", help="download .glb meshes from Sketchfab")
+    parser = argparse.ArgumentParser(description="Download Sketchfab .glb/.usdz meshes for datagen.")
+    parser.add_argument("--download", action="store_true", help="download drone/bird meshes from Sketchfab")
+    parser.add_argument(
+        "--download-trees",
+        action="store_true",
+        help="download Sketchfab Mountain Trees into app/datagen/assets_v2/meshes/trees/",
+    )
     parser.add_argument("--token", default=os.environ.get("SKETCHFAB_API_TOKEN", ""))
     args = parser.parse_args()
 
     catalog = load_catalog()
     print(f"loaded {len(catalog)} model JSONs from {MESH_ROOT}")
+    if args.download_trees:
+        path = download_mountain_trees(token=args.token)
+        print(f"  downloaded mountain_trees -> {path}")
     if args.download:
         for slug, cfg in catalog.items():
             try:

@@ -23,12 +23,21 @@
       "type": "feature"
     },
     "file:app/datagen/assets.py": {
-      "hash": "7f658ecaed3b",
+      "hash": "fd2b70748582",
       "label": "app/datagen/assets.py",
       "op": "add",
       "path": "app/datagen/assets.py",
       "reason": "Makes full 3D quad/bird body visible in IR instead of only 2 bright dots",
       "summary": "USD asset catalog with warm 3D body + motor/core thermal defaults",
+      "type": "feature"
+    },
+    "file:app/datagen/assets_v2/meshes/trees/README.md": {
+      "hash": "85ea9c80ea9d",
+      "label": "app/datagen/assets_v2/meshes/trees/README.md",
+      "op": "add",
+      "path": "app/datagen/assets_v2/meshes/trees/README.md",
+      "reason": "Switched forest background from procedural cones to real Sketchfab 1.0-2.5m tree meshes in 2-3 dense rows",
+      "summary": "Drop-in directory and Sketchfab download instructions for Mountain Trees (b914384f931d4b3585bd4f0bf48f0da3)",
       "type": "feature"
     },
     "file:app/datagen/config.py": {
@@ -41,7 +50,7 @@
       "type": "feature"
     },
     "file:app/datagen/docs.md": {
-      "hash": "09a38c31222a",
+      "hash": "c47400f42185",
       "label": "app/datagen/docs.md",
       "op": "add",
       "path": "app/datagen/docs.md",
@@ -59,7 +68,7 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "dd58b0625c21",
+      "hash": "412843d450cc",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
@@ -68,7 +77,7 @@
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
-      "hash": "407ef3449624",
+      "hash": "cc5d29d4bbcd",
       "label": "app/datagen/ir_composite.py",
       "op": "add",
       "path": "app/datagen/ir_composite.py",
@@ -77,7 +86,7 @@
       "type": "feature"
     },
     "file:app/datagen/isaac_catchup.md": {
-      "hash": "21d25567abd2",
+      "hash": "cf2b3cfebb0b",
       "label": "app/datagen/isaac_catchup.md",
       "op": "add",
       "path": "app/datagen/isaac_catchup.md",
@@ -113,7 +122,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "8ad3cd09f550",
+      "hash": "079765773108",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
@@ -140,7 +149,7 @@
       "type": "feature"
     },
     "file:app/test/test_forest.py": {
-      "hash": "4d81379be4d4",
+      "hash": "ea5e38ffca01",
       "label": "app/test/test_forest.py",
       "op": "add",
       "path": "app/test/test_forest.py",

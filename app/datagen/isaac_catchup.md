@@ -179,12 +179,12 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 
 ### Forest (`20%`)
 
-- **Camera stays outside the forest:** `sample_forest_layout()` in `rig.py` places ~340 trees in a corridor starting at **`50%-75%` of the camera-to-target distance** (`d_start = rng.uniform(0.50, 0.75) * r_horiz`) and extending past the drone (`d_end = max(1.28 * r_horiz, r_horiz + 240 m)`). Every tree base snaps to `ground.at(x, y)`.
-- **Zero VRAM bloat:** `IsaacReplicatorBackend` defines 3 lightweight Z-up prototypes once at startup (`/World/Forest/Prototypes/{Pine,Cypress,Broadleaf}`) + one `UsdGeom.PointInstancer` (`/World/Forest/TreeInstancer`). For non-forest clips, `configure_forest(None)` empties the instancer (0 GPU cost).
+- **Dense 2-3 row groves at local scale (`1.0 - 2.5 m`):** `sample_forest_layout()` in `rig.py` places **2 or 3 staggered tight rows** starting at **`50%-75%` of the camera-to-target distance** (camera always stays outside) plus a matching 2-3 row grove right around the drone's emerge/enter zone. Every tree base snaps to `ground.at(x, y)`.
+- **Real Sketchfab tree meshes:** `IsaacReplicatorBackend._init_forest_instancer()` auto-loads any `.usd`/`.usdz`/`.glb` files in `app/datagen/assets_v2/meshes/trees/` (target pack: Sketchfab *Mountain Trees* `b914384f931d4b3585bd4f0bf48f0da3` via `python -m app.datagen.assets --download-trees --token <TOKEN>`), auto-rotates Y-up -> Z-up, grounds the base at `z = 0`, and normalizes height to `1.0 m` so `scales_xyz` produces exact `1.0 - 2.5 m` trees. Emptied on non-forest clips (`0` GPU cost).
 - **Two flight modes (`forest_mode` in `metadata.json`):**
-  1. **`emerge` (50%):** Drone starts inside/at canopy height (`11..19 m` AGL) and climbs out of the trees (`dz >= +12 m`).
-  2. **`enter` (50%):** Drone starts above the treeline (`34..56 m` AGL) and descends into the canopy (`dz <= -12 m`, `min_agl = 10 m`).
-- **Sightline protection:** Trees directly along the narrow `±10 m` camera-to-target ray in front of the drone are capped to shrub height (`~6 m`) so surrounding `11..23 m` trees frame the emergence/entry without hiding the target behind a single trunk.
+  1. **`emerge` (50%):** Drone starts right at the `1.8..3.8 m` treetop canopy and climbs out (`dz >= +12 m`).
+  2. **`enter` (50%):** Drone starts above the grove (`14..28 m` AGL) and descends into the `1.8..3.0 m` treetops (`min_agl = 1.8 m`).
+- **Always-blue sky:** `daytime_sky_blue_equirect.png` (`UsdLux.DomeLight` at `intensity = 650`, blue tint `(0.58, 0.80, 1.0)`) is pure clear sky blue from zenith through nadir so ACES tone mapping never washes the sky out to white or grey.
 
 ### Mountains (`20%`)
 

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol, Sequence
 
 import numpy as np
@@ -28,6 +29,7 @@ from app.datagen.ir_composite import (
     DEFAULT_MATERIALS,
     SEG_GROUND,
     SEG_SKY,
+    SEG_TREE,
     Hotspot2D,
     SunState,
     ThermalMaterial,
@@ -129,17 +131,22 @@ class SpawnPoint:
     bg_mode: str
 
 
+TREE_MESH_DIR = Path(__file__).resolve().parent / "assets_v2" / "meshes" / "trees"
+TREE_HEIGHT_RANGE_M: tuple[float, float] = (1.0, 2.5)
+
+
 @dataclass(frozen=True)
 class ForestLayout:
-    """Scattered 3D forest band placed at 50%-75% camera distance out past the target."""
+    """Dense 2-3 row grove of real-scale (1.0-2.5 m) trees at 50%-75% camera distance + target zone."""
 
     positions_xyz: np.ndarray   # (N, 3) float32 world meters (tree base snapped to terrain)
-    proto_indices: np.ndarray   # (N,) int32 in {0: pine, 1: cypress, 2: broadleaf}
-    scales_xyz: np.ndarray      # (N, 3) float32 (sx, sy, sz) relative to canonical 12 m height
+    proto_indices: np.ndarray   # (N,) int32 prototype index (wrapped mod loaded prototypes)
+    scales_xyz: np.ndarray      # (N, 3) float32 (sx, sy, sz) relative to canonical 1.0 m height
     yaw_rad: np.ndarray         # (N,) float32 rotation around +Z
-    start_frac: float           # fraction of cam->target distance where forest begins [0.50, 0.75]
-    d_start_m: float            # horizontal meters from camera to forest front edge
-    d_end_m: float              # horizontal meters from camera to forest back edge
+    start_frac: float           # fraction of cam->target distance where front grove starts [0.50, 0.75]
+    d_start_m: float            # horizontal meters from camera to front row
+    d_end_m: float              # horizontal meters from camera to back row
+    n_rows: int = 3             # number of dense rows per tree group (2 or 3)
 
 
 @dataclass(frozen=True)
@@ -362,11 +369,14 @@ def sample_forest_layout(
     *,
     rng: np.random.Generator | None = None,
     start_frac_range: tuple[float, float] = (0.50, 0.75),
-    tree_count: int = 340,
+    tree_height_range_m: tuple[float, float] = TREE_HEIGHT_RANGE_M,
+    n_rows: int | None = None,
+    tree_count: int | None = None,
 ) -> ForestLayout:
-    """Scatter a 3D forest band starting at 50%-75% of camera-to-target distance out past the target.
+    """Place a dense group of real-size (1.0-2.5 m) trees in 2-3 staggered rows.
 
-    The camera always stays outside the forest; trees surround and back the drone's emerge/enter corridor.
+    The camera stays strictly outside the grove: the front 2-3 rows start at 50%-75% of the
+    camera-to-target distance, and a matching 2-3 row grove sits at the target's emerge/enter zone.
     """
     rng = np.random.default_rng() if rng is None else rng
     cam_x, cam_y = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1])
@@ -382,28 +392,51 @@ def sample_forest_layout(
 
     lo_f, hi_f = float(start_frac_range[0]), float(start_frac_range[1])
     start_frac = float(rng.uniform(lo_f, hi_f))
-    d_start = max(start_frac * r_horiz, 60.0)
-    d_end = max(r_horiz * 1.28, r_horiz + 240.0)
-    half_w = max(140.0, 0.36 * r_horiz)
+    d_start = max(start_frac * r_horiz, 40.0)
 
-    n = max(int(tree_count), 1)
-    dist_along = rng.uniform(d_start, d_end, size=n)
-    lat = rng.uniform(-half_w, half_w, size=n)
+    rows = int(rng.integers(2, 4)) if n_rows is None else max(int(n_rows), 2)
+    row_spacing = float(rng.uniform(2.0, 3.2))
+    col_spacing = float(rng.uniform(1.4, 2.2))
+    half_w = float(np.clip(0.14 * r_horiz, 18.0, 44.0))
 
+    dist_list: list[float] = []
+    lat_list: list[float] = []
+
+    def _add_grove(base_d: float, grove_half_w: float) -> None:
+        cols = np.arange(-grove_half_w, grove_half_w + 1e-6, col_spacing, dtype=np.float64)
+        for r_idx in range(rows):
+            stagger = 0.5 * col_spacing if (r_idx % 2 == 1) else 0.0
+            row_d = base_d + r_idx * row_spacing
+            for c_lat in cols:
+                d_j = max(row_d + float(rng.uniform(-0.45, 0.45)), d_start)
+                l_j = float(c_lat) + stagger + float(rng.uniform(-0.45, 0.45))
+                dist_list.append(d_j)
+                lat_list.append(l_j)
+
+    # Front group of 2-3 dense rows at 50%-75% camera distance
+    _add_grove(d_start, half_w)
+    # Matching 2-3 dense rows right at the drone's emerge/enter zone
+    target_grove_d = max(r_horiz - 2.5, d_start + rows * row_spacing + 1.5)
+    _add_grove(target_grove_d, min(half_w, 34.0))
+
+    dist_along = np.asarray(dist_list, dtype=np.float64)
+    lat = np.asarray(lat_list, dtype=np.float64)
+    if tree_count is not None and len(dist_along) > int(tree_count):
+        keep = rng.choice(len(dist_along), size=max(int(tree_count), 1), replace=False)
+        dist_along = dist_along[keep]
+        lat = lat[keep]
+
+    n = len(dist_along)
     tx = cam_x + dist_along * fx + lat * rx
     ty = cam_y + dist_along * fy + lat * ry
     tz = np.asarray(ground.at(tx, ty), dtype=np.float64)
 
-    proto_indices = rng.choice(3, size=n, p=(0.45, 0.30, 0.25)).astype(np.int32)
-    sx = rng.uniform(0.85, 1.40, size=n)
-    sy = sx * rng.uniform(0.90, 1.10, size=n)
-    sz = rng.uniform(0.90, 1.95, size=n)  # canonical 12 m prototype -> 11..23 m tall trees
+    lo_h, hi_h = float(tree_height_range_m[0]), float(tree_height_range_m[1])
+    sz = rng.uniform(lo_h, hi_h, size=n)  # canonical 1.0 m prototype -> exact 1.0..2.5 m tall
+    sx = sz * rng.uniform(0.85, 1.15, size=n)
+    sy = sz * rng.uniform(0.85, 1.15, size=n)
 
-    # Keep a narrow sightline notch in front of the target low (shrubs) so tall foreground trunks
-    # do not completely blind YOLO ground-truth frames while surrounding trees stay full height.
-    in_front_center = (dist_along < r_horiz) & (np.abs(lat) < 10.0)
-    sz = np.where(in_front_center, np.minimum(sz, 0.50), sz)
-
+    proto_indices = rng.integers(0, 12, size=n, dtype=np.int32)
     positions_xyz = np.stack([tx, ty, tz], axis=-1).astype(np.float32)
     scales_xyz = np.stack([sx, sy, sz], axis=-1).astype(np.float32)
     yaw_rad = rng.uniform(0.0, 2.0 * np.pi, size=n).astype(np.float32)
@@ -414,8 +447,9 @@ def sample_forest_layout(
         scales_xyz=scales_xyz,
         yaw_rad=yaw_rad,
         start_frac=start_frac,
-        d_start_m=d_start,
-        d_end_m=d_end,
+        d_start_m=float(np.min(dist_along)),
+        d_end_m=float(np.max(dist_along)),
+        n_rows=rows,
     )
 
 
@@ -542,7 +576,7 @@ def _apply_eo_daylight_haze(
     tau = float(np.clip(np.exp(-beta_eo * min(slant_m, 4500.0)), 0.45, 0.98))
     ramp = np.arange(256, dtype=np.float32)
     out = np.empty_like(raw_rgb)
-    for ch, haze_val in enumerate((186.0, 210.0, 236.0)):
+    for ch, haze_val in enumerate((132.0, 180.0, 236.0)):
         blended = (tau * ramp + (1.0 - tau) * haze_val) / 255.0
         curved = np.clip(0.5 + 1.04 * (blended - 0.5), 0.0, 1.0)
         lut = np.round(255.0 * curved).astype(np.uint8)
@@ -772,8 +806,8 @@ class SyntheticRigBackend:
         projected: list[tuple[float, int, int, int, int, int]] = []
         for i in range(len(layout.positions_xyz)):
             base = layout.positions_xyz[i]
-            tree_h = 12.0 * float(layout.scales_xyz[i, 2])
-            tree_w = 5.4 * float(layout.scales_xyz[i, 0])
+            tree_h = float(layout.scales_xyz[i, 2])
+            tree_w = 0.75 * float(layout.scales_xyz[i, 0])
             p_base = project_world_to_pixel(ptz, optics, base)
             if p_base is None:
                 continue
@@ -824,8 +858,8 @@ class SyntheticRigBackend:
         projected: list[tuple[float, int, int, int, int]] = []
         for i in range(len(layout.positions_xyz)):
             base = layout.positions_xyz[i]
-            tree_h = 12.0 * float(layout.scales_xyz[i, 2])
-            tree_w = 5.4 * float(layout.scales_xyz[i, 0])
+            tree_h = float(layout.scales_xyz[i, 2])
+            tree_w = 0.75 * float(layout.scales_xyz[i, 0])
             p_base = project_world_to_pixel(ptz, optics, base)
             if p_base is None:
                 continue
@@ -842,7 +876,7 @@ class SyntheticRigBackend:
             cy1, cy2 = max(y_bot - h_px, 0), min(y_bot + 1, h)
             cx1, cx2 = max(x_c - max(w_px // 2, 1), 0), min(x_c + max(w_px // 2, 1) + 1, w)
             if cy2 > cy1 and cx2 > cx1:
-                seg[cy1:cy2, cx1:cx2] = SEG_GROUND
+                seg[cy1:cy2, cx1:cx2] = SEG_TREE
                 depth[cy1:cy2, cx1:cx2] = np.minimum(depth[cy1:cy2, cx1:cx2], float(d_m))
                 normals[cy1:cy2, cx1:cx2] = (0.25, -0.35, 0.88)
 
@@ -921,10 +955,10 @@ class SyntheticRigBackend:
         horizon = int(np.clip(round(h * (self.horizon_frac + 0.25 * ptz.pitch_rad)), 1, h - 1))
 
         rgb = np.zeros((h, w, 3), dtype=np.uint8)
-        # Daytime sky gradient: deep clear blue overhead -> bright atmospheric blue at horizon
+        # Clear blue daytime sky gradient (always vivid sky blue overhead through horizon)
         sky_t = np.linspace(0.0, 1.0, horizon, dtype=np.float32)[:, None, None]
-        sky_zenith = np.array([68.0, 134.0, 218.0], dtype=np.float32)
-        sky_horiz = np.array([188.0, 216.0, 242.0], dtype=np.float32)
+        sky_zenith = np.array([42.0, 114.0, 226.0], dtype=np.float32)
+        sky_horiz = np.array([96.0, 168.0, 240.0], dtype=np.float32)
         rgb[:horizon] = np.round((1.0 - sky_t) * sky_zenith + sky_t * sky_horiz).astype(np.uint8)
 
         # Galilee limestone ridges -> olive earth -> green wadi floor
@@ -1045,12 +1079,12 @@ class IsaacReplicatorBackend:
             terrain_mat, UsdShade.Tokens.strongerThanDescendants
         )
 
-        # Light-blue daytime equirectangular DomeLight (visible sky + ambient daylight, zero shadow blocking,
+        # Always-blue daytime equirectangular DomeLight (never washed-out white or grey-beige,
         # infinite depth in IR distance_to_image_plane).
         sky_tex = self._ensure_daytime_sky_texture()
         sky_dome = UsdLux.DomeLight.Define(self.stage, Sdf.Path("/World/SkyDome"))
-        sky_dome.CreateIntensityAttr(1000.0)
-        sky_dome.CreateColorAttr(Gf.Vec3f(1.0, 1.0, 1.0))
+        sky_dome.CreateIntensityAttr(650.0)
+        sky_dome.CreateColorAttr(Gf.Vec3f(0.58, 0.80, 1.0))
         sky_dome.CreateTextureFileAttr(Sdf.AssetPath(sky_tex.as_posix()))
         sky_dome.CreateTextureFormatAttr(UsdLux.Tokens.latlong)
         # Rotate DomeLight +90 deg around X so Y-up equirectangular zenith maps to world +Z up.
@@ -1113,78 +1147,183 @@ class IsaacReplicatorBackend:
         self._mountain_instancer = self._init_mountain_instancer()
 
     def _init_forest_instancer(self):
-        """Create 3 lightweight Z-up USD tree prototypes + one PointInstancer (0 cost when empty)."""
-        Gf, Sdf, UsdGeom, UsdShade, Vt = self._Gf, self._Sdf, self._UsdGeom, self._UsdShade, self._Vt
-
-        bark_mat = self._create_solid_material(
-            "/World/Materials/TreeBark", (0.14, 0.09, 0.05), roughness=0.92, metallic=0.0
-        )
-        pine_mat = self._create_solid_material(
-            "/World/Materials/TreePine", (0.045, 0.115, 0.042), roughness=0.88, metallic=0.0
-        )
-        cypress_mat = self._create_solid_material(
-            "/World/Materials/TreeCypress", (0.055, 0.130, 0.052), roughness=0.86, metallic=0.0
-        )
-        broadleaf_mat = self._create_solid_material(
-            "/World/Materials/TreeBroadleaf", (0.095, 0.165, 0.058), roughness=0.84, metallic=0.0
+        """Load Sketchfab tree meshes from `assets_v2/meshes/trees/` normalized to 1.0 m height (Z-up)."""
+        Gf, Sdf, Usd, UsdGeom, UsdShade, Vt = (
+            self._Gf,
+            self._Sdf,
+            self._Usd,
+            self._UsdGeom,
+            self._UsdShade,
+            self._Vt,
         )
 
         self.stage.DefinePrim("/World/Forest", "Xform")
         self.stage.DefinePrim("/World/Forest/Prototypes", "Scope")
+        proto_paths: list = []
 
-        def _bind(prim, mat) -> None:
-            UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, UsdShade.Tokens.strongerThanDescendants)
+        mesh_files: list[Path] = []
+        if TREE_MESH_DIR.exists():
+            for ext in ("*.usd", "*.usda", "*.usdc", "*.usdz", "*.glb"):
+                mesh_files.extend(sorted(TREE_MESH_DIR.glob(ext)))
 
-        # Prototype 0: Pine (trunk + 3 stacked cones, canonical 12 m height)
-        p0_path = Sdf.Path("/World/Forest/Prototypes/Pine")
-        self.stage.DefinePrim(p0_path, "Xform")
-        trunk0 = UsdGeom.Cylinder.Define(self.stage, p0_path.AppendChild("Trunk"))
-        trunk0.CreateAxisAttr(UsdGeom.Tokens.z)
-        trunk0.CreateRadiusAttr(0.32)
-        trunk0.CreateHeightAttr(4.5)
-        UsdGeom.Xformable(trunk0.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 2.25))
-        _bind(trunk0.GetPrim(), bark_mat)
-        for idx, (rad, h_m, z_c) in enumerate(((2.9, 4.8, 5.6), (2.2, 4.2, 8.2), (1.4, 3.6, 10.4))):
-            cone = UsdGeom.Cone.Define(self.stage, p0_path.AppendChild(f"Crown_{idx}"))
-            cone.CreateAxisAttr(UsdGeom.Tokens.z)
-            cone.CreateRadiusAttr(rad)
-            cone.CreateHeightAttr(h_m)
-            UsdGeom.Xformable(cone.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, z_c))
-            _bind(cone.GetPrim(), pine_mat)
+        if mesh_files:
+            bbox_cache = UsdGeom.BBoxCache(
+                Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render]
+            )
 
-        # Prototype 1: Mediterranean Cypress (slender tall spire, canonical 12 m height)
-        p1_path = Sdf.Path("/World/Forest/Prototypes/Cypress")
-        self.stage.DefinePrim(p1_path, "Xform")
-        trunk1 = UsdGeom.Cylinder.Define(self.stage, p1_path.AppendChild("Trunk"))
-        trunk1.CreateAxisAttr(UsdGeom.Tokens.z)
-        trunk1.CreateRadiusAttr(0.26)
-        trunk1.CreateHeightAttr(2.8)
-        UsdGeom.Xformable(trunk1.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 1.4))
-        _bind(trunk1.GetPrim(), bark_mat)
-        spire = UsdGeom.Cone.Define(self.stage, p1_path.AppendChild("Crown"))
-        spire.CreateAxisAttr(UsdGeom.Tokens.z)
-        spire.CreateRadiusAttr(1.45)
-        spire.CreateHeightAttr(10.0)
-        UsdGeom.Xformable(spire.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 7.2))
-        _bind(spire.GetPrim(), cypress_mat)
+            def _add_normalized_proto(
+                proto_idx: int, asset_path: Path, prim_path_in_asset: str | None = None
+            ) -> None:
+                p_path = Sdf.Path(f"/World/Forest/Prototypes/SketchfabTree_{proto_idx}")
+                self.stage.DefinePrim(p_path, "Xform")
+                child_path = p_path.AppendChild("Mesh")
+                child_prim = self.stage.DefinePrim(child_path, "Xform")
+                if prim_path_in_asset:
+                    child_prim.GetReferences().AddReference(asset_path.as_posix(), Sdf.Path(prim_path_in_asset))
+                else:
+                    child_prim.GetReferences().AddReference(asset_path.as_posix())
 
-        # Prototype 2: Broadleaf / Olive Oak (trunk + 3 overlapping canopy spheres, canonical 12 m height)
-        p2_path = Sdf.Path("/World/Forest/Prototypes/Broadleaf")
-        self.stage.DefinePrim(p2_path, "Xform")
-        trunk2 = UsdGeom.Cylinder.Define(self.stage, p2_path.AppendChild("Trunk"))
-        trunk2.CreateAxisAttr(UsdGeom.Tokens.z)
-        trunk2.CreateRadiusAttr(0.38)
-        trunk2.CreateHeightAttr(4.8)
-        UsdGeom.Xformable(trunk2.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 2.4))
-        _bind(trunk2.GetPrim(), bark_mat)
-        for idx, (rad, off) in enumerate(((2.6, (0.0, 0.0, 8.2)), (2.1, (1.4, 0.8, 7.6)), (2.0, (-1.3, -0.9, 7.8)))):
-            sph = UsdGeom.Sphere.Define(self.stage, p2_path.AppendChild(f"Crown_{idx}"))
-            sph.CreateRadiusAttr(rad)
-            UsdGeom.Xformable(sph.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(*off))
-            _bind(sph.GetPrim(), broadleaf_mat)
+                xf = UsdGeom.Xformable(child_prim)
+                bbox_cache.Clear()
+                b_range = bbox_cache.ComputeLocalBound(child_prim).ComputeAlignedRange()
+                if not b_range.IsEmpty():
+                    mn_raw, mx_raw = b_range.GetMin(), b_range.GetMax()
+                    b_size = mx_raw - mn_raw
+                    # Auto-fix Y-up Sketchfab assets onto our Z-up stage: Rx(+90) maps (x, y, z) -> (x, -z, y)
+                    need_yup = float(b_size[1]) > float(b_size[2]) * 1.15
+                    if need_yup:
+                        mn_x, mx_x = float(mn_raw[0]), float(mx_raw[0])
+                        mn_y, mx_y = -float(mx_raw[2]), -float(mn_raw[2])
+                        mn_z, mx_z = float(mn_raw[1]), float(mx_raw[1])
+                    else:
+                        mn_x, mx_x = float(mn_raw[0]), float(mx_raw[0])
+                        mn_y, mx_y = float(mn_raw[1]), float(mx_raw[1])
+                        mn_z, mx_z = float(mn_raw[2]), float(mx_raw[2])
+                    sz = max(mx_z - mn_z, 1e-4)
+                    scale = 1.0 / sz
+                    cx = 0.5 * (mn_x + mx_x)
+                    cy = 0.5 * (mn_y + mx_y)
+                    # USD applies xformOps right-to-left: T * S * Rx -> rotates first, scales to 1m, grounds at z=0
+                    xf.AddTranslateOp().Set(Gf.Vec3d(-cx * scale, -cy * scale, -mn_z * scale))
+                    xf.AddScaleOp().Set(Gf.Vec3f(scale, scale, scale))
+                    if need_yup:
+                        xf.AddRotateXOp().Set(90.0)
+                proto_paths.append(p_path)
 
+            def _discover_pack_subtrees(asset_path: Path) -> list[str]:
+                """If a USDZ/USD file is a multi-tree pack, return each individual tree's asset prim path."""
+                try:
+                    src_stage = Usd.Stage.Open(asset_path.as_posix())
+                except Exception:
+                    return []
+                if src_stage is None:
+                    return []
+                src_cache = UsdGeom.BBoxCache(
+                    Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render]
+                )
+                up_axis = UsdGeom.GetStageUpAxis(src_stage)
+                h_axis = 1 if up_axis == UsdGeom.Tokens.y else 2
+
+                def _has_mesh(p) -> bool:
+                    return any(d.IsA(UsdGeom.Mesh) for d in Usd.PrimRange(p))
+
+                def _walk_for_group(prim, depth: int = 0) -> list:
+                    if depth > 6:
+                        return []
+                    geom_children = [c for c in prim.GetChildren() if _has_mesh(c)]
+                    if len(geom_children) >= 2:
+                        # Verify children have distinct spatial footprints (separate trees, not trunk+leaves)
+                        boxes = []
+                        for c in geom_children:
+                            r = src_cache.ComputeWorldBound(c).ComputeAlignedRange()
+                            if r.IsEmpty():
+                                continue
+                            sz_v = r.GetMax() - r.GetMin()
+                            boxes.append((c, r.GetMin(), r.GetMax(), float(sz_v[h_axis])))
+                        if len(boxes) >= 2:
+                            max_h = max(b[3] for b in boxes)
+                            tall = [b for b in boxes if b[3] >= 0.30 * max_h]
+                            if len(tall) >= 2:
+                                centers = np.array(
+                                    [[0.5 * (b[1][0] + b[2][0]), 0.5 * (b[1][2] + b[2][2]) if h_axis == 1 else 0.5 * (b[1][1] + b[2][1])] for b in tall]
+                                )
+                                spread = float(np.max(np.linalg.norm(centers - centers.mean(axis=0), axis=1)))
+                                if spread > 0.25 * max_h:
+                                    return [str(b[0].GetPath()) for b in tall]
+                    if len(geom_children) == 1:
+                        return _walk_for_group(geom_children[0], depth + 1)
+                    return []
+
+                root_prim = src_stage.GetDefaultPrim() or src_stage.GetPseudoRoot()
+                return _walk_for_group(root_prim)
+
+            for mesh_path in mesh_files:
+                subtrees = _discover_pack_subtrees(mesh_path)
+                if len(subtrees) >= 2:
+                    for sub_p in subtrees:
+                        _add_normalized_proto(len(proto_paths), mesh_path, sub_p)
+                else:
+                    _add_normalized_proto(len(proto_paths), mesh_path, None)
+            print(
+                f"[forest] loaded {len(proto_paths)} Sketchfab tree prototype(s) from {TREE_MESH_DIR}",
+                flush=True,
+            )
+        else:
+            print(
+                f"[forest] WARNING: no .usd/.usdz/.glb tree meshes in {TREE_MESH_DIR}; "
+                "using 1.0 m fallback prototypes until mountain_trees mesh is placed there.",
+                flush=True,
+            )
+            bark_mat = self._create_solid_material(
+                "/World/Materials/TreeBark", (0.14, 0.09, 0.05), roughness=0.92, metallic=0.0
+            )
+            pine_mat = self._create_solid_material(
+                "/World/Materials/TreePine", (0.045, 0.115, 0.042), roughness=0.88, metallic=0.0
+            )
+            olive_mat = self._create_solid_material(
+                "/World/Materials/TreeOlive", (0.085, 0.145, 0.055), roughness=0.86, metallic=0.0
+            )
+
+            def _bind(prim, mat) -> None:
+                UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, UsdShade.Tokens.strongerThanDescendants)
+
+            # Fallback Prototype 0: 1.0 m canonical bush/pine
+            p0_path = Sdf.Path("/World/Forest/Prototypes/FallbackPine")
+            self.stage.DefinePrim(p0_path, "Xform")
+            trunk0 = UsdGeom.Cylinder.Define(self.stage, p0_path.AppendChild("Trunk"))
+            trunk0.CreateAxisAttr(UsdGeom.Tokens.z)
+            trunk0.CreateRadiusAttr(0.04)
+            trunk0.CreateHeightAttr(0.32)
+            UsdGeom.Xformable(trunk0.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 0.16))
+            _bind(trunk0.GetPrim(), bark_mat)
+            for idx, (rad, h_m, z_c) in enumerate(((0.34, 0.42, 0.45), (0.25, 0.36, 0.68), (0.15, 0.30, 0.86))):
+                cone = UsdGeom.Cone.Define(self.stage, p0_path.AppendChild(f"Crown_{idx}"))
+                cone.CreateAxisAttr(UsdGeom.Tokens.z)
+                cone.CreateRadiusAttr(rad)
+                cone.CreateHeightAttr(h_m)
+                UsdGeom.Xformable(cone.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, z_c))
+                _bind(cone.GetPrim(), pine_mat)
+
+            # Fallback Prototype 1: 1.0 m canonical Mediterranean olive/scrub
+            p1_path = Sdf.Path("/World/Forest/Prototypes/FallbackOlive")
+            self.stage.DefinePrim(p1_path, "Xform")
+            trunk1 = UsdGeom.Cylinder.Define(self.stage, p1_path.AppendChild("Trunk"))
+            trunk1.CreateAxisAttr(UsdGeom.Tokens.z)
+            trunk1.CreateRadiusAttr(0.045)
+            trunk1.CreateHeightAttr(0.35)
+            UsdGeom.Xformable(trunk1.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 0.175))
+            _bind(trunk1.GetPrim(), bark_mat)
+            for idx, (rad, off) in enumerate(((0.32, (0.0, 0.0, 0.68)), (0.24, (0.18, 0.10, 0.60)), (0.23, (-0.16, -0.10, 0.62)))):
+                sph = UsdGeom.Sphere.Define(self.stage, p1_path.AppendChild(f"Crown_{idx}"))
+                sph.CreateRadiusAttr(rad)
+                UsdGeom.Xformable(sph.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(*off))
+                _bind(sph.GetPrim(), olive_mat)
+
+            proto_paths = [p0_path, p1_path]
+
+        self._num_tree_prototypes = len(proto_paths)
         instancer = UsdGeom.PointInstancer.Define(self.stage, Sdf.Path("/World/Forest/TreeInstancer"))
-        instancer.CreatePrototypesRel().SetTargets([p0_path, p1_path, p2_path])
+        instancer.CreatePrototypesRel().SetTargets(proto_paths)
         instancer.CreateProtoIndicesAttr(Vt.IntArray([]))
         instancer.CreatePositionsAttr(Vt.Vec3fArray([]))
         instancer.CreateOrientationsAttr(Vt.QuathArray([]))
@@ -1200,7 +1339,8 @@ class IsaacReplicatorBackend:
             self._forest_instancer.GetOrientationsAttr().Set(Vt.QuathArray([]))
             self._forest_instancer.GetScalesAttr().Set(Vt.Vec3fArray([]))
         else:
-            indices = Vt.IntArray([int(i) for i in layout.proto_indices])
+            n_protos = max(getattr(self, "_num_tree_prototypes", 1), 1)
+            indices = Vt.IntArray([int(i) % n_protos for i in layout.proto_indices])
             positions = Vt.Vec3fArray(
                 [Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in layout.positions_xyz]
             )
@@ -1345,21 +1485,21 @@ class IsaacReplicatorBackend:
 
     @staticmethod
     def _ensure_daytime_sky_texture():
-        """Generate a 360-deg light-blue daytime sky gradient PNG for UsdLux.DomeLight."""
+        """Generate a 360-deg always-blue clear sky PNG for UsdLux.DomeLight (no grey/white blowout)."""
         from pathlib import Path
 
         from imageio.v3 import imwrite
 
-        sky_path = Path(__file__).resolve().parent / "assets" / "daytime_sky_equirect.png"
+        sky_path = Path(__file__).resolve().parent / "assets" / "daytime_sky_blue_equirect.png"
         if sky_path.exists():
             return sky_path
 
         h, w = 128, 256
         # Row 0 = zenith (+90 deg), row h/2 = horizon (0 deg), row h-1 = nadir (-90 deg)
         lat = np.linspace(0.5 * np.pi, -0.5 * np.pi, h, dtype=np.float32)
-        zenith = np.array([105.0, 175.0, 245.0], dtype=np.float32)   # clear light-blue sky
-        horizon = np.array([196.0, 224.0, 248.0], dtype=np.float32)  # bright pale-blue horizon
-        ground_bounce = np.array([150.0, 148.0, 132.0], dtype=np.float32)
+        zenith = np.array([30.0, 102.0, 224.0], dtype=np.float32)    # crisp clear blue zenith
+        horizon = np.array([76.0, 152.0, 236.0], dtype=np.float32)   # bright blue horizon (never white)
+        lower = np.array([62.0, 138.0, 224.0], dtype=np.float32)     # blue below horizon (never grey/beige)
 
         img = np.zeros((h, w, 3), dtype=np.uint8)
         for i, ang in enumerate(lat):
@@ -1369,7 +1509,7 @@ class IsaacReplicatorBackend:
                 col = (1.0 - t) * zenith + t * horizon
             else:
                 t = float(np.clip(-s / 0.45, 0.0, 1.0))
-                col = (1.0 - t) * horizon + t * ground_bounce
+                col = (1.0 - t) * horizon + t * lower
             img[i, :] = np.clip(np.round(col), 0, 255).astype(np.uint8)
 
         sky_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1707,6 +1847,15 @@ class IsaacReplicatorBackend:
             id_arr = np.asarray(id_out)
 
         id_2d = id_arr.reshape(h, w) if (id_arr is not None and id_arr.shape[:2] == (h, w)) else None
+
+        # Tag /World/Forest tree pixels as SEG_TREE so foliage stays cool (-1.5..+2.5 K) vs rock & drone
+        if id_2d is not None and id_to_labels:
+            for k, path_val in id_to_labels.items():
+                if "/World/Forest" in str(path_val):
+                    try:
+                        seg[id_2d == int(k)] = SEG_TREE
+                    except (TypeError, ValueError):
+                        pass
 
         boxes: list[tuple[int, int, float, float, float, float]] = []
         for actor in actors:

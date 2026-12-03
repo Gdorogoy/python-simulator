@@ -744,9 +744,9 @@ def _plan_clip_trajectory(
         if spec.bg_mode == "sky":
             min_agl = 60.0
         elif is_forest and f_mode == "emerge":
-            min_agl = 12.0
+            min_agl = 2.0
         elif is_forest and f_mode == "enter":
-            min_agl = 34.0
+            min_agl = 14.0
         else:
             min_agl = 22.0
         spawn = spawn_in_frustum(
@@ -762,14 +762,14 @@ def _plan_clip_trajectory(
         start_xyz = np.array(spawn.xyz, dtype=np.float64)
         spawn_gnd = float(ground.at(start_xyz[0], start_xyz[1]))
         if is_forest and f_mode == "emerge":
-            # Start right inside/at canopy height so the drone visibly rises out from within the trees
-            start_xyz[2] = spawn_gnd + float(rng.uniform(11.0, 19.0))
+            # Start right inside/at the 1.0-2.5 m treetop canopy so the drone visibly rises out of the grove
+            start_xyz[2] = spawn_gnd + float(rng.uniform(1.8, 3.8))
         elif is_forest and f_mode == "enter":
-            # Start cleanly above the treeline so the drone visibly descends into the forest canopy
-            start_xyz[2] = spawn_gnd + float(rng.uniform(34.0, 56.0))
+            # Start cleanly above the 1.0-2.5 m grove so the drone visibly descends into the trees
+            start_xyz[2] = spawn_gnd + float(rng.uniform(14.0, 28.0))
 
         speed_scale = 0.72 ** attempt
-        traj_min_agl = 10.0 if is_forest else 15.0
+        traj_min_agl = 1.8 if is_forest else 15.0
         to_cam_yaw = float(np.arctan2(ptz.cam_xyz[1] - start_xyz[1], ptz.cam_xyz[0] - start_xyz[0]))
         if spec.approach_mode == "toward_camera":
             target_heading = to_cam_yaw + float(rng.uniform(-0.35, 0.35))
@@ -1051,6 +1051,7 @@ def stream_clip_to_disk(
         "bg_mode": spec.bg_mode,
         "forest_mode": spec.forest_mode,
         "forest_start_frac": round(forest_layout.start_frac, 3) if forest_layout is not None else None,
+        "forest_rows": int(forest_layout.n_rows) if forest_layout is not None else None,
         "mountain_peak_elev_deg": (
             round(mountain_layout.peak_elev_deg, 2) if mountain_layout is not None else None
         ),
