@@ -137,16 +137,18 @@ TREE_HEIGHT_RANGE_M: tuple[float, float] = (1.0, 2.5)
 
 @dataclass(frozen=True)
 class ForestLayout:
-    """Dense 2-3 row grove of real-scale (1.0-2.5 m) trees at 50%-75% camera distance + target zone."""
+    """Real-scale (1.0-2.5 m) trees placed behind the drone or around its launch point."""
 
     positions_xyz: np.ndarray   # (N, 3) float32 world meters (tree base snapped to terrain)
     proto_indices: np.ndarray   # (N,) int32 prototype index (wrapped mod loaded prototypes)
     scales_xyz: np.ndarray      # (N, 3) float32 (sx, sy, sz) relative to canonical 1.0 m height
     yaw_rad: np.ndarray         # (N,) float32 rotation around +Z
-    start_frac: float           # fraction of cam->target distance where front grove starts [0.50, 0.75]
-    d_start_m: float            # horizontal meters from camera to front row
-    d_end_m: float              # horizontal meters from camera to back row
-    n_rows: int = 3             # number of dense rows per tree group (2 or 3)
+    start_frac: float           # d_start_m / r_horiz relative to drone start distance
+    d_start_m: float            # horizontal meters from camera to nearest tree
+    d_end_m: float              # horizontal meters from camera to farthest tree
+    n_rows: int = 3             # 2-3 for 'row' pattern, 0 for 'scattered'
+    pattern: str = "row"        # "row" (tight overlapping rows) | "scattered" (splattered clusters)
+    placement: str = "behind"   # "behind" (backdrop behind drone) | "emerge" (drone flies from them)
 
 
 @dataclass(frozen=True)
@@ -368,15 +370,17 @@ def sample_forest_layout(
     target_xyz: Sequence[float],
     *,
     rng: np.random.Generator | None = None,
-    start_frac_range: tuple[float, float] = (0.50, 0.75),
+    placement: str = "behind",
+    pattern: str | None = None,
     tree_height_range_m: tuple[float, float] = TREE_HEIGHT_RANGE_M,
     n_rows: int | None = None,
     tree_count: int | None = None,
 ) -> ForestLayout:
-    """Place a dense group of real-size (1.0-2.5 m) trees in 2-3 staggered rows.
+    """Place real-size (1.0-2.5 m) trees behind the drone ('behind') or around its launch ('emerge').
 
-    The camera stays strictly outside the grove: the front 2-3 rows start at 50%-75% of the
-    camera-to-target distance, and a matching 2-3 row grove sits at the target's emerge/enter zone.
+    Supports two natural arrangements:
+      - ``pattern="row"``: tight close-packed 2-3 staggered rows right across the view (dense backdrop).
+      - ``pattern="scattered"``: trees splattered organically here and there in loose clumps + solo trees.
     """
     rng = np.random.default_rng() if rng is None else rng
     cam_x, cam_y = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1])
@@ -390,34 +394,49 @@ def sample_forest_layout(
         fx, fy = dx / r_horiz, dy / r_horiz
     rx, ry = -fy, fx
 
-    lo_f, hi_f = float(start_frac_range[0]), float(start_frac_range[1])
-    start_frac = float(rng.uniform(lo_f, hi_f))
-    d_start = max(start_frac * r_horiz, 40.0)
+    eff_placement = "emerge" if placement == "emerge" else "behind"
+    eff_pattern = pattern if pattern in ("row", "scattered") else ("row" if rng.random() < 0.5 else "scattered")
 
-    rows = int(rng.integers(2, 4)) if n_rows is None else max(int(n_rows), 2)
-    row_spacing = float(rng.uniform(2.0, 3.2))
-    col_spacing = float(rng.uniform(1.4, 2.2))
-    half_w = float(np.clip(0.14 * r_horiz, 18.0, 44.0))
+    if eff_placement == "behind":
+        # Strictly behind the drone so the drone flies cleanly in front of / above the trees
+        d_start = r_horiz + float(rng.uniform(2.5, 8.0))
+    else:
+        # Drone starts right at/within the front edge of the trees and flies out toward the camera
+        d_start = max(r_horiz - float(rng.uniform(2.0, 5.0)), 40.0)
 
+    half_w = float(np.clip(0.14 * r_horiz, 16.0, 42.0))
     dist_list: list[float] = []
     lat_list: list[float] = []
 
-    def _add_grove(base_d: float, grove_half_w: float) -> None:
-        cols = np.arange(-grove_half_w, grove_half_w + 1e-6, col_spacing, dtype=np.float64)
+    if eff_pattern == "row":
+        rows = int(rng.integers(2, 4)) if n_rows is None else max(int(n_rows), 2)
+        row_spacing = float(rng.uniform(1.6, 2.6))
+        col_spacing = float(rng.uniform(1.1, 1.7))
+        cols = np.arange(-half_w, half_w + 1e-6, col_spacing, dtype=np.float64)
         for r_idx in range(rows):
             stagger = 0.5 * col_spacing if (r_idx % 2 == 1) else 0.0
-            row_d = base_d + r_idx * row_spacing
+            row_d = d_start + r_idx * row_spacing
             for c_lat in cols:
-                d_j = max(row_d + float(rng.uniform(-0.45, 0.45)), d_start)
-                l_j = float(c_lat) + stagger + float(rng.uniform(-0.45, 0.45))
+                d_j = max(row_d + float(rng.uniform(-0.35, 0.35)), d_start)
+                l_j = float(c_lat) + stagger + float(rng.uniform(-0.35, 0.35))
                 dist_list.append(d_j)
                 lat_list.append(l_j)
-
-    # Front group of 2-3 dense rows at 50%-75% camera distance
-    _add_grove(d_start, half_w)
-    # Matching 2-3 dense rows right at the drone's emerge/enter zone
-    target_grove_d = max(r_horiz - 2.5, d_start + rows * row_spacing + 1.5)
-    _add_grove(target_grove_d, min(half_w, 34.0))
+    else:
+        # Splattered naturally here and there: loose sub-clumps + solo scattered trees behind the drone
+        rows = 0
+        depth_span = float(rng.uniform(35.0, 75.0))
+        n_clumps = int(rng.integers(10, 17))
+        for _ in range(n_clumps):
+            cd = d_start + float(rng.uniform(0.0, depth_span))
+            cl = float(rng.uniform(-half_w, half_w))
+            k = int(rng.integers(3, 8))
+            for _ in range(k):
+                dist_list.append(max(cd + float(rng.normal(0.0, 2.2)), d_start))
+                lat_list.append(cl + float(rng.normal(0.0, 2.5)))
+        n_solo = int(rng.integers(40, 75))
+        for _ in range(n_solo):
+            dist_list.append(d_start + float(rng.uniform(0.0, depth_span)))
+            lat_list.append(float(rng.uniform(-half_w * 1.15, half_w * 1.15)))
 
     dist_along = np.asarray(dist_list, dtype=np.float64)
     lat = np.asarray(lat_list, dtype=np.float64)
@@ -440,16 +459,19 @@ def sample_forest_layout(
     positions_xyz = np.stack([tx, ty, tz], axis=-1).astype(np.float32)
     scales_xyz = np.stack([sx, sy, sz], axis=-1).astype(np.float32)
     yaw_rad = rng.uniform(0.0, 2.0 * np.pi, size=n).astype(np.float32)
+    d_min = float(np.min(dist_along))
 
     return ForestLayout(
         positions_xyz=positions_xyz,
         proto_indices=proto_indices,
         scales_xyz=scales_xyz,
         yaw_rad=yaw_rad,
-        start_frac=start_frac,
-        d_start_m=float(np.min(dist_along)),
+        start_frac=d_min / max(r_horiz, 1.0),
+        d_start_m=d_min,
         d_end_m=float(np.max(dist_along)),
         n_rows=rows,
+        pattern=eff_pattern,
+        placement=eff_placement,
     )
 
 

@@ -128,7 +128,9 @@ class ClipSpec:
     movement_type: str = "linear"
     lock_axes: tuple[str, ...] = ()
     forest_mode: str = "none"
-    approach_mode: str = "side_profile"
+    forest_pattern: str = "none"
+    approach_mode: str = "toward_camera"
+    approach_los_deg: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -217,8 +219,10 @@ def sample_clip_spec(
     bg_probs = np.array([cfg.background_mix[k] for k in bg_names], dtype=np.float64)
     bg_probs /= bg_probs.sum()
     bg_mode = str(rng.choice(bg_names, p=bg_probs))
-    forest_mode = ("emerge" if rng.random() < 0.5 else "enter") if bg_mode == "forest" else "none"
-    approach_mode = "toward_camera" if rng.random() < 0.5 else "side_profile"
+    forest_mode = ("emerge" if rng.random() < 0.5 else "behind") if bg_mode == "forest" else "none"
+    forest_pattern = ("row" if rng.random() < 0.5 else "scattered") if bg_mode == "forest" else "none"
+    approach_mode = "toward_camera"
+    approach_los_deg = float(rng.uniform(0.0, 75.0))
 
     # Daytime-only sun state (clear daylight illumination; night/dusk deferred for later)
     sun = SunState(
@@ -258,7 +262,9 @@ def sample_clip_spec(
         movement_type=movement_type,
         lock_axes=lock_axes,
         forest_mode=forest_mode,
+        forest_pattern=forest_pattern,
         approach_mode=approach_mode,
+        approach_los_deg=approach_los_deg,
     )
 
 
@@ -591,6 +597,7 @@ def write_clip_bundle(
         "movement_type": spec.movement_type,
         "lock_axes": list(spec.lock_axes),
         "approach_mode": spec.approach_mode,
+        "approach_los_deg": round(spec.approach_los_deg, 1),
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
@@ -740,13 +747,13 @@ def _plan_clip_trajectory(
         is_forest = spec.bg_mode == "forest"
         f_mode = spec.forest_mode if is_forest else "none"
         if is_forest and f_mode == "none":
-            f_mode = "emerge"
+            f_mode = "behind"
         if spec.bg_mode == "sky":
             min_agl = 60.0
         elif is_forest and f_mode == "emerge":
             min_agl = 2.0
-        elif is_forest and f_mode == "enter":
-            min_agl = 14.0
+        elif is_forest:
+            min_agl = 3.0
         else:
             min_agl = 22.0
         spawn = spawn_in_frustum(
@@ -762,20 +769,19 @@ def _plan_clip_trajectory(
         start_xyz = np.array(spawn.xyz, dtype=np.float64)
         spawn_gnd = float(ground.at(start_xyz[0], start_xyz[1]))
         if is_forest and f_mode == "emerge":
-            # Start right inside/at the 1.0-2.5 m treetop canopy so the drone visibly rises out of the grove
-            start_xyz[2] = spawn_gnd + float(rng.uniform(1.8, 3.8))
-        elif is_forest and f_mode == "enter":
-            # Start cleanly above the 1.0-2.5 m grove so the drone visibly descends into the trees
-            start_xyz[2] = spawn_gnd + float(rng.uniform(14.0, 28.0))
+            # Start right inside/at the 1.0-2.5 m treetop canopy so the drone rises out from the trees
+            start_xyz[2] = spawn_gnd + float(rng.uniform(1.8, 3.5))
+        elif is_forest:
+            # Start just above/in front of the 1.0-2.5 m tree backdrop (as in user diagram)
+            start_xyz[2] = spawn_gnd + float(rng.uniform(3.0, 10.0))
 
         speed_scale = 0.72 ** attempt
         traj_min_agl = 1.8 if is_forest else 15.0
+        # Always fly toward the camera with a 0-75 deg LOS angle difference (no 90 deg side view)
         to_cam_yaw = float(np.arctan2(ptz.cam_xyz[1] - start_xyz[1], ptz.cam_xyz[0] - start_xyz[0]))
-        if spec.approach_mode == "toward_camera":
-            target_heading = to_cam_yaw + float(rng.uniform(-0.35, 0.35))
-        else:
-            side_sign = -1.0 if rng.random() < 0.5 else 1.0
-            target_heading = to_cam_yaw + side_sign * 0.5 * np.pi + float(rng.uniform(-0.35, 0.35))
+        side_sign = -1.0 if rng.random() < 0.5 else 1.0
+        los_rad = float(np.radians(np.clip(spec.approach_los_deg, 0.0, 75.0)))
+        target_heading = to_cam_yaw + side_sign * los_rad
 
         if spec.class_name == "quad":
             m_plan = sample_movement_plan(
@@ -786,19 +792,15 @@ def _plan_clip_trajectory(
                 lock_axes=spec.lock_axes or None,
             )
             eff_locks = m_plan.lock_axes
-            if spec.approach_mode == "toward_camera" and set(eff_locks) in ({"x"}, {"y"}, {"x", "z"}, {"y", "z"}):
-                # Allow direct camera-axis approach while preserving altitude lock ("z") if present
+            if set(eff_locks) in ({"x"}, {"y"}, {"x", "z"}, {"y", "z"}):
+                # Preserve altitude lock ("z") if present, while allowing 0-75 deg toward-camera heading
                 eff_locks = ("z",) if "z" in eff_locks else ()
             m_plan = replace(m_plan, heading_rad=target_heading, lock_axes=eff_locks)
-            if is_forest:
+            if is_forest and f_mode == "emerge":
                 free_z_locks = tuple(ax for ax in m_plan.lock_axes if ax != "z")
                 nl_act = {"type": "none"} if m_plan.non_linear_act.get("type") == "dive_pullup" else m_plan.non_linear_act
-                if f_mode == "emerge":
-                    m_type = "log" if m_plan.movement_type == "sin" else m_plan.movement_type
-                    dz_val = max(abs(m_plan.dz_m), max(18.0 * speed_scale, 12.0))
-                else:
-                    m_type = "x2" if m_plan.movement_type == "sin" else m_plan.movement_type
-                    dz_val = -max(abs(m_plan.dz_m), max(18.0 * speed_scale, 12.0))
+                m_type = "log" if m_plan.movement_type == "sin" else m_plan.movement_type
+                dz_val = max(abs(m_plan.dz_m), max(14.0 * speed_scale, 8.0))
                 m_plan = replace(
                     m_plan,
                     movement_type=m_type,
@@ -813,9 +815,9 @@ def _plan_clip_trajectory(
             vel = _class_velocity_mps(spec.class_name, rng) * speed_scale
             bird_dz = float(vel[2]) * max((n_frames - 1) * dt_s, dt_s) * 0.4
             bird_type = "sin"
-            if is_forest:
-                bird_type = "log" if f_mode == "emerge" else "x2"
-                bird_dz = (14.0 if f_mode == "emerge" else -14.0) * speed_scale
+            if is_forest and f_mode == "emerge":
+                bird_type = "log"
+                bird_dz = max(12.0 * speed_scale, 6.0)
             bird_plan = MovementPlan(
                 name="bird_soar_flap",
                 movement_type=bird_type,
@@ -894,7 +896,14 @@ def stream_clip_to_disk(
         spec, cfg, ground, ir_opt, n_frames=n_frames, track_ptz=track_ptz
     )
     forest_layout: ForestLayout | None = (
-        sample_forest_layout(ground, ptz, track_xyz[len(track_xyz) // 2], rng=rng)
+        sample_forest_layout(
+            ground,
+            ptz,
+            track_xyz[0],
+            rng=rng,
+            placement=spec.forest_mode if spec.forest_mode in ("behind", "emerge") else "behind",
+            pattern=spec.forest_pattern if spec.forest_pattern in ("row", "scattered") else "row",
+        )
         if spec.bg_mode == "forest"
         else None
     )
@@ -1044,12 +1053,14 @@ def stream_clip_to_disk(
         "movement_type": spec.movement_type,
         "lock_axes": list(spec.lock_axes),
         "approach_mode": spec.approach_mode,
+        "approach_los_deg": round(spec.approach_los_deg, 1),
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
         "bg_mode": spec.bg_mode,
         "forest_mode": spec.forest_mode,
+        "forest_pattern": forest_layout.pattern if forest_layout is not None else spec.forest_pattern,
         "forest_start_frac": round(forest_layout.start_frac, 3) if forest_layout is not None else None,
         "forest_rows": int(forest_layout.n_rows) if forest_layout is not None else None,
         "mountain_peak_elev_deg": (

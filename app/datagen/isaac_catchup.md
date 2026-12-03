@@ -177,14 +177,16 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 
 `background_mix` in `config.py` is split equally across 5 modes: **`sky` 20% / `horizon` 20% / `ground` 20% / `forest` 20% / `mountains` 20%**.
 
-### Forest (`20%`)
+### Forest (`20%`) & Approach Angle (`0 - 75 deg` Toward Camera)
 
-- **Dense 2-3 row groves at local scale (`1.0 - 2.5 m`):** `sample_forest_layout()` in `rig.py` places **2 or 3 staggered tight rows** starting at **`50%-75%` of the camera-to-target distance** (camera always stays outside) plus a matching 2-3 row grove right around the drone's emerge/enter zone. Every tree base snaps to `ground.at(x, y)`.
-- **Real Sketchfab tree meshes:** `IsaacReplicatorBackend._init_forest_instancer()` auto-loads any `.usd`/`.usdz`/`.glb` files in `app/datagen/assets_v2/meshes/trees/` (target pack: Sketchfab *Mountain Trees* `b914384f931d4b3585bd4f0bf48f0da3` via `python -m app.datagen.assets --download-trees --token <TOKEN>`), auto-rotates Y-up -> Z-up, grounds the base at `z = 0`, and normalizes height to `1.0 m` so `scales_xyz` produces exact `1.0 - 2.5 m` trees. Emptied on non-forest clips (`0` GPU cost).
-- **Two flight modes (`forest_mode` in `metadata.json`):**
-  1. **`emerge` (50%):** Drone starts right at the `1.8..3.8 m` treetop canopy and climbs out (`dz >= +12 m`).
-  2. **`enter` (50%):** Drone starts above the grove (`14..28 m` AGL) and descends into the `1.8..3.0 m` treetops (`min_agl = 1.8 m`).
-- **Always-blue sky:** `daytime_sky_blue_equirect.png` (`UsdLux.DomeLight` at `intensity = 650`, blue tint `(0.58, 0.80, 1.0)`) is pure clear sky blue from zenith through nadir so ACES tone mapping never washes the sky out to white or grey.
+- **Approach angle (`generate.py`):** Every clip flies **toward the camera** within a **`0 - 75 deg`** LOS angle difference (`approach_los_deg` logged in `metadata.json`, no 90 deg side-only flybys).
+- **Behind-drone / emerge placement (`sample_forest_layout()` in `rig.py`):** Trees are real local size **`1.0 - 2.5 m`** snapped to `ground.at(x, y)` in two 50/50 placements and two 50/50 patterns:
+  1. **`behind` (50%):** Trees spawn strictly behind the drone (`+2.5..8 m` past drone start) so the drone flies in front of / just above the tree backdrop.
+  2. **`emerge` (50%):** Drone starts right at the `1.8..3.5 m` treetops and climbs out toward the camera.
+  3. **`row` (50%):** `2` or `3` closely packed staggered rows (`1.1-1.7 m` spacing) forming a dense tree wall.
+  4. **`scattered` (50%):** Loose natural clumps + solo trees splattered organically across the hillside behind the drone.
+- **Real Sketchfab tree meshes:** `IsaacReplicatorBackend._init_forest_instancer()` loads [mountain_trees.usdz](file:///Users/egormac/Documents/skynet/python-simulator/app/datagen/assets_v2/meshes/trees/mountain_trees.usdz), auto-splits the multi-tree pack into individual prototypes (`pine`, `juniper`, `aspen`), grounds each at `z = 0`, and normalizes height to `1.0 m`. In IR, `/World/Forest` prims map to **`SEG_TREE = 2`** (`-1.5..+2.5 K`, cooler than rock and far cooler than the `+14..+38 K` drone).
+- **Always-blue sky:** `daytime_sky_blue_equirect.png` (`UsdLux.DomeLight` at `intensity = 650`, blue tint `(0.58, 0.80, 1.0)`) stays clear sky blue from zenith to nadir.
 
 ### Mountains (`20%`)
 

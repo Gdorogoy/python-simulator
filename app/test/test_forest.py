@@ -37,26 +37,34 @@ def test_background_mix_includes_equal_forest_share():
     assert sum(cfg.background_mix.values()) == pytest.approx(1.0)
 
 
-def test_forest_band_starts_at_50_to_75_percent_camera_distance(terrain):
+@pytest.mark.parametrize("placement", ["behind", "emerge"])
+@pytest.mark.parametrize("pattern", ["row", "scattered"])
+def test_forest_placement_and_patterns_behind_or_emerge(terrain, placement, pattern):
     cam_xyz = (0.0, 0.0, float(terrain.at(0.0, 0.0)) + 22.0)
     ptz = PTZState(cam_xyz=cam_xyz, yaw_rad=0.0, pitch_rad=0.0, jitter_rad=0.0)
-    target_xyz = (800.0, 0.0, float(terrain.at(800.0, 0.0)) + 25.0)
+    target_xyz = (800.0, 0.0, float(terrain.at(800.0, 0.0)) + 6.0)
 
-    for seed in range(10):
-        layout = sample_forest_layout(terrain, ptz, target_xyz, rng=np.random.default_rng(seed))
-        assert 0.50 <= layout.start_frac <= 0.75
+    layout = sample_forest_layout(
+        terrain, ptz, target_xyz, rng=np.random.default_rng(7), placement=placement, pattern=pattern
+    )
+    assert layout.placement == placement
+    assert layout.pattern == pattern
+    if pattern == "row":
         assert layout.n_rows in (2, 3)
-        assert 400.0 <= layout.d_start_m <= 601.0
-        assert layout.d_end_m >= 795.0
-        # Real local tree height strictly in 1.0 - 2.5 m
-        assert np.all(layout.scales_xyz[:, 2] >= 1.0 - 1e-5)
-        assert np.all(layout.scales_xyz[:, 2] <= 2.5 + 1e-5)
-        # Camera stays strictly outside the forest
-        along_x = layout.positions_xyz[:, 0] - cam_xyz[0]
-        assert np.all(along_x >= layout.d_start_m - 1e-2)
-        # Every tree base snaps cleanly to terrain height
-        gnd = np.asarray(terrain.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]), dtype=np.float32)
-        assert np.allclose(layout.positions_xyz[:, 2], gnd, atol=1e-2)
+    else:
+        assert layout.n_rows == 0
+    # Real local tree height strictly in 1.0 - 2.5 m
+    assert np.all(layout.scales_xyz[:, 2] >= 1.0 - 1e-5)
+    assert np.all(layout.scales_xyz[:, 2] <= 2.5 + 1e-5)
+    along_x = layout.positions_xyz[:, 0] - cam_xyz[0]
+    if placement == "behind":
+        assert np.all(along_x >= 800.0 + 2.0)
+    else:
+        assert np.all(along_x >= 794.0)
+        assert layout.d_end_m > 800.0
+    # Every tree base snaps cleanly to terrain height
+    gnd = np.asarray(terrain.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]), dtype=np.float32)
+    assert np.allclose(layout.positions_xyz[:, 2], gnd, atol=1e-2)
 
 
 def test_daytime_sky_equirect_is_always_blue():
@@ -72,8 +80,8 @@ def test_daytime_sky_equirect_is_always_blue():
     assert np.all(img[..., 2] >= 200)
 
 
-@pytest.mark.parametrize("forest_mode", ["emerge", "enter"])
-def test_forest_emerge_and_enter_trajectories_and_crop(terrain, forest_mode):
+@pytest.mark.parametrize("forest_mode", ["behind", "emerge"])
+def test_forest_behind_and_emerge_trajectories_and_crop(terrain, forest_mode):
     cfg = DatagenConfig(sensor_tier="tier2")
     catalog = load_catalog()
     quad_asset = next(a for a in catalog.values() if a.class_name == "quad")
@@ -86,9 +94,11 @@ def test_forest_emerge_and_enter_trajectories_and_crop(terrain, forest_mode):
             "asset": quad_asset,
             "bg_mode": "forest",
             "forest_mode": forest_mode,
+            "forest_pattern": "row",
             "movement_name": "planar_log_climb",
             "movement_type": "log",
-            "lock_axes": ("x",),
+            "lock_axes": (),
+            "approach_los_deg": 25.0,
         }
     )
     ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
@@ -99,8 +109,6 @@ def test_forest_emerge_and_enter_trajectories_and_crop(terrain, forest_mode):
 
     if forest_mode == "emerge":
         assert xyz[-1, 2] > xyz[0, 2] + 5.0
-    else:
-        assert xyz[-1, 2] < xyz[0, 2] - 5.0
 
     in_count = 0
     for fi in range(n_frames):
@@ -169,7 +177,8 @@ def test_stream_clip_to_disk_writes_forest_metadata(terrain, tmp_path):
     meta = json.loads((res.clip_dir / "metadata.json").read_text(encoding="utf-8"))
     assert meta["bg_mode"] == "forest"
     assert meta["forest_mode"] == "emerge"
-    assert 0.50 <= meta["forest_start_frac"] <= 0.75
+    assert meta["forest_pattern"] in ("row", "scattered")
+    assert meta["forest_start_frac"] >= 0.90
     assert (res.clip_dir / "regular.mp4").exists()
     assert (res.clip_dir / "eo.mp4").exists()
     assert (res.clip_dir / "ir.mp4").exists()
