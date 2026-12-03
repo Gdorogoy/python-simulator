@@ -122,7 +122,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "079765773108",
+      "hash": "1b2ffa514890",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",

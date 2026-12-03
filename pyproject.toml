@@ -24,7 +24,7 @@ dependencies = [
 [tool.uv.sources]
 # CUDA wheels only exist for Linux/Windows; on macOS torch resolves from PyPI (CPU/MPS).
 torch = [
-  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+    { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
 ]
 
 [[tool.uv.index]]

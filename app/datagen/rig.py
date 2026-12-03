@@ -1123,8 +1123,11 @@ class IsaacReplicatorBackend:
 
         eo_res = cfg.native_res("eo")
         ir_res = cfg.native_res("ir")
+        # Tick Kit after new_stage() + camera creation so OmniGraph initializes cleanly before Replicator
+        self._kit_app.update()
         self.eo_rp = rep.create.render_product("/World/Rig/EOCamera", eo_res)
         self.ir_rp = rep.create.render_product("/World/Rig/IRCamera", ir_res)
+        self._kit_app.update()
 
         self.eo_rgb_annot = rep.AnnotatorRegistry.get_annotator("rgb")
         self.eo_rgb_annot.attach([self.eo_rp])
