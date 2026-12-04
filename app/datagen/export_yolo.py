@@ -183,12 +183,14 @@ def export_clip(
     min_box_px: float = MIN_BOX_PX,
     n_frames: int | None = None,
     precision: int = 6,
+    window: CropWindow | None = None,
+    labels_subdir: str = "labels",
 ) -> ExportStats:
-    """Write one ``frame_XXXX.txt`` per frame under ``out_dir/labels/``.
+    """Write one ``frame_XXXX.txt`` per frame under ``out_dir/<labels_subdir>/``.
 
     ``n_frames`` pads the output with empty files for frames that have no rows: YOLO pairs an
     image with a same-named label file, and a missing file is treated differently from an
-    empty one.
+    empty one. Pass an explicit ``window`` for an off-center static crop tile.
     """
     columns = load_labels(labels)
     missing = [name for name in ("frame", "class_id", "cx", "cy", "w", "h") if name not in columns]
@@ -204,8 +206,12 @@ def export_clip(
     elif frames.size and frames.max() >= n_frames:
         raise ValueError(f"frame index {frames.max()} outside n_frames={n_frames}")
 
-    window = CropWindow.of(cfg.native_res(modality), cfg.train_crop_px(modality))
-    out_labels = Path(out_dir) / "labels"
+    eff_window = (
+        CropWindow.of(cfg.native_res(modality), cfg.train_crop_px(modality))
+        if window is None
+        else window
+    )
+    out_labels = Path(out_dir) / labels_subdir
     out_labels.mkdir(parents=True, exist_ok=True)
 
     grouped: dict[int, list[tuple[int, float, float, float, float]]] = {i: [] for i in range(n_frames)}
@@ -219,7 +225,7 @@ def export_clip(
             float(columns["cy"][row]),
             float(columns["w"][row]),
             float(columns["h"][row]),
-            window,
+            eff_window,
             min_box_px,
         )
         if box is None:
@@ -236,6 +242,73 @@ def export_clip(
     for frame in range(n_frames):
         # Deterministic order: class first, then position, so two runs on the same npz produce
         # byte-identical files and a diff means a real change.
+        rows = sorted(grouped[frame], key=lambda item: (item[0], item[1], item[2]))
+        text = "".join(
+            f"{cls} {cx:.{precision}f} {cy:.{precision}f} {w:.{precision}f} {h:.{precision}f}\n"
+            for cls, cx, cy, w, h in rows
+        )
+        (out_labels / f"frame_{frame:04d}.txt").write_text(text, encoding="ascii", newline="\n")
+
+    return stats
+
+
+def export_clip_full(
+    labels: str | Path | Mapping[str, np.ndarray] | np.ndarray,
+    *,
+    cfg: "DatagenConfig",
+    modality: str,
+    out_dir: str | Path,
+    min_box_px: float = MIN_BOX_PX,
+    n_frames: int | None = None,
+    precision: int = 6,
+    labels_subdir: str = "labels_full",
+) -> ExportStats:
+    """Write full-frame native-coordinate YOLO labels under ``out_dir/labels_full/``."""
+    columns = load_labels(labels)
+    missing = [name for name in ("frame", "class_id", "cx", "cy", "w", "h") if name not in columns]
+    if missing:
+        raise KeyError(f"labels are missing columns: {missing}")
+
+    frames = np.asarray(columns["frame"]).astype(int)
+    if frames.size and frames.min() < 0:
+        raise ValueError("frame indices must be non-negative")
+    if n_frames is None:
+        n_frames = int(frames.max()) + 1 if frames.size else 0
+    elif frames.size and frames.max() >= n_frames:
+        raise ValueError(f"frame index {frames.max()} outside n_frames={n_frames}")
+
+    width_px, height_px = cfg.native_res(modality)
+    out_labels = Path(out_dir) / labels_subdir
+    out_labels.mkdir(parents=True, exist_ok=True)
+
+    grouped: dict[int, list[tuple[int, float, float, float, float]]] = {i: [] for i in range(n_frames)}
+    stats = ExportStats(frames=n_frames, boxes_in=int(frames.size))
+
+    for row in range(frames.size):
+        frame = int(frames[row])
+        cls = int(columns["class_id"][row])
+        cx = float(columns["cx"][row])
+        cy = float(columns["cy"][row])
+        w = float(columns["w"][row])
+        h = float(columns["h"][row])
+        if not np.all(np.isfinite((cx, cy, w, h))) or w <= 0.0 or h <= 0.0:
+            stats.dropped_invalid += 1
+            continue
+        if not (0.0 <= cx <= 1.0 and 0.0 <= cy <= 1.0):
+            stats.dropped_outside += 1
+            continue
+        x1 = max(cx - 0.5 * w, 0.0)
+        y1 = max(cy - 0.5 * h, 0.0)
+        x2 = min(cx + 0.5 * w, 1.0)
+        y2 = min(cy + 0.5 * h, 1.0)
+        nw, nh = x2 - x1, y2 - y1
+        if nw * width_px < min_box_px or nh * height_px < min_box_px:
+            stats.dropped_too_small += 1
+            continue
+        grouped[frame].append((cls, 0.5 * (x1 + x2), 0.5 * (y1 + y2), nw, nh))
+        stats.boxes_out += 1
+
+    for frame in range(n_frames):
         rows = sorted(grouped[frame], key=lambda item: (item[0], item[1], item[2]))
         text = "".join(
             f"{cls} {cx:.{precision}f} {cy:.{precision}f} {w:.{precision}f} {h:.{precision}f}\n"

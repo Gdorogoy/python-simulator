@@ -68,7 +68,7 @@ import numpy as np
 
 from app.datagen.assets import MESH_ROOT, AssetThermalConfig, load_catalog
 from app.datagen.config import CLIP_COUNT, RANGE_BUCKETS_M, DatagenConfig
-from app.datagen.export_yolo import ExportStats, crop_origin, export_clip, load_labels
+from app.datagen.export_yolo import CropWindow, ExportStats, crop_origin, export_clip, export_clip_full, load_labels
 from app.datagen.ir_composite import SunState, make_fpn, make_sky_thermal_field
 from app.datagen.movements import (
     MovementPlan,
@@ -79,6 +79,10 @@ from app.datagen.movements import (
 from app.datagen.rig import (
     BIRD_BODY_PALETTE,
     DRONE_BODY_PALETTE,
+    SECTOR_DEPTH_M,
+    SECTOR_HEIGHT_M,
+    SECTOR_HFOV_DEG,
+    SECTOR_WIDTH_M,
     ForestLayout,
     IsaacReplicatorBackend,
     MountainLayout,
@@ -94,6 +98,7 @@ from app.datagen.rig import (
     render_rig_frame,
     sample_forest_layout,
     sample_mountain_layout,
+    sector_focal_mm,
     spawn_in_frustum,
     step_ptz,
 )
@@ -159,24 +164,28 @@ def _sector_split(sector_id: int) -> str:
     return "test"
 
 
+def tier_range_buckets(cfg: DatagenConfig) -> tuple[tuple[float, float], ...]:
+    """Return the `RANGE_BUCKETS_M` matching the active camera tier (`tier1`: 300-2000 m, `tier2`: 2000-5000 m)."""
+    lo, hi = cfg.tier1_range_m if cfg.sensor_tier == "tier1" else cfg.tier2_range_m
+    matched = tuple(b for b in RANGE_BUCKETS_M if b[0] >= lo - 1e-6 and b[1] <= hi + 1e-6)
+    return matched if matched else RANGE_BUCKETS_M
+
+
 def _focal_for_bucket(sensor_tier: str, bucket_m: tuple[float, float], rng: np.random.Generator) -> float:
-    """Select tracking telephoto focal length so 3D drone/bird bodies resolve clearly across buckets."""
-    mid_m = 0.5 * (bucket_m[0] + bucket_m[1])
-    if sensor_tier == "tier1":
-        if mid_m < 900.0:
-            lo, hi = (240.0, 440.0)
-        elif mid_m < 1500.0:
-            lo, hi = (340.0, 580.0)
-        else:
-            lo, hi = (440.0, 760.0)
-    else:
-        if mid_m < 1500.0:
-            lo, hi = (320.0, 560.0)
-        elif mid_m < 3000.0:
-            lo, hi = (480.0, 820.0)
-        else:
-            lo, hi = (680.0, 1100.0)
-    return float(rng.uniform(lo, hi))
+    """Return tier-specific EO focal length: `tier1` wide 53.13 deg (`12.8 mm`), `tier2` 8x zoomed 7.15 deg (`102.4 mm`)."""
+    _ = (bucket_m, rng)
+    return sector_focal_mm("eo", sensor_tier)
+
+
+def _target_tile_window(ptz: PTZState, optics: Optics, target_xyz: Sequence[float]) -> CropWindow:
+    """Static square crop tile centered on `target_xyz`, clamped cleanly inside the full wide raster."""
+    proj = project_world_to_pixel(ptz, optics, target_xyz)
+    if proj is None:
+        return optics.window
+    u_px, v_px, _ = proj
+    ox = int(np.clip(round(u_px - 0.5 * optics.crop_px), 0, optics.width_px - optics.crop_px))
+    oy = int(np.clip(round(v_px - 0.5 * optics.crop_px), 0, optics.height_px - optics.crop_px))
+    return CropWindow(width=optics.width_px, height=optics.height_px, crop_px=optics.crop_px, ox=ox, oy=oy)
 
 
 def sample_clip_spec(
@@ -190,7 +199,8 @@ def sample_clip_spec(
     base_seed = (clip_idx * 10_007 + 17) if seed is None else int(seed)
     rng = np.random.default_rng(base_seed)
 
-    bucket_m = RANGE_BUCKETS_M[clip_idx % len(RANGE_BUCKETS_M)]
+    buckets = tier_range_buckets(cfg)
+    bucket_m = buckets[clip_idx % len(buckets)]
     available = [
         (cls, w)
         for cls, w in zip(CLASS_ORDER, CLASS_MIX_WEIGHTS)
@@ -302,7 +312,7 @@ def simulate_clip_frames(
         raise ValueError(f"n_frames must be >= 1, got {n_frames}")
 
     eo_opt = camera_optics(cfg, "eo", spec.focal_mm)
-    ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+    ir_opt = camera_optics(cfg, "ir", sector_focal_mm("ir", spec.sensor_tier))
     dt_s = 1.0 / cfg.fps
 
     last_frames: list[RigFrame] = []
@@ -727,13 +737,18 @@ def _plan_clip_trajectory(
             cam_z = cand_z[best_i] + 22.0
             init_yaw = float(rng.uniform(-np.pi, np.pi))
             if spec.bg_mode == "sky":
-                init_pitch = float(rng.uniform(0.13, 0.24))
+                init_pitch = float(rng.uniform(0.08, 0.16))
             elif spec.bg_mode == "horizon":
-                init_pitch = float(rng.uniform(0.02, 0.06))
+                init_pitch = float(rng.uniform(0.02, 0.08))
             elif spec.bg_mode == "forest":
-                init_pitch = float(rng.uniform(-0.04, 0.03))
+                # Tilt the fixed sector camera vertically onto the hillside treeline at mid-bucket range
+                r_mid = 0.5 * (spec.bucket_m[0] + spec.bucket_m[1])
+                fx_g = cam_x + r_mid * float(np.cos(init_yaw))
+                fy_g = cam_y + r_mid * float(np.sin(init_yaw))
+                tree_elev = float(np.arctan2(float(ground.at(fx_g, fy_g)) + 8.0 - cam_z, max(r_mid, 100.0)))
+                init_pitch = float(np.clip(tree_elev + rng.uniform(-0.01, 0.02), -0.22, 0.22))
             else:
-                init_pitch = float(rng.uniform(-0.06, -0.01))
+                init_pitch = float(rng.uniform(-0.04, 0.02))
         ptz = PTZState(
             cam_xyz=(cam_x, cam_y, cam_z),
             yaw_rad=init_yaw,
@@ -743,7 +758,7 @@ def _plan_clip_trajectory(
             jitter_rad=0.0,
         )
 
-        margin = max(0.28 - 0.04 * attempt, 0.10)
+        margin = max(0.42 - 0.04 * attempt, 0.16)
         is_forest = spec.bg_mode == "forest"
         f_mode = spec.forest_mode if is_forest else "none"
         if is_forest and f_mode == "none":
@@ -763,7 +778,9 @@ def _plan_clip_trajectory(
             spec.bucket_m,
             bg_mode=spec.bg_mode,
             min_agl_m=min_agl,
+            max_agl_m=SECTOR_HEIGHT_M,
             crop_margin=margin,
+            use_full_fov=True,
             rng=rng,
         )
         start_xyz = np.array(spawn.xyz, dtype=np.float64)
@@ -843,16 +860,19 @@ def _plan_clip_trajectory(
                 )
                 roll_arr = 0.14 * np.sin(2.0 * np.pi * spec.flap_hz * t_arr)
 
-        # Aim steady camera at the trajectory midpoint so curved/sharp paths stay centered
+        # Enforce [0..1000 m] airspace ceiling above terrain across every frame
+        gnd_traj = np.asarray(ground.at(xyz[:, 0], xyz[:, 1]), dtype=np.float64)
+        xyz[:, 2] = np.minimum(xyz[:, 2], gnd_traj + SECTOR_HEIGHT_M)
+
+        # Keep camera strictly FIXED on the 5x5x1 km surveillance sector (no re-aiming at drone midpoint)
         mid_xyz = xyz[len(xyz) // 2]
-        aim_yaw, aim_pitch, _ = look_angles(ptz.cam_xyz, mid_xyz)
-        ptz = ptz.with_angles(aim_yaw, aim_pitch)
+        ir_tile = _target_tile_window(ptz, ir_opt, mid_xyz)
 
         flock_offsets = [np.zeros(3, dtype=np.float64)]
         for _ in range(1, spec.flock_count):
             flock_offsets.append(rng.normal(0.0, 2.8 * spec.span_m, size=3))
 
-        # Fast analytical containment check (0 GPU frames rendered)
+        # Fast analytical containment check (0 GPU frames rendered) in both wide frame & static tile crop
         sim_ptz = ptz
         in_count = 0
         for fi in range(n_frames):
@@ -860,7 +880,11 @@ def _plan_clip_trajectory(
             proj = project_world_to_pixel(sim_ptz, ir_opt, lead)
             if proj is not None:
                 u, v, _ = proj
-                if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
+                in_full = (0.0 <= u < ir_opt.width_px) and (0.0 <= v < ir_opt.height_px)
+                in_tile = (ir_tile.ox <= u < ir_tile.ox + ir_tile.crop_px) and (
+                    ir_tile.oy <= v < ir_tile.oy + ir_tile.crop_px
+                )
+                if in_full and in_tile:
                     in_count += 1
             if track_ptz:
                 sim_ptz = step_ptz(sim_ptz, lead, dt_s, rng=rng)
@@ -884,12 +908,12 @@ def stream_clip_to_disk(
     apply_ir_filters: bool = False,
     track_ptz: bool = False,
 ) -> ClipResult:
-    """Render and stream `regular.mp4`, `eo.mp4`, `ir.mp4` frame-by-frame (constant low RAM)."""
+    """Render and stream both full wide (`*_full.mp4`) and cropped (`*.mp4`) clips at constant low RAM."""
     clip_dir = Path(clip_dir)
     clip_dir.mkdir(parents=True, exist_ok=True)
 
     eo_opt = camera_optics(cfg, "eo", spec.focal_mm)
-    ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+    ir_opt = camera_optics(cfg, "ir", sector_focal_mm("ir", spec.sensor_tier))
     dt_s = 1.0 / cfg.fps
 
     ptz, track_xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempts = _plan_clip_trajectory(
@@ -920,13 +944,18 @@ def stream_clip_to_disk(
     fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
     sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
 
-    eo_w, eo_h = cfg.native_res("eo")
-    ir_w, ir_h = cfg.native_res("ir")
-    eo_crop = cfg.train_crop_px("eo")
-    ir_crop = cfg.train_crop_px("ir")
-    eo_ox, eo_oy = crop_origin((eo_w, eo_h), eo_crop)
-    ir_ox, ir_oy = crop_origin((ir_w, ir_h), ir_crop)
+    # Static target-centered tile crop (so off-center wide-sector drones stay cleanly inside cropped outputs)
+    mid_xyz = track_xyz[len(track_xyz) // 2]
+    eo_tile = _target_tile_window(ptz, eo_opt, mid_xyz)
+    ir_tile = _target_tile_window(ptz, ir_opt, mid_xyz)
+    eo_ox, eo_oy, eo_crop = eo_tile.ox, eo_tile.oy, eo_tile.crop_px
+    ir_ox, ir_oy, ir_crop = ir_tile.ox, ir_tile.oy, ir_tile.crop_px
 
+    # Full wide 5x5x1 km surveillance streams
+    reg_full_writer = _StreamVideoWriter(clip_dir / "regular_full.mp4", cfg.fps)
+    eo_full_writer = _StreamVideoWriter(clip_dir / "eo_full.mp4", cfg.fps)
+    ir_full_writer = _StreamVideoWriter(clip_dir / "ir_full.mp4", cfg.fps)
+    # Cropped square YOLO tile streams
     reg_writer = _StreamVideoWriter(clip_dir / "regular.mp4", cfg.fps)
     eo_writer = _StreamVideoWriter(clip_dir / "eo.mp4", cfg.fps)
     ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", cfg.fps)
@@ -971,11 +1000,16 @@ def stream_clip_to_disk(
                 rng=rng,
             )
 
-            reg_writer.append(frame.regular_rgb if frame.regular_rgb is not None else frame.eo_rgb)
+            raw_reg = frame.regular_rgb if frame.regular_rgb is not None else frame.eo_rgb
+            reg_full_writer.append(raw_reg)
+            eo_full_writer.append(frame.eo_rgb)
+            ir_full_writer.append(frame.ir_u8)
+
+            reg_writer.append(crop_square(raw_reg, eo_ox, eo_oy, eo_crop))
             eo_writer.append(crop_square(frame.eo_rgb, eo_ox, eo_oy, eo_crop))
             ir_writer.append(crop_square(frame.ir_u8, ir_ox, ir_oy, ir_crop))
 
-            in_crop_flags.append(bool(frame.in_crop))
+            in_tile_frame = False
             for idx_b, (track_id, class_id, cx, cy, bw, bh) in enumerate(frame.boxes):
                 cols["frame"].append(frame_idx)
                 cols["class_id"].append(class_id)
@@ -987,16 +1021,24 @@ def stream_clip_to_disk(
                 cols["occluded"].append(0)
                 if idx_b == 0:
                     aspect_ratios.append(bw / max(bh, 1e-6))
+                u_px = cx * ir_opt.width_px
+                v_px = cy * ir_opt.height_px
+                if (ir_ox <= u_px < ir_ox + ir_crop) and (ir_oy <= v_px < ir_oy + ir_crop):
+                    in_tile_frame = True
+            in_crop_flags.append(in_tile_frame)
 
             print(
                 f"[datagen] clip={spec.clip_idx} frame={frame_idx + 1}/{n_frames} "
-                f"asset={spec.asset.slug} move={spec.movement_name} in_crop={frame.in_crop}",
+                f"asset={spec.asset.slug} move={spec.movement_name} in_crop={in_tile_frame}",
                 flush=True,
             )
             if track_ptz:
                 ptz = step_ptz(ptz, lead_xyz, dt_s, rng=rng)
             del frame
     finally:
+        reg_full_writer.close()
+        eo_full_writer.close()
+        ir_full_writer.close()
         reg_writer.close()
         eo_writer.close()
         ir_writer.close()
@@ -1036,7 +1078,10 @@ def stream_clip_to_disk(
         for k, v in cols.items()
     }
     np.savez(clip_dir / "labels.npz", **npz_cols)
-    yolo_stats = export_clip(npz_cols, cfg=cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames)
+    yolo_stats = export_clip(
+        npz_cols, cfg=cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames, window=ir_tile
+    )
+    export_clip_full(npz_cols, cfg=cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames)
 
     metadata = {
         "clip_idx": spec.clip_idx,
@@ -1045,6 +1090,8 @@ def stream_clip_to_disk(
         "fps": cfg.fps,
         "n_frames": n_frames,
         "bucket_m": list(spec.bucket_m),
+        "sector_box_m": [SECTOR_DEPTH_M, SECTOR_WIDTH_M, SECTOR_HEIGHT_M],
+        "camera_hfov_deg": round(float(np.degrees(eo_opt.fov_x_rad)), 2),
         "class_name": spec.class_name,
         "class_id": spec.asset.class_id,
         "asset_slug": spec.asset.slug,
@@ -1056,8 +1103,10 @@ def stream_clip_to_disk(
         "approach_los_deg": round(spec.approach_los_deg, 1),
         "span_m": round(spec.span_m, 3),
         "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
+        "videos_full": ["regular_full.mp4", "eo_full.mp4", "ir_full.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
+        "ir_focal_mm": round(ir_opt.focal_mm, 2),
         "bg_mode": spec.bg_mode,
         "forest_mode": spec.forest_mode,
         "forest_pattern": forest_layout.pattern if forest_layout is not None else spec.forest_pattern,
@@ -1210,7 +1259,7 @@ def audit_bucket_spans(
     ir_w, _ = cfg.native_res("ir")
     rows: list[dict[str, float | str | bool]] = []
     for r in results:
-        ir_opt = camera_optics(cfg, "ir", r.spec.focal_mm)
+        ir_opt = camera_optics(cfg, "ir", sector_focal_mm("ir", r.spec.sensor_tier))
         labels = load_labels(r.clip_dir / "labels.npz")
         measured_px = float(np.median(labels["w"]) * ir_w) if labels["w"].size else 0.0
         mid_range_m = 0.5 * (r.spec.bucket_m[0] + r.spec.bucket_m[1])
@@ -1242,8 +1291,10 @@ def pilot_report(out_root: str | Path) -> dict:
 
     bucket_counts = Counter(f"{int(m['bucket_m'][0])}-{int(m['bucket_m'][1])}m" for m in metas)
     class_counts = Counter(str(m["class_name"]) for m in metas)
+    tiers_present = {str(m.get("sensor_tier", "tier2")) for m in metas}
+    expected_buckets = sum(len(tier_range_buckets(DatagenConfig(sensor_tier=t))) for t in tiers_present)
     min_in_crop = float(min(m["in_crop_ratio"] for m in metas))
-    pass_gate = bool(min_in_crop >= MIN_CROP_CONTAINMENT and len(bucket_counts) >= min(len(metas), 5))
+    pass_gate = bool(min_in_crop >= MIN_CROP_CONTAINMENT and len(bucket_counts) >= min(len(metas), expected_buckets))
 
     report = {
         "clips": len(metas),

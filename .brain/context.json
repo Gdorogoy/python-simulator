@@ -50,7 +50,7 @@
       "type": "feature"
     },
     "file:app/datagen/docs.md": {
-      "hash": "d000f3333a11",
+      "hash": "2a510166ce88",
       "label": "app/datagen/docs.md",
       "op": "add",
       "path": "app/datagen/docs.md",
@@ -59,7 +59,7 @@
       "type": "feature"
     },
     "file:app/datagen/export_yolo.py": {
-      "hash": "165e434cbfc2",
+      "hash": "9f181af85a06",
       "label": "app/datagen/export_yolo.py",
       "op": "add",
       "path": "app/datagen/export_yolo.py",
@@ -68,7 +68,7 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "9d45ac0fd574",
+      "hash": "f28ae2fcf781",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
@@ -86,7 +86,7 @@
       "type": "feature"
     },
     "file:app/datagen/isaac_catchup.md": {
-      "hash": "e8ad7f5ea357",
+      "hash": "bf250ccd85b7",
       "label": "app/datagen/isaac_catchup.md",
       "op": "add",
       "path": "app/datagen/isaac_catchup.md",
@@ -122,7 +122,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "6073358638aa",
+      "hash": "a3fa110cd540",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
@@ -149,7 +149,7 @@
       "type": "feature"
     },
     "file:app/test/test_forest.py": {
-      "hash": "f9801496905c",
+      "hash": "e29f4fe6b85c",
       "label": "app/test/test_forest.py",
       "op": "add",
       "path": "app/test/test_forest.py",
@@ -158,7 +158,7 @@
       "type": "feature"
     },
     "file:app/test/test_generate.py": {
-      "hash": "24dd5c4d0469",
+      "hash": "5c416e92bd2e",
       "label": "app/test/test_generate.py",
       "op": "add",
       "path": "app/test/test_generate.py",
@@ -176,12 +176,21 @@
       "type": "feature"
     },
     "file:app/test/test_movements.py": {
-      "hash": "280059b52e7c",
+      "hash": "b423a62425c1",
       "label": "app/test/test_movements.py",
       "op": "add",
       "path": "app/test/test_movements.py",
       "reason": "Verifies all 7 JSON movement profiles analytically",
       "summary": "Tests bounded basis curves, 30fps evaluation, >=15m AGL, and >=75% crop containment across terrain",
+      "type": "feature"
+    },
+    "file:app/test/test_sector_camera.py": {
+      "hash": "ddb5bf863bf6",
+      "label": "app/test/test_sector_camera.py",
+      "op": "add",
+      "path": "app/test/test_sector_camera.py",
+      "reason": "Added fixed wide sector camera and dual full+cropped output verification",
+      "summary": "Unit tests for fixed 5x5x1 km wide surveillance sector optics (53.13 deg HFOV), off-center spawning, 1000 m ceiling, and dual full/cropped outputs",
       "type": "feature"
     },
     "file:future/mlops_pipeline.md": {

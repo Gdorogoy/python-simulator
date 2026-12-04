@@ -34,12 +34,14 @@ def catalog():
 
 
 def test_sample_clip_spec_stratifies_range_buckets_and_assigns_sector_split(catalog):
-    cfg = DatagenConfig(sensor_tier="tier2")
-    specs = [sample_clip_spec(i, cfg, catalog) for i in range(10)]
-    seen_buckets = [s.bucket_m for s in specs[:5]]
-    assert tuple(seen_buckets) == RANGE_BUCKETS_M
-    assert all(s.split in ("train", "val", "test") for s in specs)
-    assert all(s.span_m >= s.asset.span_range_m[0] for s in specs)
+    cfg1 = DatagenConfig(sensor_tier="tier1")
+    cfg2 = DatagenConfig(sensor_tier="tier2")
+    specs1 = [sample_clip_spec(i, cfg1, catalog) for i in range(6)]
+    specs2 = [sample_clip_spec(i, cfg2, catalog) for i in range(6)]
+    assert tuple(s.bucket_m for s in specs1[:3]) == RANGE_BUCKETS_M[:3]
+    assert tuple(s.bucket_m for s in specs2[:2]) == RANGE_BUCKETS_M[3:]
+    assert all(s.split in ("train", "val", "test") for s in specs1 + specs2)
+    assert all(s.span_m >= s.asset.span_range_m[0] for s in specs1 + specs2)
 
 
 def test_simulate_clip_frames_enforces_95_percent_crop_containment(flat_ground, catalog):
@@ -154,7 +156,7 @@ def test_milestone_d_benchmark_and_pilot_audit(tmp_path, flat_ground):
 
     rep = pilot_report(tmp_path / "pilot")
     assert rep["clips"] == 5
-    assert len(rep["bucket_counts"]) == 5
+    assert len(rep["bucket_counts"]) == 3  # tier1 covers 300-800, 800-1200, 1200-2000 m
     assert rep["min_in_crop_ratio"] >= MIN_CROP_CONTAINMENT
     assert rep["pass_gate"] is True
     assert (tmp_path / "pilot" / "pilot_report.json").exists()

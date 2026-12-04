@@ -40,6 +40,27 @@ from app.datagen.terrain_builder import GroundZ
 
 DEFAULT_SENSOR_WIDTH_MM: dict[str, float] = {"eo": 12.8, "ir": 10.88}
 
+# Two-tier fixed surveillance sector optics (plan.md §3.2/§3.3):
+#   - tier1 (close/mid 300-2000 m): wide 53.13 deg HFOV (5 km wide at 5 km depth, 1x zoom)
+#   - tier2 (long-range 2000-5000 m): 8x zoomed 7.15 deg HFOV (~625 m wide at 5 km depth)
+SECTOR_DEPTH_M: float = 5000.0
+SECTOR_WIDTH_M: float = 5000.0
+SECTOR_HEIGHT_M: float = 1000.0
+SECTOR_HFOV_RAD: float = float(2.0 * np.arctan((0.5 * SECTOR_WIDTH_M) / SECTOR_DEPTH_M))
+SECTOR_HFOV_DEG: float = float(np.degrees(SECTOR_HFOV_RAD))
+TIER_ZOOM_FACTOR: dict[str, float] = {"tier1": 1.0, "tier2": 8.0}
+
+
+def sector_focal_mm(modality: str, sensor_tier: str = "tier1") -> float:
+    """Focal length (mm) for `modality` and `sensor_tier`.
+
+    `tier1` gives exact 53.13 deg wide HFOV (`12.8 mm` EO / `10.88 mm` IR);
+    `tier2` applies `8x` optical zoom (`102.4 mm` EO / `87.04 mm` IR, `7.15 deg` HFOV) for 2-5 km targets.
+    """
+    sw_mm = DEFAULT_SENSOR_WIDTH_MM[modality]
+    zoom = TIER_ZOOM_FACTOR.get(sensor_tier, 1.0)
+    return float((sw_mm / (2.0 * np.tan(0.5 * SECTOR_HFOV_RAD))) * zoom)
+
 # Tactical daytime color palette (linear RGB 0..1) for EO / regular camera rendering.
 DRONE_BODY_PALETTE: dict[str, tuple[float, float, float]] = {
     "black": (0.09, 0.10, 0.11),
@@ -313,10 +334,12 @@ def spawn_in_frustum(
     *,
     bg_mode: str = "sky",
     min_agl_m: float = 15.0,
+    max_agl_m: float | None = None,
     crop_margin: float = 0.35,
+    use_full_fov: bool = False,
     rng: np.random.Generator | None = None,
 ) -> SpawnPoint:
-    """Spawn a target at `bucket_m` inside the central training-crop cone and >= `min_agl_m` AGL."""
+    """Spawn a target at `bucket_m` inside the camera frustum (full wide sector or central crop) and AGL bounds."""
     lo_m, hi_m = float(bucket_m[0]), float(bucket_m[1])
     if lo_m <= 0.0 or hi_m < lo_m:
         raise ValueError(f"invalid bucket_m {bucket_m}")
@@ -329,19 +352,20 @@ def spawn_in_frustum(
 
     rng = np.random.default_rng() if rng is None else rng
     r_m = float(rng.uniform(lo_m, hi_m))
-    half_cone = crop_margin * optics.crop_fov_rad
-    d_yaw = float(rng.uniform(-half_cone, half_cone))
+    half_x = crop_margin * (optics.fov_x_rad if use_full_fov else optics.crop_fov_rad)
+    half_y = crop_margin * (optics.fov_y_rad if use_full_fov else optics.crop_fov_rad)
+    d_yaw = float(rng.uniform(-half_x, half_x))
 
     if bg_mode == "sky":
-        d_pitch = float(rng.uniform(0.05 * half_cone, half_cone))
+        d_pitch = float(rng.uniform(0.05 * half_y, half_y))
     elif bg_mode == "ground":
-        d_pitch = float(rng.uniform(-half_cone, -0.05 * half_cone))
+        d_pitch = float(rng.uniform(-half_y, -0.05 * half_y))
     elif bg_mode == "forest":
-        d_pitch = float(rng.uniform(-0.35 * half_cone, 0.15 * half_cone))
+        d_pitch = float(rng.uniform(-0.35 * half_y, 0.15 * half_y))
     elif bg_mode == "mountains":
-        d_pitch = float(rng.uniform(-0.25 * half_cone, 0.25 * half_cone))
+        d_pitch = float(rng.uniform(-0.25 * half_y, 0.25 * half_y))
     else:
-        d_pitch = float(rng.uniform(-0.25 * half_cone, 0.25 * half_cone))
+        d_pitch = float(rng.uniform(-0.25 * half_y, 0.25 * half_y))
 
     ray_yaw = ptz.yaw_rad + d_yaw
     ray_pitch = ptz.pitch_rad + d_pitch
@@ -352,6 +376,8 @@ def spawn_in_frustum(
     z_ray = float(ptz.cam_xyz[2]) + r_m * float(np.sin(ray_pitch))
     z_gnd = float(ground.at(x, y))
     z = max(z_gnd + float(min_agl_m), z_ray)
+    if max_agl_m is not None:
+        z = min(z, z_gnd + float(max_agl_m))
     _, _, actual_dist_m = look_angles(ptz.cam_xyz, (x, y, z))
 
     return SpawnPoint(
@@ -481,7 +507,7 @@ def sample_mountain_layout(
     target_xyz: Sequence[float],
     *,
     rng: np.random.Generator | None = None,
-    crag_count: int = 48,
+    crag_count: int = 64,
 ) -> MountainLayout:
     """Scatter jagged 3D mountain peaks & rocky cliff massifs strictly behind the drone."""
     rng = np.random.default_rng() if rng is None else rng
@@ -496,10 +522,10 @@ def sample_mountain_layout(
         fx, fy = dx / r_horiz, dy / r_horiz
     rx, ry = -fy, fx
 
-    # Strictly behind the target so mountains frame the drone without occluding foreground
+    # Strictly behind the target, wide enough to span the full 53 deg surveillance horizon
     d_start = max(1.18 * r_horiz, r_horiz + 120.0)
     d_end = max(1.95 * r_horiz, r_horiz + 900.0)
-    half_w = max(320.0, 0.55 * r_horiz)
+    half_w = max(0.58 * d_start, 400.0)
 
     n = max(int(crag_count), 1)
     dist_along = rng.uniform(d_start, d_end, size=n)

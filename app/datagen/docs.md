@@ -1014,6 +1014,17 @@ Quadcopter clip trajectories are defined in `app/datagen/movements.json` (v2) an
 
 ---
 
+## Fixed Two-Tier Surveillance Camera (`tier1` Wide vs `tier2` Zoomed) & Dual Outputs
+
+- **Two-tier optics & ranges (`rig.py` + `generate.py`):**
+  - `tier1` (`60 fps`, `300 - 2,000 m`): wide `53.13 deg` HFOV (`12.8 mm` EO / `10.88 mm` IR, full `5 km` width at `5 km`).
+  - `tier2` (`30 fps`, `2,000 - 5,000 m`): `8x` zoomed `7.15 deg` HFOV (`102.4 mm` EO / `87.04 mm` IR, narrower long-range sector).
+  - Altitude stays strictly within `[min_agl, 1000 m]` AGL.
+- **Fixed framing (`generate.py`):** Camera stays locked on its sector (no midpoint re-aiming); targets spawn across the full frame (`use_full_fov=True`) and fly inward `0-75 deg` toward the camera.
+- **Both full & cropped outputs (`generate.py` + `export_yolo.py`):** Each clip writes full videos (`regular_full.mp4`, `eo_full.mp4`, `ir_full.mp4`, `labels_full/`) AND static target-centered square crops (`regular.mp4`, `eo.mp4`, `ir.mp4`, `labels/`). Verified in `app/test/test_sector_camera.py`.
+
+---
+
 ## Forest & Mountain Backgrounds (`background_mix` 20% Each)
 
 `DatagenConfig.background_mix` splits clips equally across 5 modes: `sky`, `horizon`, `ground`, `forest`, and `mountains` (`0.20` each).

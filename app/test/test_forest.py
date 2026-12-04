@@ -101,7 +101,10 @@ def test_forest_behind_and_emerge_trajectories_and_crop(terrain, forest_mode):
             "approach_los_deg": 25.0,
         }
     )
-    ir_opt = camera_optics(cfg, "ir", spec.focal_mm)
+    from app.datagen.generate import _target_tile_window
+    from app.datagen.rig import sector_focal_mm
+
+    ir_opt = camera_optics(cfg, "ir", sector_focal_mm("ir", cfg.sensor_tier))
     n_frames = 120
     ptz, xyz, _, _, _, _, _, _ = _plan_clip_trajectory(
         spec, cfg, terrain, ir_opt, n_frames=n_frames, min_containment=MIN_CROP_CONTAINMENT
@@ -110,12 +113,13 @@ def test_forest_behind_and_emerge_trajectories_and_crop(terrain, forest_mode):
     if forest_mode == "emerge":
         assert xyz[-1, 2] > xyz[0, 2] + 5.0
 
+    ir_tile = _target_tile_window(ptz, ir_opt, xyz[n_frames // 2])
     in_count = 0
     for fi in range(n_frames):
         proj = project_world_to_pixel(ptz, ir_opt, xyz[fi])
         if proj is not None:
             u, v, _ = proj
-            if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
+            if (ir_tile.ox <= u < ir_tile.ox + ir_tile.crop_px) and (ir_tile.oy <= v < ir_tile.oy + ir_tile.crop_px):
                 in_count += 1
     assert (in_count / n_frames) >= MIN_CROP_CONTAINMENT
 

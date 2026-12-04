@@ -161,12 +161,15 @@ def test_30fps_tier2_crop_containment_across_all_buckets_and_terrain(terrain):
         ptz, xyz, _, _, _, _, _, _ = _plan_clip_trajectory(
             spec, cfg, terrain, ir_opt, n_frames=n_frames, min_containment=MIN_CROP_CONTAINMENT
         )
+        from app.datagen.generate import _target_tile_window
+
+        ir_tile = _target_tile_window(ptz, ir_opt, xyz[n_frames // 2])
         in_count = 0
         for fi in range(n_frames):
             proj = project_world_to_pixel(ptz, ir_opt, xyz[fi])
             if proj is not None:
                 u, v, _ = proj
-                if (ir_opt.ox <= u < ir_opt.ox + ir_opt.crop_px) and (ir_opt.oy <= v < ir_opt.oy + ir_opt.crop_px):
+                if (ir_tile.ox <= u < ir_tile.ox + ir_tile.crop_px) and (ir_tile.oy <= v < ir_tile.oy + ir_tile.crop_px):
                     in_count += 1
         assert (in_count / n_frames) >= MIN_CROP_CONTAINMENT, f"{prof['name']} fell below 75% crop"
 

@@ -173,6 +173,18 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 
 ---
 
+## Fixed Two-Tier Surveillance Camera (`tier1` Wide vs `tier2` Zoomed) & Dual Outputs
+
+- **Two-tier optics & range split (`rig.py` + `generate.py`):**
+  - **`tier1` (`60 fps`, close/mid `300 - 2,000 m`):** Wide **`53.13 deg` HFOV** (`1x` zoom, `12.8 mm` EO / `10.88 mm` IR) covering the full `[5000 x 5000 x 1000 m]` sector across buckets `300-800`, `800-1200`, `1200-2000 m`.
+  - **`tier2` (`30 fps`, long-range `2,000 - 5,000 m`):** **`8x` zoomed `7.15 deg` HFOV** (`102.4 mm` EO / `87.04 mm` IR, ~`625 m` wide at `5 km`) across buckets `2000-3500`, `3500-5000 m` so distant targets still resolve clearly.
+- **Fixed camera (no midpoint re-aiming):** Both tiers stay locked on their sector orientation; drones spawn anywhere across the frame (top-left, right, upper-center, strictly `AGL <= 1000 m`) and fly inward toward the camera (`0 - 75 deg` LOS).
+- **Dual full + cropped outputs per clip (`generate.py`):**
+  1. **Full frame:** `regular_full.mp4`, `eo_full.mp4`, `ir_full.mp4` + `labels_full/frame_XXXX.txt`.
+  2. **Static target-centered crop (`1024x1024` / `512x512`):** `regular.mp4`, `eo.mp4`, `ir.mp4` + `labels/frame_XXXX.txt` (fixed static tile around the drone midpoint, zero resize and zero camera shake).
+
+---
+
 ## Forest & Mountain Backgrounds (`20%` Equal 5-Way Split via `UsdGeom.PointInstancer`)
 
 `background_mix` in `config.py` is split equally across 5 modes: **`sky` 20% / `horizon` 20% / `ground` 20% / `forest` 20% / `mountains` 20%**.
