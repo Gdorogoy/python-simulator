@@ -62,9 +62,11 @@ def test_forest_placement_and_patterns_behind_or_emerge(terrain, placement, patt
     else:
         assert np.all(along_x >= 789.0)
         assert layout.d_end_m > 800.0
-    # Every tree base sinks cleanly 0.15 m into terrain height so trunks touch ground
+    # Every tree base sits directly on terrain height (|min.z - terrain_z| < 0.2 m) with uniform root scale
     gnd = np.asarray(terrain.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]), dtype=np.float32)
-    assert np.allclose(layout.positions_xyz[:, 2], gnd - 0.15, atol=1e-2)
+    assert np.allclose(layout.positions_xyz[:, 2], gnd, atol=1e-2)
+    assert np.allclose(layout.scales_xyz[:, 0], layout.scales_xyz[:, 2], atol=1e-5)
+    assert np.allclose(layout.scales_xyz[:, 1], layout.scales_xyz[:, 2], atol=1e-5)
 
 
 def test_daytime_sky_equirect_is_always_blue():

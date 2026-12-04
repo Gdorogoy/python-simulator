@@ -23,6 +23,14 @@
       "summary": "Close-range inbound drone-toward-camera generator, strict 10-gate per-frame verifier, CSV/JSON metrics logger, and 0/50/100% keyframe extractor.",
       "type": "file"
     },
+    "app/datagen/tree_verify.py": {
+      "hash": "50301da2d9b5",
+      "label": "app/datagen/tree_verify.py",
+      "op": "add",
+      "path": "app/datagen/tree_verify.py",
+      "summary": "Tree hierarchy diagnostic, UsdGeom.BBoxCache gap/grounding/height hard verifier, and 3-view (side 20m, top-down, real camera) renderer.",
+      "type": "file"
+    },
     "app/test/test_inbound.py": {
       "hash": "e09492812af3",
       "label": "app/test/test_inbound.py",
@@ -84,7 +92,7 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "f3684e4af294",
+      "hash": "833bb4f9b8f8",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
@@ -138,7 +146,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "10ab4d1b75a7",
+      "hash": "89eee52cb1f1",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
@@ -165,7 +173,7 @@
       "type": "feature"
     },
     "file:app/test/test_forest.py": {
-      "hash": "2908e22159d4",
+      "hash": "8a7c567db9a6",
       "label": "app/test/test_forest.py",
       "op": "add",
       "path": "app/test/test_forest.py",

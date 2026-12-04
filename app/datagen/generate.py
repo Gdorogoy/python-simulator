@@ -996,12 +996,13 @@ def stream_clip_to_disk(
         if spec.bg_mode == "mountains"
         else None
     )
+    # Finalize near-ground terrain FIRST, then place forest & mountains on top of final terrain
+    if hasattr(backend, "configure_near_ground"):
+        backend.configure_near_ground(ptz.cam_xyz, ptz.yaw_rad)
     if hasattr(backend, "configure_forest"):
         backend.configure_forest(forest_layout)
     if hasattr(backend, "configure_mountains"):
         backend.configure_mountains(mountain_layout)
-    if hasattr(backend, "configure_near_ground"):
-        backend.configure_near_ground(ptz.cam_xyz, ptz.yaw_rad)
 
     fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
     sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
@@ -1253,13 +1254,14 @@ def render_inbound_verified_clip(
         failed = [k for k, ok in report.checks.items() if not ok]
         raise RuntimeError(f"Inbound verification FAILED on checks: {failed}\n{format_metrics_table(report)}")
 
+    # Finalize terrain BEFORE placing trees
+    if hasattr(backend, "configure_near_ground"):
+        backend.configure_near_ground(traj.ptz.cam_xyz, traj.ptz.yaw_rad)
     forest_layout = sample_inbound_forest_layout(ground, traj.ptz, traj.xyz[0], rng=rng)
     if hasattr(backend, "configure_forest"):
         backend.configure_forest(forest_layout)
     if hasattr(backend, "configure_mountains"):
         backend.configure_mountains(None)
-    if hasattr(backend, "configure_near_ground"):
-        backend.configure_near_ground(traj.ptz.cam_xyz, traj.ptz.yaw_rad)
 
     fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
     sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)

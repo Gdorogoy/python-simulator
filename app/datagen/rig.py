@@ -475,16 +475,14 @@ def sample_forest_layout(
     n = len(dist_along)
     tx = cam_x + dist_along * fx + lat * rx
     ty = cam_y + dist_along * fy + lat * ry
-    tz = np.asarray(ground.at(tx, ty), dtype=np.float64) - 0.15  # sink base slightly so trunks touch terrain
+    tz = np.asarray(ground.at(tx, ty), dtype=np.float64)  # exact terrain height (root origin = tree base)
 
     lo_h, hi_h = float(tree_height_range_m[0]), float(tree_height_range_m[1])
-    sz = rng.uniform(lo_h, hi_h, size=n)  # canonical 1.0 m prototype -> exact 5..15 m tall
-    sx = sz * rng.uniform(0.85, 1.15, size=n)
-    sy = sz * rng.uniform(0.85, 1.15, size=n)
+    sz = rng.uniform(lo_h, hi_h, size=n)  # uniform root scale only (5..15 m tall, never non-uniform)
 
     proto_indices = rng.integers(0, 12, size=n, dtype=np.int32)
     positions_xyz = np.stack([tx, ty, tz], axis=-1).astype(np.float32)
-    scales_xyz = np.stack([sx, sy, sz], axis=-1).astype(np.float32)
+    scales_xyz = np.stack([sz, sz, sz], axis=-1).astype(np.float32)
     yaw_rad = rng.uniform(0.0, 2.0 * np.pi, size=n).astype(np.float32)
     d_min = float(np.min(dist_along))
 
@@ -568,17 +566,16 @@ def sample_inbound_forest_layout(
     lat = np.asarray(lat_list[:n_trees], dtype=np.float64)
     tx = cam_x + dist_along * fx + lat * rx
     ty = cam_y + dist_along * fy + lat * ry
-    # Slight 0.15 m sink guarantees trunks firmly touch sloped terrain with zero air gap
-    tz = np.asarray(ground.at(tx, ty), dtype=np.float64) - 0.15
+    # Exact terrain height at (x, y) — root origin == tree base
+    tz = np.asarray(ground.at(tx, ty), dtype=np.float64)
 
+    # Strictly uniform scale on tree root only (5-15 m tall, never non-uniform)
     sz = rng.uniform(float(height_range_m[0]), float(height_range_m[1]), size=n_trees)
-    sx = sz * rng.uniform(0.85, 1.15, size=n_trees)
-    sy = sz * rng.uniform(0.85, 1.15, size=n_trees)
 
     return ForestLayout(
         positions_xyz=np.stack([tx, ty, tz], axis=-1).astype(np.float32),
         proto_indices=rng.integers(0, 12, size=n_trees, dtype=np.int32),
-        scales_xyz=np.stack([sx, sy, sz], axis=-1).astype(np.float32),
+        scales_xyz=np.stack([sz, sz, sz], axis=-1).astype(np.float32),
         yaw_rad=rng.uniform(0.0, 2.0 * np.pi, size=n_trees).astype(np.float32),
         start_frac=float(np.min(dist_along)) / r_target,
         d_start_m=float(np.min(dist_along)),
@@ -968,22 +965,33 @@ class SyntheticRigBackend:
         )
         bark_color = np.array([76, 56, 38], dtype=np.uint8)
         for _, x_c, y_bot, w_px, h_px, proto in projected:
-            # Trunk
+            # Ground shadow directly beneath canopy base
+            sh_rx = max(int(round(0.45 * w_px)), 2)
+            sh_ry = max(int(round(0.10 * h_px)), 1)
+            sy1, sy2 = max(y_bot - sh_ry, 0), min(y_bot + sh_ry + 1, h)
+            sx1, sx2 = max(x_c - sh_rx, 0), min(x_c + sh_rx + 1, w)
+            if sy2 > sy1 and sx2 > sx1:
+                yy, xx = np.ogrid[sy1:sy2, sx1:sx2]
+                ell = ((xx - x_c) / max(sh_rx, 1.0)) ** 2 + ((yy - y_bot) / max(sh_ry, 1.0)) ** 2 <= 1.0
+                patch = rgb[sy1:sy2, sx1:sx2]
+                patch[ell] = (patch[ell].astype(np.float32) * 0.55).astype(np.uint8)
+            # Trunk extends cleanly INTO the lower canopy (zero sky gap)
             tw = max(w_px // 12, 1)
-            th = max(h_px // 3, 1)
+            th_trunk = max(int(round(0.45 * h_px)), 2)
+            th_canopy_bot = max(int(round(0.28 * h_px)), 1)
             tx1, tx2 = max(x_c - tw, 0), min(x_c + tw + 1, w)
-            ty1, ty2 = max(y_bot - th, 0), min(y_bot + 1, h)
+            ty1, ty2 = max(y_bot - th_trunk, 0), min(y_bot + 1, h)
             if tx2 > tx1 and ty2 > ty1:
                 rgb[ty1:ty2, tx1:tx2] = bark_color
-            # Tapered canopy
-            cy1, cy2 = max(y_bot - h_px, 0), min(y_bot - th + 1, h)
+            # Tapered canopy overlapping top of trunk
+            cy1, cy2 = max(y_bot - h_px, 0), min(y_bot - th_canopy_bot + 1, h)
             if cy2 <= cy1:
                 continue
             col = canopy_colors[proto % len(canopy_colors)]
             half_w = max(w_px // 2, 1)
             for row in range(cy1, cy2):
-                frac = (row - (y_bot - h_px)) / max(h_px - th, 1)
-                span = max(int(round(half_w * (0.25 + 0.85 * frac))), 1)
+                frac = (row - (y_bot - h_px)) / max(h_px - th_canopy_bot, 1)
+                span = max(int(round(half_w * (0.20 + 0.85 * frac))), 1)
                 cx1, cx2 = max(x_c - span, 0), min(x_c + span + 1, w)
                 if cx2 > cx1:
                     rgb[row, cx1:cx2] = col
@@ -1311,10 +1319,11 @@ class IsaacReplicatorBackend:
         self._eo_optics: Optics | None = None
         self._ir_optics: Optics | None = None
         self._last_step_key: tuple | None = None
-        self._forest_instancer = self._init_forest_instancer()
-        self._mountain_instancer = self._init_mountain_instancer()
         self._near_ground_mat = self._create_ground_texture_material()
         self._near_ground_mesh = None
+        self._tree_asset_specs: list[tuple[Path, float, float]] = self._init_tree_assets()
+        self._active_tree_count: int = 0
+        self._mountain_instancer = self._init_mountain_instancer()
 
     @staticmethod
     def _ensure_ground_texture() -> Path:
@@ -1386,9 +1395,9 @@ class IsaacReplicatorBackend:
         uu, vv = np.meshgrid(u_dist, v_lat, indexing="ij")
         wx = cx + uu * fx + vv * rx
         wy = cy + uu * fy + vv * ry
-        # Slight height micro-noise (+/- 0.22 m) over terrain for close-range parallax
-        noise_z = 0.16 * np.sin(wx * 0.28) * np.cos(wy * 0.24) + 0.08 * np.sin(wx * 0.71 - wy * 0.63)
-        wz = np.asarray(self.ground.at(wx, wy), dtype=np.float64) + 0.06 + noise_z
+        # Gentle height micro-noise (+/- 0.10 m) over terrain so trees stay within 0.2 m of surface
+        noise_z = 0.06 * np.sin(wx * 0.28) * np.cos(wy * 0.24) + 0.04 * np.sin(wx * 0.71 - wy * 0.63)
+        wz = np.asarray(self.ground.at(wx, wy), dtype=np.float64) + 0.03 + noise_z
 
         pts = Vt.Vec3fArray(
             [Gf.Vec3f(float(x), float(y), float(z)) for x, y, z in zip(wx.ravel(), wy.ravel(), wz.ravel())]
@@ -1423,8 +1432,18 @@ class IsaacReplicatorBackend:
         self._near_ground_mesh.GetPointsAttr().Set(pts)
         self._last_step_key = None
 
-    def _init_forest_instancer(self):
-        """Load Sketchfab tree meshes from `assets_v2/meshes/trees/` normalized to 1.0 m height (Z-up)."""
+    def _extract_paired_trees_from_usdz(self, usdz_path: Path) -> list[tuple[Path, float, float]]:
+        """Bake paired (Trunk + Canopy) trees from a multi-tree USDZ into clean Z-up 1.0 m single-tree USDs.
+
+        Fixes all multi-tree pack bugs at the source:
+          - Pairs each `structure_*` trunk with its matching `foliage_*` canopy (never splits trunk/canopy).
+          - Extracts embedded leaf/bark PNG/JPG textures and binds UsdPreviewSurface with alpha opacityThreshold.
+          - Strips conflicting child xformOp:transform offsets (zero child transforms; origin at tree base z=0).
+          - Normalizes both trunk and canopy with ONE shared uniform scale to 1.0 m height, Z-up, metersPerUnit=1.0.
+        """
+        import json as _json
+        import zipfile
+
         Gf, Sdf, Usd, UsdGeom, UsdShade, Vt = (
             self._Gf,
             self._Sdf,
@@ -1434,204 +1453,347 @@ class IsaacReplicatorBackend:
             self._Vt,
         )
 
-        self.stage.DefinePrim("/World/Forest", "Xform")
-        self.stage.DefinePrim("/World/Forest/Prototypes", "Scope")
-        proto_paths: list = []
+        split_dir = usdz_path.parent / "split"
+        manifest_path = split_dir / "manifest.json"
+        if manifest_path.exists():
+            try:
+                manifest = _json.loads(manifest_path.read_text(encoding="utf-8"))
+                cached = [
+                    (split_dir / e["file"], float(e["native_height_m"]), float(e["meters_per_unit"]))
+                    for e in manifest.get("trees", [])
+                ]
+                if cached and all(p.exists() for p, _, _ in cached):
+                    return cached
+            except Exception:
+                pass
 
-        mesh_files: list[Path] = []
-        if TREE_MESH_DIR.exists():
-            for ext in ("*.usd", "*.usda", "*.usdc", "*.usdz", "*.glb"):
-                mesh_files.extend(sorted(TREE_MESH_DIR.glob(ext)))
+        split_dir.mkdir(parents=True, exist_ok=True)
+        # 1. Extract all image textures (bark .jpg + leaf alpha .png) from USDZ archive
+        with zipfile.ZipFile(usdz_path, "r") as zf:
+            for name in zf.namelist():
+                if name.lower().endswith((".png", ".jpg", ".jpeg")):
+                    dst = split_dir / name
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    if not dst.exists():
+                        dst.write_bytes(zf.read(name))
 
-        if mesh_files:
-            bbox_cache = UsdGeom.BBoxCache(
-                Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render]
-            )
+        src_stage = Usd.Stage.Open(usdz_path.as_posix())
+        if src_stage is None:
+            return []
+        src_up = UsdGeom.GetStageUpAxis(src_stage)
+        xf_cache = UsdGeom.XformCache(Usd.TimeCode.Default())
 
-            def _add_normalized_proto(
-                proto_idx: int, asset_path: Path, prim_path_in_asset: str | None = None
-            ) -> None:
-                p_path = Sdf.Path(f"/World/Forest/Prototypes/SketchfabTree_{proto_idx}")
-                self.stage.DefinePrim(p_path, "Xform")
-                child_path = p_path.AppendChild("Mesh")
-                child_prim = self.stage.DefinePrim(child_path, "Xform")
-                if prim_path_in_asset:
-                    child_prim.GetReferences().AddReference(asset_path.as_posix(), Sdf.Path(prim_path_in_asset))
-                else:
-                    child_prim.GetReferences().AddReference(asset_path.as_posix())
+        # Collect material -> texture file mappings from /scene/Materials
+        mat_textures: dict[str, dict[str, str]] = {}
+        for prim in src_stage.Traverse():
+            if not prim.IsA(UsdShade.Material):
+                continue
+            mname = prim.GetName()
+            tex_map: dict[str, str] = {}
+            for desc in Usd.PrimRange(prim):
+                if desc.IsA(UsdShade.Shader):
+                    sh = UsdShade.Shader(desc)
+                    f_in = sh.GetInput("file")
+                    if f_in and f_in.Get():
+                        asset_rel = str(f_in.Get().path)
+                        sname = desc.GetName().lower()
+                        if "base" in sname or "diffuse" in sname or "albedo" in sname:
+                            tex_map["base"] = asset_rel
+                        elif "rough" in sname:
+                            tex_map["rough"] = asset_rel
+                        elif "norm" in sname:
+                            tex_map["normal"] = asset_rel
+                        elif "base" not in tex_map:
+                            tex_map["base"] = asset_rel
+            if tex_map:
+                mat_textures[mname] = tex_map
 
-                xf = UsdGeom.Xformable(child_prim)
-                bbox_cache.Clear()
-                b_range = bbox_cache.ComputeLocalBound(child_prim).ComputeAlignedRange()
-                if not b_range.IsEmpty():
-                    mn_raw, mx_raw = b_range.GetMin(), b_range.GetMax()
-                    b_size = mx_raw - mn_raw
-                    # Auto-fix Y-up Sketchfab assets onto our Z-up stage: Rx(+90) maps (x, y, z) -> (x, -z, y)
-                    need_yup = float(b_size[1]) > float(b_size[2]) * 1.15
-                    if need_yup:
-                        mn_x, mx_x = float(mn_raw[0]), float(mx_raw[0])
-                        mn_y, mx_y = -float(mx_raw[2]), -float(mn_raw[2])
-                        mn_z, mx_z = float(mn_raw[1]), float(mx_raw[1])
-                    else:
-                        mn_x, mx_x = float(mn_raw[0]), float(mx_raw[0])
-                        mn_y, mx_y = float(mn_raw[1]), float(mx_raw[1])
-                        mn_z, mx_z = float(mn_raw[2]), float(mx_raw[2])
-                    sz = max(mx_z - mn_z, 1e-4)
-                    scale = 1.0 / sz
-                    cx = 0.5 * (mn_x + mx_x)
-                    cy = 0.5 * (mn_y + mx_y)
-                    # USD applies xformOps right-to-left: T * S * Rx -> rotates first, scales to 1m, grounds at z=0
-                    xf.AddTranslateOp().Set(Gf.Vec3d(-cx * scale, -cy * scale, -mn_z * scale))
-                    xf.AddScaleOp().Set(Gf.Vec3f(scale, scale, scale))
-                    if need_yup:
-                        xf.AddRotateXOp().Set(90.0)
-                proto_paths.append(p_path)
+        # Locate group containing paired structure_* and foliage_* children
+        trunk_nodes: list[tuple[object, np.ndarray, object]] = []
+        canopy_nodes: list[tuple[object, np.ndarray, object]] = []
+        for prim in src_stage.Traverse():
+            if not prim.IsA(UsdGeom.Mesh):
+                continue
+            path_l = prim.GetPath().pathString.lower()
+            if "plane" in path_l or "ground" in path_l:
+                continue
+            # Identify owning tree-part xform (direct ancestor named structure_* or foliage_*)
+            owner = prim.GetParent()
+            while owner and owner.GetParent() and owner.GetName().lower().startswith("object_"):
+                owner = owner.GetParent()
+            oname = owner.GetName().lower() if owner else ""
+            mat_w = xf_cache.GetLocalToWorldTransform(prim)
+            pts_attr = UsdGeom.Mesh(prim).GetPointsAttr().Get()
+            if not pts_attr:
+                continue
+            pts_w = np.array([list(mat_w.Transform(Gf.Vec3d(p))) for p in pts_attr], dtype=np.float64)
+            if src_up == UsdGeom.Tokens.y:
+                # Y-up -> Z-up: (x, y, z)_yup -> (x, -z, y)_zup
+                pts_zup = np.column_stack([pts_w[:, 0], -pts_w[:, 2], pts_w[:, 1]])
+            else:
+                pts_zup = pts_w
+            base_xy = np.array([0.5 * (pts_zup[:, 0].min() + pts_zup[:, 0].max()), 0.5 * (pts_zup[:, 1].min() + pts_zup[:, 1].max())])
+            if any(tok in oname for tok in ("foliage", "canopy", "leaf", "leaves", "crown")):
+                canopy_nodes.append((prim, pts_zup, base_xy))
+            elif any(tok in oname for tok in ("structure", "trunk", "bark", "stem", "wood")):
+                trunk_nodes.append((prim, pts_zup, base_xy))
 
-            def _discover_pack_subtrees(asset_path: Path) -> list[str]:
-                """If a USDZ/USD file is a multi-tree pack, return each individual tree's asset prim path."""
-                try:
-                    src_stage = Usd.Stage.Open(asset_path.as_posix())
-                except Exception:
-                    return []
-                if src_stage is None:
-                    return []
-                src_cache = UsdGeom.BBoxCache(
-                    Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render]
+        # Pair each canopy with its closest matching trunk (same XZ footprint)
+        paired: list[tuple[tuple, tuple]] = []
+        used_trunks: set[int] = set()
+        for c_item in canopy_nodes:
+            c_xy = c_item[2]
+            best_ti = -1
+            best_d = 1e9
+            for ti, t_item in enumerate(trunk_nodes):
+                if ti in used_trunks:
+                    continue
+                d = float(np.linalg.norm(c_xy - t_item[2]))
+                if d < best_d:
+                    best_d = d
+                    best_ti = ti
+            if best_ti >= 0:
+                used_trunks.add(best_ti)
+                paired.append((trunk_nodes[best_ti], c_item))
+
+        def _bound_mat_name(mesh_prim) -> str:
+            if mesh_prim.HasAPI(UsdShade.MaterialBindingAPI):
+                t = UsdShade.MaterialBindingAPI(mesh_prim).GetDirectBindingRel().GetTargets()
+                if t:
+                    return Path(str(t[0])).name
+            return ""
+
+        def _make_tex_mat(dst_stage, mat_path: str, tex_info: dict[str, str], *, is_foliage: bool):
+            mat = UsdShade.Material.Define(dst_stage, Sdf.Path(mat_path))
+            sh = UsdShade.Shader.Define(dst_stage, Sdf.Path(f"{mat_path}/Shader"))
+            sh.CreateIdAttr("UsdPreviewSurface")
+            uv = UsdShade.Shader.Define(dst_stage, Sdf.Path(f"{mat_path}/UVReader"))
+            uv.CreateIdAttr("UsdPrimvarReader_float2")
+            uv.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st0")
+
+            base_rel = tex_info.get("base")
+            if base_rel:
+                tex = UsdShade.Shader.Define(dst_stage, Sdf.Path(f"{mat_path}/DiffuseTex"))
+                tex.CreateIdAttr("UsdUVTexture")
+                tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(Sdf.AssetPath(base_rel))
+                tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("repeat")
+                tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("repeat")
+                tex.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("sRGB")
+                tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(uv.ConnectableAPI(), "result")
+                sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(tex.ConnectableAPI(), "rgb")
+                if is_foliage:
+                    sh.CreateInput("opacity", Sdf.ValueTypeNames.Float).ConnectToSource(tex.ConnectableAPI(), "a")
+                    sh.CreateInput("opacityThreshold", Sdf.ValueTypeNames.Float).Set(0.45)
+            else:
+                rgb_fb = Gf.Vec3f(0.06, 0.14, 0.05) if is_foliage else Gf.Vec3f(0.16, 0.10, 0.06)
+                sh.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(rgb_fb)
+
+            sh.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.75 if is_foliage else 0.90)
+            sh.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+            mat.CreateSurfaceOutput().ConnectToSource(sh.ConnectableAPI(), "surface")
+            return mat
+
+        specs: list[tuple[Path, float, float]] = []
+        manifest_entries: list[dict] = []
+        for idx, ((t_prim, t_pts, _), (c_prim, c_pts, _)) in enumerate(paired):
+            # Shared base origin = trunk base XY center, combined min Z; ONE shared uniform scale -> height = 1.0 m
+            all_pts = np.vstack([t_pts, c_pts])
+            z_min = float(all_pts[:, 2].min())
+            z_max = float(all_pts[:, 2].max())
+            h_raw = max(z_max - z_min, 1e-4)
+            # Base XY center from lowest 10% of trunk vertices (exact trunk ground contact)
+            low_mask = t_pts[:, 2] <= (t_pts[:, 2].min() + 0.10 * h_raw)
+            base_xy = t_pts[low_mask, :2].mean(axis=0) if np.any(low_mask) else t_pts[:, :2].mean(axis=0)
+            origin = np.array([base_xy[0], base_xy[1], z_min], dtype=np.float64)
+            inv_h = 1.0 / h_raw
+
+            out_file = split_dir / f"tree_{idx}.usdc"
+            dst_stage = Usd.Stage.CreateNew(out_file.as_posix())
+            UsdGeom.SetStageUpAxis(dst_stage, UsdGeom.Tokens.z)
+            UsdGeom.SetStageMetersPerUnit(dst_stage, 1.0)
+            root_prim = dst_stage.DefinePrim("/Tree", "Xform")
+            dst_stage.SetDefaultPrim(root_prim)
+            dst_stage.DefinePrim("/Tree/Materials", "Scope")
+
+            def _copy_mesh(src_prim, pts_zup: np.ndarray, dst_path: str, mat, *, double_sided: bool) -> None:
+                src_m = UsdGeom.Mesh(src_prim)
+                dst_m = UsdGeom.Mesh.Define(dst_stage, Sdf.Path(dst_path))
+                norm_pts = (pts_zup - origin[None, :]) * inv_h
+                dst_m.CreatePointsAttr(
+                    Vt.Vec3fArray([Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in norm_pts])
                 )
-                up_axis = UsdGeom.GetStageUpAxis(src_stage)
-                h_axis = 1 if up_axis == UsdGeom.Tokens.y else 2
+                fvc = src_m.GetFaceVertexCountsAttr().Get()
+                fvi = src_m.GetFaceVertexIndicesAttr().Get()
+                if fvc:
+                    dst_m.CreateFaceVertexCountsAttr(fvc)
+                if fvi:
+                    dst_m.CreateFaceVertexIndicesAttr(fvi)
+                dst_m.CreateDoubleSidedAttr(bool(double_sided))
+                dst_m.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+                mn = norm_pts.min(axis=0)
+                mx = norm_pts.max(axis=0)
+                dst_m.CreateExtentAttr(
+                    Vt.Vec3fArray([Gf.Vec3f(float(mn[0]), float(mn[1]), float(mn[2])), Gf.Vec3f(float(mx[0]), float(mx[1]), float(mx[2]))])
+                )
+                # Preserve UV coordinates (`st0`) for bark & leaf PNG textures
+                src_pv = UsdGeom.PrimvarsAPI(src_prim)
+                dst_pv = UsdGeom.PrimvarsAPI(dst_m.GetPrim())
+                for uv_name in ("st0", "st"):
+                    pv = src_pv.GetPrimvar(uv_name)
+                    if pv and pv.HasValue():
+                        vals = pv.Get()
+                        if vals:
+                            new_pv = dst_pv.CreatePrimvar(
+                                "st0", Sdf.ValueTypeNames.TexCoord2fArray, pv.GetInterpolation()
+                            )
+                            new_pv.Set(vals)
+                            break
+                UsdShade.MaterialBindingAPI.Apply(dst_m.GetPrim()).Bind(
+                    mat, UsdShade.Tokens.strongerThanDescendants
+                )
 
-                def _has_mesh(p) -> bool:
-                    return any(d.IsA(UsdGeom.Mesh) for d in Usd.PrimRange(p))
+            bark_mat = _make_tex_mat(
+                dst_stage, "/Tree/Materials/Bark", mat_textures.get(_bound_mat_name(t_prim), {}), is_foliage=False
+            )
+            leaf_mat = _make_tex_mat(
+                dst_stage, "/Tree/Materials/Foliage", mat_textures.get(_bound_mat_name(c_prim), {}), is_foliage=True
+            )
+            _copy_mesh(t_prim, t_pts, "/Tree/Trunk", bark_mat, double_sided=False)
+            _copy_mesh(c_prim, c_pts, "/Tree/Canopy", leaf_mat, double_sided=True)
+            dst_stage.GetRootLayer().Save()
 
-                def _walk_for_group(prim, depth: int = 0) -> list:
-                    if depth > 6:
-                        return []
-                    geom_children = [c for c in prim.GetChildren() if _has_mesh(c)]
-                    if len(geom_children) >= 2:
-                        # Verify children have distinct spatial footprints (separate trees, not trunk+leaves)
-                        boxes = []
-                        for c in geom_children:
-                            r = src_cache.ComputeWorldBound(c).ComputeAlignedRange()
-                            if r.IsEmpty():
-                                continue
-                            sz_v = r.GetMax() - r.GetMin()
-                            boxes.append((c, r.GetMin(), r.GetMax(), float(sz_v[h_axis])))
-                        if len(boxes) >= 2:
-                            max_h = max(b[3] for b in boxes)
-                            tall = [b for b in boxes if b[3] >= 0.30 * max_h]
-                            if len(tall) >= 2:
-                                centers = np.array(
-                                    [[0.5 * (b[1][0] + b[2][0]), 0.5 * (b[1][2] + b[2][2]) if h_axis == 1 else 0.5 * (b[1][1] + b[2][1])] for b in tall]
-                                )
-                                spread = float(np.max(np.linalg.norm(centers - centers.mean(axis=0), axis=1)))
-                                if spread > 0.25 * max_h:
-                                    return [str(b[0].GetPath()) for b in tall]
-                    if len(geom_children) == 1:
-                        return _walk_for_group(geom_children[0], depth + 1)
-                    return []
+            specs.append((out_file, 1.0, 1.0))
+            manifest_entries.append({"file": out_file.name, "native_height_m": 1.0, "meters_per_unit": 1.0})
 
-                root_prim = src_stage.GetDefaultPrim() or src_stage.GetPseudoRoot()
-                return _walk_for_group(root_prim)
+        manifest_path.write_text(_json.dumps({"trees": manifest_entries}, indent=2) + "\n", encoding="utf-8")
+        return specs
 
-            for mesh_path in mesh_files:
-                subtrees = _discover_pack_subtrees(mesh_path)
-                if len(subtrees) >= 2:
-                    for sub_p in subtrees:
-                        _add_normalized_proto(len(proto_paths), mesh_path, sub_p)
-                else:
-                    _add_normalized_proto(len(proto_paths), mesh_path, None)
+    def _init_tree_assets(self) -> list[tuple[Path, float, float]]:
+        """Discover ready single-tree USDs (or bake paired Trunk+Canopy USDs from mountain_trees.usdz)."""
+        Usd, UsdGeom = self._Usd, self._UsdGeom
+        self.stage.DefinePrim("/World/Forest", "Xform")
+        specs: list[tuple[Path, float, float]] = []
+
+        if TREE_MESH_DIR.exists():
+            # Prefer ready single-tree USD assets (e.g. Omniverse vegetation) placed directly in TREE_MESH_DIR
+            standalone: list[Path] = []
+            for ext in ("*.usd", "*.usda", "*.usdc"):
+                standalone.extend(sorted(TREE_MESH_DIR.glob(ext)))
+            for usd_p in standalone:
+                try:
+                    st = Usd.Stage.Open(usd_p.as_posix())
+                    if st is None:
+                        continue
+                    mpu = float(UsdGeom.GetStageMetersPerUnit(st)) or 1.0
+                    bc = UsdGeom.BBoxCache(Usd.TimeCode.Default(), [UsdGeom.Tokens.default_, UsdGeom.Tokens.render])
+                    root = st.GetDefaultPrim() or st.GetPseudoRoot()
+                    rng = bc.ComputeWorldBound(root).ComputeAlignedRange()
+                    if rng.IsEmpty():
+                        continue
+                    up = UsdGeom.GetStageUpAxis(st)
+                    h_axis = 1 if up == UsdGeom.Tokens.y else 2
+                    h_native = max(float(rng.GetMax()[h_axis] - rng.GetMin()[h_axis]), 1e-4)
+                    specs.append((usd_p, h_native, mpu))
+                except Exception:
+                    continue
+
+            if not specs:
+                for usdz_p in sorted(TREE_MESH_DIR.glob("*.usdz")):
+                    specs.extend(self._extract_paired_trees_from_usdz(usdz_p))
+
+        if specs:
             print(
-                f"[forest] loaded {len(proto_paths)} Sketchfab tree prototype(s) from {TREE_MESH_DIR}",
+                f"[forest] ready {len(specs)} single-root textured tree asset(s) from {TREE_MESH_DIR}",
                 flush=True,
             )
         else:
             print(
-                f"[forest] WARNING: no .usd/.usdz/.glb tree meshes in {TREE_MESH_DIR}; "
-                "using 1.0 m fallback prototypes until mountain_trees mesh is placed there.",
+                f"[forest] WARNING: no tree USD assets in {TREE_MESH_DIR}; building fallback textured single-root trees.",
                 flush=True,
             )
-            bark_mat = self._create_solid_material(
-                "/World/Materials/TreeBark", (0.14, 0.09, 0.05), roughness=0.92, metallic=0.0
-            )
-            pine_mat = self._create_solid_material(
-                "/World/Materials/TreePine", (0.045, 0.115, 0.042), roughness=0.88, metallic=0.0
-            )
-            olive_mat = self._create_solid_material(
-                "/World/Materials/TreeOlive", (0.085, 0.145, 0.055), roughness=0.86, metallic=0.0
-            )
+        return specs
 
-            def _bind(prim, mat) -> None:
-                UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, UsdShade.Tokens.strongerThanDescendants)
+    def _define_fallback_tree(self, tree_path) -> None:
+        """Clean single-root fallback tree (1.0 m tall, Z-up, zero sky gap between canopy and trunk)."""
+        Gf, UsdGeom, UsdShade = self._Gf, self._UsdGeom, self._UsdShade
+        bark_mat = self._create_solid_material(
+            "/World/Materials/FallbackTreeBark", (0.16, 0.10, 0.06), roughness=0.92, metallic=0.0
+        )
+        leaf_mat = self._create_solid_material(
+            "/World/Materials/FallbackTreeFoliage", (0.06, 0.15, 0.05), roughness=0.84, metallic=0.0
+        )
+        # Trunk cylinder from z=0.0 to z=0.55 (baked vertices -> zero child xformOps)
+        trunk = UsdGeom.Mesh.Define(self.stage, tree_path.AppendChild("Trunk"))
+        angles = np.linspace(0.0, 2.0 * np.pi, 8, endpoint=False)
+        pts_t = [Gf.Vec3f(float(0.045 * np.cos(a)), float(0.045 * np.sin(a)), 0.0) for a in angles]
+        pts_t += [Gf.Vec3f(float(0.030 * np.cos(a)), float(0.030 * np.sin(a)), 0.55) for a in angles]
+        fvc_t, fvi_t = [], []
+        for k in range(8):
+            kn = (k + 1) % 8
+            fvc_t.append(4)
+            fvi_t.extend([k, kn, 8 + kn, 8 + k])
+        trunk.CreatePointsAttr(self._Vt.Vec3fArray(pts_t))
+        trunk.CreateFaceVertexCountsAttr(self._Vt.IntArray(fvc_t))
+        trunk.CreateFaceVertexIndicesAttr(self._Vt.IntArray(fvi_t))
+        UsdShade.MaterialBindingAPI.Apply(trunk.GetPrim()).Bind(bark_mat, UsdShade.Tokens.strongerThanDescendants)
 
-            # Fallback Prototype 0: 1.0 m canonical bush/pine
-            p0_path = Sdf.Path("/World/Forest/Prototypes/FallbackPine")
-            self.stage.DefinePrim(p0_path, "Xform")
-            trunk0 = UsdGeom.Cylinder.Define(self.stage, p0_path.AppendChild("Trunk"))
-            trunk0.CreateAxisAttr(UsdGeom.Tokens.z)
-            trunk0.CreateRadiusAttr(0.04)
-            trunk0.CreateHeightAttr(0.32)
-            UsdGeom.Xformable(trunk0.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 0.16))
-            _bind(trunk0.GetPrim(), bark_mat)
-            for idx, (rad, h_m, z_c) in enumerate(((0.34, 0.42, 0.45), (0.25, 0.36, 0.68), (0.15, 0.30, 0.86))):
-                cone = UsdGeom.Cone.Define(self.stage, p0_path.AppendChild(f"Crown_{idx}"))
-                cone.CreateAxisAttr(UsdGeom.Tokens.z)
-                cone.CreateRadiusAttr(rad)
-                cone.CreateHeightAttr(h_m)
-                UsdGeom.Xformable(cone.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, z_c))
-                _bind(cone.GetPrim(), pine_mat)
-
-            # Fallback Prototype 1: 1.0 m canonical Mediterranean olive/scrub
-            p1_path = Sdf.Path("/World/Forest/Prototypes/FallbackOlive")
-            self.stage.DefinePrim(p1_path, "Xform")
-            trunk1 = UsdGeom.Cylinder.Define(self.stage, p1_path.AppendChild("Trunk"))
-            trunk1.CreateAxisAttr(UsdGeom.Tokens.z)
-            trunk1.CreateRadiusAttr(0.045)
-            trunk1.CreateHeightAttr(0.35)
-            UsdGeom.Xformable(trunk1.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(0.0, 0.0, 0.175))
-            _bind(trunk1.GetPrim(), bark_mat)
-            for idx, (rad, off) in enumerate(((0.32, (0.0, 0.0, 0.68)), (0.24, (0.18, 0.10, 0.60)), (0.23, (-0.16, -0.10, 0.62)))):
-                sph = UsdGeom.Sphere.Define(self.stage, p1_path.AppendChild(f"Crown_{idx}"))
-                sph.CreateRadiusAttr(rad)
-                UsdGeom.Xformable(sph.GetPrim()).AddTranslateOp().Set(Gf.Vec3d(*off))
-                _bind(sph.GetPrim(), olive_mat)
-
-            proto_paths = [p0_path, p1_path]
-
-        self._num_tree_prototypes = len(proto_paths)
-        instancer = UsdGeom.PointInstancer.Define(self.stage, Sdf.Path("/World/Forest/TreeInstancer"))
-        instancer.CreatePrototypesRel().SetTargets(proto_paths)
-        instancer.CreateProtoIndicesAttr(Vt.IntArray([]))
-        instancer.CreatePositionsAttr(Vt.Vec3fArray([]))
-        instancer.CreateOrientationsAttr(Vt.QuathArray([]))
-        instancer.CreateScalesAttr(Vt.Vec3fArray([]))
-        return instancer
+        # Canopy cone from z=0.28 to z=1.00 (overlaps trunk [0.28..0.55] -> zero sky gap, zero child xformOps)
+        canopy = UsdGeom.Mesh.Define(self.stage, tree_path.AppendChild("Canopy"))
+        pts_c = [Gf.Vec3f(float(0.32 * np.cos(a)), float(0.32 * np.sin(a)), 0.28) for a in angles]
+        pts_c.append(Gf.Vec3f(0.0, 0.0, 1.00))
+        fvc_c, fvi_c = [], []
+        for k in range(8):
+            kn = (k + 1) % 8
+            fvc_c.append(3)
+            fvi_c.extend([k, kn, 8])
+        canopy.CreatePointsAttr(self._Vt.Vec3fArray(pts_c))
+        canopy.CreateFaceVertexCountsAttr(self._Vt.IntArray(fvc_c))
+        canopy.CreateFaceVertexIndicesAttr(self._Vt.IntArray(fvi_c))
+        canopy.CreateDoubleSidedAttr(True)
+        UsdShade.MaterialBindingAPI.Apply(canopy.GetPrim()).Bind(leaf_mat, UsdShade.Tokens.strongerThanDescendants)
 
     def configure_forest(self, layout: ForestLayout | None) -> None:
-        """Populate or clear the GPU PointInstancer trees for the current clip."""
-        Gf, Vt = self._Gf, self._Vt
+        """Place one Xform root per tree AFTER terrain is final, with ONE uniform scale on root only."""
+        Gf, Sdf, UsdGeom = self._Gf, self._Sdf, self._UsdGeom
+
+        # Clear any previous tree prims cleanly
+        forest_prim = self.stage.GetPrimAtPath("/World/Forest")
+        if forest_prim.IsValid():
+            for child in list(forest_prim.GetChildren()):
+                self.stage.RemovePrim(child.GetPath())
+
         if layout is None or len(layout.positions_xyz) == 0:
-            self._forest_instancer.GetProtoIndicesAttr().Set(Vt.IntArray([]))
-            self._forest_instancer.GetPositionsAttr().Set(Vt.Vec3fArray([]))
-            self._forest_instancer.GetOrientationsAttr().Set(Vt.QuathArray([]))
-            self._forest_instancer.GetScalesAttr().Set(Vt.Vec3fArray([]))
-        else:
-            n_protos = max(getattr(self, "_num_tree_prototypes", 1), 1)
-            indices = Vt.IntArray([int(i) % n_protos for i in layout.proto_indices])
-            positions = Vt.Vec3fArray(
-                [Gf.Vec3f(float(p[0]), float(p[1]), float(p[2])) for p in layout.positions_xyz]
-            )
-            half_yaw = 0.5 * layout.yaw_rad
-            orientations = Vt.QuathArray(
-                [Gf.Quath(float(np.cos(a)), 0.0, 0.0, float(np.sin(a))) for a in half_yaw]
-            )
-            scales = Vt.Vec3fArray(
-                [Gf.Vec3f(float(s[0]), float(s[1]), float(s[2])) for s in layout.scales_xyz]
-            )
-            self._forest_instancer.GetProtoIndicesAttr().Set(indices)
-            self._forest_instancer.GetPositionsAttr().Set(positions)
-            self._forest_instancer.GetOrientationsAttr().Set(orientations)
-            self._forest_instancer.GetScalesAttr().Set(scales)
+            self._active_tree_count = 0
+            self._last_step_key = None
+            return
+
+        stage_mpu = float(UsdGeom.GetStageMetersPerUnit(self.stage)) or 1.0
+        n_assets = len(self._tree_asset_specs)
+
+        for i in range(len(layout.positions_xyz)):
+            p = layout.positions_xyz[i]
+            target_h_m = float(layout.scales_xyz[i, 2])
+            yaw_deg = float(np.degrees(layout.yaw_rad[i]))
+            t_path = Sdf.Path(f"/World/Forest/Tree_{i:03d}")
+            t_prim = self.stage.DefinePrim(t_path, "Xform")
+
+            if n_assets > 0:
+                asset_path, native_h, asset_mpu = self._tree_asset_specs[int(layout.proto_indices[i]) % n_assets]
+                t_prim.GetReferences().AddReference(asset_path.as_posix())
+                unit_ratio = asset_mpu / stage_mpu
+                uniform_s = target_h_m / max(native_h * unit_ratio, 1e-4)
+            else:
+                self._define_fallback_tree(t_path)
+                uniform_s = target_h_m
+
+            # Root ONLY: translate(x, y, terrain_z) -> rotateZ(yaw) -> ONE uniform scale(s, s, s)
+            xf = UsdGeom.Xformable(t_prim)
+            xf.ClearXformOpOrder()
+            xf.AddTranslateOp().Set(Gf.Vec3d(float(p[0]), float(p[1]), float(p[2])))
+            xf.AddRotateZOp().Set(yaw_deg)
+            xf.AddScaleOp().Set(Gf.Vec3f(uniform_s, uniform_s, uniform_s))
+
+        self._active_tree_count = len(layout.positions_xyz)
         self._last_step_key = None
 
     def _init_mountain_instancer(self):

@@ -125,9 +125,11 @@ def test_inbound_forest_layout_constraints() -> None:
     assert float(heights.min()) >= 5.0
     assert float(heights.max()) <= 15.0
 
-    # Trunks touch ground (z = ground - 0.15 m)
+    # Trunks touch ground at exact terrain height (root origin = tree base) with uniform root scale only
     gnd_z = np.asarray(ground.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]))
-    np.testing.assert_allclose(layout.positions_xyz[:, 2], gnd_z - 0.15, atol=1e-4)
+    np.testing.assert_allclose(layout.positions_xyz[:, 2], gnd_z, atol=1e-4)
+    np.testing.assert_allclose(layout.scales_xyz[:, 0], layout.scales_xyz[:, 2], atol=1e-5)
+    np.testing.assert_allclose(layout.scales_xyz[:, 1], layout.scales_xyz[:, 2], atol=1e-5)
 
     # Depths along camera forward axis in [20, 200] m
     fwd = np.array([np.cos(ptz.yaw_rad), np.sin(ptz.yaw_rad)])
@@ -204,3 +206,32 @@ def test_render_inbound_verified_clip_end_to_end(tmp_path) -> None:
 
     saved_json = json.loads((clip_dir / "inbound_metrics.json").read_text(encoding="utf-8"))
     assert saved_json["pass_all"] is True
+
+
+def test_tree_verification_passes_clean_layout_and_rejects_broken(tmp_path) -> None:
+    from app.datagen.tree_verify import diagnose_forest_layout, run_tree_verification
+
+    cfg = DatagenConfig(sensor_tier="tier1")
+    ground = _flat_ground()
+    backend = SyntheticRigBackend(ground)
+    report, render_checks, views = run_tree_verification(
+        tmp_path / "tree_ver", ground=ground, backend=backend, cfg=cfg, seed=42, tree_count=25
+    )
+    assert report.pass_all, f"Tree verification failed: {report.checks}"
+    assert report.max_air_gap_m < 0.2
+    assert report.max_ground_err_m < 0.2
+    assert 5.0 <= report.min_height_m and report.max_height_m <= 15.0
+    assert render_checks["no_sky_between_canopy_and_trunk"] is True
+    assert render_checks["shadow_under_canopy"] is True
+    for k in ("side_20m", "top_down", "real_camera"):
+        assert views[k].exists() and views[k].stat().st_size > 0
+
+    # Verify non-uniform scale or floating base fails hard
+    ptz = PTZState(cam_xyz=(0.0, 0.0, 3.0), yaw_rad=0.0, pitch_rad=np.radians(2.0))
+    bad_layout = sample_inbound_forest_layout(ground, ptz, np.array([120.0, 0.0, 12.0]), rng=np.random.default_rng(1))
+    bad_layout.positions_xyz[0, 2] += 1.5  # floating 1.5 m above terrain
+    bad_layout.scales_xyz[0, 0] *= 1.4     # non-uniform scale
+    bad_rep = diagnose_forest_layout(bad_layout, ground)
+    assert not bad_rep.pass_all
+    assert not bad_rep.checks["min_z_within_0.2m_of_terrain"]
+    assert not bad_rep.checks["uniform_root_scale_only"]
