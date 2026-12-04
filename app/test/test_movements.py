@@ -174,19 +174,19 @@ def test_30fps_tier2_crop_containment_across_all_buckets_and_terrain(terrain):
         assert (in_count / n_frames) >= MIN_CROP_CONTAINMENT, f"{prof['name']} fell below 75% crop"
 
 
-def test_all_clips_fly_toward_camera_within_0_to_75_deg_los(terrain):
+def test_all_clips_fly_toward_camera_within_0_to_30_deg_los(terrain):
     from app.datagen.assets import load_catalog
 
     cfg = DatagenConfig(sensor_tier="tier2")
     catalog = load_catalog()
     specs = [sample_clip_spec(i, cfg, catalog, seed=500 + i) for i in range(60)]
     assert all(s.approach_mode == "toward_camera" for s in specs)
-    assert all(0.0 <= s.approach_los_deg <= 75.0 for s in specs)
-    assert min(s.approach_los_deg for s in specs) < 15.0
-    assert max(s.approach_los_deg for s in specs) > 55.0
+    assert all(0.0 <= s.approach_los_deg <= 30.0 for s in specs)
+    assert min(s.approach_los_deg for s in specs) < 8.0
+    assert max(s.approach_los_deg for s in specs) > 22.0
 
     quad_asset = next(a for a in catalog.values() if a.class_name == "quad")
-    for los_deg in (5.0, 40.0, 70.0):
+    for los_deg in (5.0, 15.0, 28.0):
         spec = sample_clip_spec(1, cfg, catalog, seed=601)
         spec = type(spec)(
             **{

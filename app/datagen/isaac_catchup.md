@@ -178,10 +178,10 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 - **Two-tier optics & range split (`rig.py` + `generate.py`):**
   - **`tier1` (`60 fps`, close/mid `300 - 2,000 m`):** Wide **`53.13 deg` HFOV** (`1x` zoom, `12.8 mm` EO / `10.88 mm` IR) covering the full `[5000 x 5000 x 1000 m]` sector across buckets `300-800`, `800-1200`, `1200-2000 m`.
   - **`tier2` (`30 fps`, long-range `2,000 - 5,000 m`):** **`8x` zoomed `7.15 deg` HFOV** (`102.4 mm` EO / `87.04 mm` IR, ~`625 m` wide at `5 km`) across buckets `2000-3500`, `3500-5000 m` so distant targets still resolve clearly.
-- **Fixed camera (no midpoint re-aiming):** Both tiers stay locked on their sector orientation; drones spawn anywhere across the frame (top-left, right, upper-center, strictly `AGL <= 1000 m`) and fly inward toward the camera (`0 - 75 deg` LOS).
-- **Dual full + cropped outputs per clip (`generate.py`):**
-  1. **Full frame:** `regular_full.mp4`, `eo_full.mp4`, `ir_full.mp4` + `labels_full/frame_XXXX.txt`.
-  2. **Static target-centered crop (`1024x1024` / `512x512`):** `regular.mp4`, `eo.mp4`, `ir.mp4` + `labels/frame_XXXX.txt` (fixed static tile around the drone midpoint, zero resize and zero camera shake).
+- **Fixed camera (no midpoint re-aiming):** Both tiers stay locked on their sector orientation; drones spawn anywhere across the frame (top-left, right, upper-center, strictly `AGL <= 1000 m`) and fly inward toward the camera (`0 - 30 deg` LOS, `cos(30) >= 0.87` closing component, no parallel flybys). Birds spawn in natural V/cluster flocks of **`1 - 15`** birds.
+- **Streamlined 3-video outputs per clip (`generate.py`):**
+  1. **Full frame RGB/EO:** `regular_full.mp4`, `eo_full.mp4` + `labels_full/frame_XXXX.txt`.
+  2. **Cropped IR tile (`512x512`):** `ir.mp4` + `labels/frame_XXXX.txt` (static target-centered tile, zero resize and zero camera shake).
 
 ---
 
@@ -189,13 +189,13 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 
 `background_mix` in `config.py` is split equally across 5 modes: **`sky` 20% / `horizon` 20% / `ground` 20% / `forest` 20% / `mountains` 20%**.
 
-### Forest (`20%`) & Approach Angle (`0 - 75 deg` Toward Camera)
+### Forest (`20%`) & Approach Angle (`0 - 30 deg` Toward Camera)
 
-- **Approach angle (`generate.py`):** Every clip flies **toward the camera** within a **`0 - 75 deg`** LOS angle difference (`approach_los_deg` logged in `metadata.json`, no 90 deg side-only flybys).
-- **Behind-drone / emerge placement (`sample_forest_layout()` in `rig.py`):** Trees are real local size **`1.0 - 2.5 m`** snapped to `ground.at(x, y)` in two 50/50 placements and two 50/50 patterns:
-  1. **`behind` (50%):** Trees spawn strictly behind the drone (`+2.5..8 m` past drone start) so the drone flies in front of / just above the tree backdrop.
-  2. **`emerge` (50%):** Drone starts right at the `1.8..3.5 m` treetops and climbs out toward the camera.
-  3. **`row` (50%):** `2` or `3` closely packed staggered rows (`1.1-1.7 m` spacing) forming a dense tree wall.
+- **Approach angle (`generate.py`):** Every clip flies **toward the camera** within a **`0 - 30 deg`** LOS angle difference (`approach_los_deg` logged in `metadata.json`, `sharp_turn` suppressed, no parallel/sideways flybys).
+- **Behind-drone / emerge placement (`sample_forest_layout()` in `rig.py`):** Trees are real **`5 - 15 m`** tall snapped/sunk `0.15 m` into `ground.at(x, y)` in two 50/50 placements and two 50/50 patterns:
+  1. **`behind` (50%):** Trees spawn strictly behind the drone (`+8..22 m` past drone start) so the drone flies in front of / just above the tree backdrop.
+  2. **`emerge` (50%):** Drone starts right at the `6..14 m` treetops and climbs out toward the camera.
+  3. **`row` (50%):** `2` or `3` staggered rows (`4.5-7.5 m` spacing) forming a dense tree wall.
   4. **`scattered` (50%):** Loose natural clumps + solo trees splattered organically across the hillside behind the drone.
 - **Real Sketchfab tree meshes:** `IsaacReplicatorBackend._init_forest_instancer()` loads [mountain_trees.usdz](file:///Users/egormac/Documents/skynet/python-simulator/app/datagen/assets_v2/meshes/trees/mountain_trees.usdz), auto-splits the multi-tree pack into individual prototypes (`pine`, `juniper`, `aspen`), grounds each at `z = 0`, and normalizes height to `1.0 m`. In IR, `/World/Forest` prims map to **`SEG_TREE = 2`** (`-1.5..+2.5 K`, cooler than rock and far cooler than the `+14..+38 K` drone).
 - **Always-blue sky:** `daytime_sky_blue_equirect.png` (`UsdLux.DomeLight` at `intensity = 650`, blue tint `(0.58, 0.80, 1.0)`) stays clear sky blue from zenith to nadir.

@@ -76,18 +76,17 @@ def test_stream_clip_to_disk_writes_both_full_wide_and_cropped_outputs(terrain, 
     clip_dir = tmp_path / "clip_sector"
     res = stream_clip_to_disk(clip_dir, spec=spec, cfg=cfg, ground=terrain, backend=backend, n_frames=10)
 
-    # Both full wide and cropped streams + both YOLO label directories exist
+    # Only full wide RGB/EO + cropped IR tile + both YOLO label directories exist
     for fname in (
         "regular_full.mp4",
         "eo_full.mp4",
-        "ir_full.mp4",
-        "regular.mp4",
-        "eo.mp4",
         "ir.mp4",
         "labels.npz",
         "metadata.json",
     ):
         assert (clip_dir / fname).exists(), f"missing {fname}"
+    for dropped in ("regular.mp4", "eo.mp4", "ir_full.mp4"):
+        assert not (clip_dir / dropped).exists(), f"should not write {dropped}"
 
     assert len(list((clip_dir / "labels").glob("frame_*.txt"))) == 10
     assert len(list((clip_dir / "labels_full").glob("frame_*.txt"))) == 10
@@ -97,5 +96,4 @@ def test_stream_clip_to_disk_writes_both_full_wide_and_cropped_outputs(terrain, 
     assert meta["sector_box_m"] == [5000.0, 5000.0, 1000.0]
     assert meta["camera_hfov_deg"] == pytest.approx(7.15, abs=0.05)
     assert meta["bucket_m"][0] >= 2000.0
-    assert meta["videos_full"] == ["regular_full.mp4", "eo_full.mp4", "ir_full.mp4"]
-    assert meta["videos"] == ["regular.mp4", "eo.mp4", "ir.mp4"]
+    assert meta["videos"] == ["regular_full.mp4", "eo_full.mp4", "ir.mp4"]

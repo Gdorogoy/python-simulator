@@ -100,9 +100,12 @@ def test_write_clip_bundle_creates_all_deliverables_on_disk(tmp_path, flat_groun
         attempts=attempts,
     )
 
-    assert (clip_dir / "regular.mp4").exists()
-    assert (clip_dir / "eo.mp4").exists()
+    assert (clip_dir / "regular_full.mp4").exists()
+    assert (clip_dir / "eo_full.mp4").exists()
     assert (clip_dir / "ir.mp4").exists()
+    assert not (clip_dir / "regular.mp4").exists()
+    assert not (clip_dir / "eo.mp4").exists()
+    assert not (clip_dir / "ir_full.mp4").exists()
     assert (clip_dir / "labels.npz").exists()
     assert (clip_dir / "metadata.json").exists()
     assert len(list((clip_dir / "labels").glob("frame_*.txt"))) == 6
@@ -160,3 +163,15 @@ def test_milestone_d_benchmark_and_pilot_audit(tmp_path, flat_ground):
     assert rep["min_in_crop_ratio"] >= MIN_CROP_CONTAINMENT
     assert rep["pass_gate"] is True
     assert (tmp_path / "pilot" / "pilot_report.json").exists()
+
+
+def test_approach_los_under_30_deg_and_bird_flocks_1_to_15(catalog):
+    cfg = DatagenConfig(sensor_tier="tier1")
+    specs = [sample_clip_spec(i, cfg, catalog, seed=1000 + i) for i in range(80)]
+    assert all(0.0 <= s.approach_los_deg <= 30.0 for s in specs)
+
+    bird_flocks = [s.flock_count for s in specs if s.class_name == "bird"]
+    assert len(bird_flocks) >= 5
+    assert all(1 <= n <= 15 for n in bird_flocks)
+    assert max(bird_flocks) >= 8, f"expected multi-bird flocks up to 15, got {bird_flocks}"
+    assert all(s.flock_count == 1 for s in specs if s.class_name == "quad")

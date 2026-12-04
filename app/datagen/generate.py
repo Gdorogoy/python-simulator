@@ -228,7 +228,12 @@ def sample_clip_spec(
     asset = candidates[int(rng.integers(0, len(candidates)))]
 
     span_m = float(rng.uniform(*asset.span_range_m))
-    flock_count = int(rng.integers(1, 6)) if class_name in ("bird", "decoy") else 1
+    if class_name == "bird":
+        flock_count = int(rng.integers(1, 16))  # 1-15 birds in a group
+    elif class_name == "decoy":
+        flock_count = int(rng.integers(1, 6))
+    else:
+        flock_count = 1
     flap_hz = (
         float(rng.uniform(*asset.flap_hz_range))
         if asset.flap_hz_range[1] > 0.0
@@ -242,7 +247,7 @@ def sample_clip_spec(
     forest_mode = ("emerge" if rng.random() < 0.5 else "behind") if bg_mode == "forest" else "none"
     forest_pattern = ("row" if rng.random() < 0.5 else "scattered") if bg_mode == "forest" else "none"
     approach_mode = "toward_camera"
-    approach_los_deg = float(rng.uniform(0.0, 75.0))
+    approach_los_deg = float(rng.uniform(0.0, 30.0))
 
     # Daytime-only sun state (clear daylight illumination; night/dusk deferred for later)
     sun = SunState(
@@ -289,6 +294,44 @@ def sample_clip_spec(
 
 
 # --- Function 2: simulate_clip_frames (with >= 95 % crop-containment check) ------------
+
+
+def _sample_flock_offsets(
+    flock_count: int, span_m: float, heading_rad: float, rng: np.random.Generator
+) -> list[np.ndarray]:
+    """Generate natural V/cluster flock offsets for 1-15 birds with clear visual separation."""
+    offsets: list[np.ndarray] = [np.zeros(3, dtype=np.float64)]
+    if flock_count <= 1:
+        return offsets
+    fwd = np.array([np.cos(heading_rad), np.sin(heading_rad), 0.0], dtype=np.float64)
+    right = np.array([-np.sin(heading_rad), np.cos(heading_rad), 0.0], dtype=np.float64)
+    up = np.array([0.0, 0.0, 1.0], dtype=np.float64)
+    use_v = bool(rng.random() < 0.5)
+    min_sep = max(2.5 * span_m, 2.2)
+    spacing = max(4.5 * span_m, 4.0)
+    for idx in range(1, flock_count):
+        placed = None
+        for _ in range(24):
+            if use_v:
+                rank = (idx + 1) // 2
+                side = 1.0 if (idx % 2 == 1) else -1.0
+                cand = (
+                    (-rank * spacing * 0.85 + float(rng.normal(0.0, 1.0))) * fwd
+                    + (side * rank * spacing + float(rng.normal(0.0, 1.2))) * right
+                    + float(rng.normal(0.0, 1.8)) * up
+                )
+            else:
+                spread_xy = max(5.5 * span_m, 5.0) * np.sqrt(max(flock_count, 2) / 3.0)
+                cand = (
+                    float(rng.normal(0.0, spread_xy * 0.7)) * fwd
+                    + float(rng.normal(0.0, spread_xy)) * right
+                    + float(rng.normal(0.0, 2.8)) * up
+                )
+            if all(float(np.linalg.norm(cand - prev)) >= min_sep for prev in offsets):
+                placed = cand
+                break
+        offsets.append(placed if placed is not None else cand)
+    return offsets
 
 
 def _class_velocity_mps(class_name: str, rng: np.random.Generator) -> np.ndarray:
@@ -394,9 +437,7 @@ def simulate_clip_frames(
         sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
         ground_thermal = make_ground_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
 
-        flock_offsets = [np.zeros(3, dtype=np.float64)]
-        for _ in range(1, spec.flock_count):
-            flock_offsets.append(rng.normal(0.0, 2.8 * spec.span_m, size=3))
+        flock_offsets = _sample_flock_offsets(spec.flock_count, spec.span_m, actor_yaw, rng)
 
         frames: list[RigFrame] = []
         track_xyz = np.zeros((n_frames, 3), dtype=np.float64)
@@ -561,11 +602,11 @@ def write_clip_bundle(
     regular_frames = [
         (f.regular_rgb if f.regular_rgb is not None else f.eo_rgb) for f in frames
     ]
-    eo_crops = [crop_square(f.eo_rgb, eo_ox, eo_oy, eo_crop) for f in frames]
+    eo_full_frames = [f.eo_rgb for f in frames]
     ir_crops = [crop_square(f.ir_u8, ir_ox, ir_oy, ir_crop) for f in frames]
 
-    _write_mp4_or_npz(clip_dir / "regular.mp4", regular_frames, cfg.fps)
-    _write_mp4_or_npz(clip_dir / "eo.mp4", eo_crops, cfg.fps)
+    _write_mp4_or_npz(clip_dir / "regular_full.mp4", regular_frames, cfg.fps)
+    _write_mp4_or_npz(clip_dir / "eo_full.mp4", eo_full_frames, cfg.fps)
     _write_mp4_or_npz(clip_dir / "ir.mp4", ir_crops, cfg.fps)
 
     cols: dict[str, list] = {
@@ -798,18 +839,18 @@ def _plan_clip_trajectory(
         start_xyz = np.array(spawn.xyz, dtype=np.float64)
         spawn_gnd = float(ground.at(start_xyz[0], start_xyz[1]))
         if is_forest and f_mode == "emerge":
-            # Start right inside/at the 1.0-2.5 m treetop canopy so the drone rises out from the trees
-            start_xyz[2] = spawn_gnd + float(rng.uniform(1.8, 3.5))
+            # Start right inside/at the 5-15 m treetop canopy so the drone rises out from the trees
+            start_xyz[2] = spawn_gnd + float(rng.uniform(6.0, 14.0))
         elif is_forest:
-            # Start just above/in front of the 1.0-2.5 m tree backdrop (as in user diagram)
-            start_xyz[2] = spawn_gnd + float(rng.uniform(3.0, 10.0))
+            # Start just above/in front of the 5-15 m tree backdrop
+            start_xyz[2] = spawn_gnd + float(rng.uniform(10.0, 22.0))
 
         speed_scale = 0.72 ** attempt
-        traj_min_agl = 1.8 if is_forest else 15.0
-        # Always fly toward the camera with a 0-75 deg LOS angle difference (no 90 deg side view)
+        traj_min_agl = 6.0 if is_forest else 15.0
+        # Always fly toward the camera within 0-30 deg LOS (never parallel/sideways)
         to_cam_yaw = float(np.arctan2(ptz.cam_xyz[1] - start_xyz[1], ptz.cam_xyz[0] - start_xyz[0]))
         side_sign = -1.0 if rng.random() < 0.5 else 1.0
-        los_rad = float(np.radians(np.clip(spec.approach_los_deg, 0.0, 75.0)))
+        los_rad = float(np.radians(np.clip(spec.approach_los_deg, 0.0, 30.0)))
         target_heading = to_cam_yaw + side_sign * los_rad
 
         if spec.class_name == "quad":
@@ -822,9 +863,18 @@ def _plan_clip_trajectory(
             )
             eff_locks = m_plan.lock_axes
             if set(eff_locks) in ({"x"}, {"y"}, {"x", "z"}, {"y", "z"}):
-                # Preserve altitude lock ("z") if present, while allowing 0-75 deg toward-camera heading
+                # Preserve altitude lock ("z") if present, while allowing 0-30 deg toward-camera heading
                 eff_locks = ("z",) if "z" in eff_locks else ()
-            m_plan = replace(m_plan, heading_rad=target_heading, lock_axes=eff_locks)
+            # Suppress sharp_turn (35-95 deg) and excessive lateral swing so trajectory stays inbound (<= 30 deg)
+            safe_nl = {"type": "none"} if m_plan.non_linear_act.get("type") == "sharp_turn" else m_plan.non_linear_act
+            safe_lat = float(np.clip(m_plan.d_lat_m, -10.0, 10.0))
+            m_plan = replace(
+                m_plan,
+                heading_rad=target_heading,
+                lock_axes=eff_locks,
+                d_lat_m=safe_lat,
+                non_linear_act=safe_nl,
+            )
             if is_forest and f_mode == "emerge":
                 free_z_locks = tuple(ax for ax in m_plan.lock_axes if ax != "z")
                 nl_act = {"type": "none"} if m_plan.non_linear_act.get("type") == "dive_pullup" else m_plan.non_linear_act
@@ -880,9 +930,7 @@ def _plan_clip_trajectory(
         mid_xyz = xyz[len(xyz) // 2]
         ir_tile = _target_tile_window(ptz, ir_opt, mid_xyz)
 
-        flock_offsets = [np.zeros(3, dtype=np.float64)]
-        for _ in range(1, spec.flock_count):
-            flock_offsets.append(rng.normal(0.0, 2.8 * spec.span_m, size=3))
+        flock_offsets = _sample_flock_offsets(spec.flock_count, spec.span_m, target_heading, rng)
 
         # Fast analytical containment check (0 GPU frames rendered) in both wide frame & static tile crop
         sim_ptz = ptz
@@ -966,13 +1014,9 @@ def stream_clip_to_disk(
     eo_ox, eo_oy, eo_crop = eo_tile.ox, eo_tile.oy, eo_tile.crop_px
     ir_ox, ir_oy, ir_crop = ir_tile.ox, ir_tile.oy, ir_tile.crop_px
 
-    # Full wide 5x5x1 km surveillance streams
+    # Only write full wide RGB/EO + cropped IR tile (no redundant eo/regular crops or ir_full)
     reg_full_writer = _StreamVideoWriter(clip_dir / "regular_full.mp4", cfg.fps)
     eo_full_writer = _StreamVideoWriter(clip_dir / "eo_full.mp4", cfg.fps)
-    ir_full_writer = _StreamVideoWriter(clip_dir / "ir_full.mp4", cfg.fps)
-    # Cropped square YOLO tile streams
-    reg_writer = _StreamVideoWriter(clip_dir / "regular.mp4", cfg.fps)
-    eo_writer = _StreamVideoWriter(clip_dir / "eo.mp4", cfg.fps)
     ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", cfg.fps)
 
     in_crop_flags: list[bool] = []
@@ -1019,10 +1063,6 @@ def stream_clip_to_disk(
             raw_reg = frame.regular_rgb if frame.regular_rgb is not None else frame.eo_rgb
             reg_full_writer.append(raw_reg)
             eo_full_writer.append(frame.eo_rgb)
-            ir_full_writer.append(frame.ir_u8)
-
-            reg_writer.append(crop_square(raw_reg, eo_ox, eo_oy, eo_crop))
-            eo_writer.append(crop_square(frame.eo_rgb, eo_ox, eo_oy, eo_crop))
             ir_writer.append(crop_square(frame.ir_u8, ir_ox, ir_oy, ir_crop))
 
             in_tile_frame = False
@@ -1054,9 +1094,6 @@ def stream_clip_to_disk(
     finally:
         reg_full_writer.close()
         eo_full_writer.close()
-        ir_full_writer.close()
-        reg_writer.close()
-        eo_writer.close()
         ir_writer.close()
 
     in_crop_ratio = float(np.mean(in_crop_flags)) if in_crop_flags else 0.0
@@ -1118,8 +1155,7 @@ def stream_clip_to_disk(
         "approach_mode": spec.approach_mode,
         "approach_los_deg": round(spec.approach_los_deg, 1),
         "span_m": round(spec.span_m, 3),
-        "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
-        "videos_full": ["regular_full.mp4", "eo_full.mp4", "ir_full.mp4"],
+        "videos": ["regular_full.mp4", "eo_full.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
         "ir_focal_mm": round(ir_opt.focal_mm, 2),
@@ -1237,9 +1273,6 @@ def render_inbound_verified_clip(
 
     reg_full_writer = _StreamVideoWriter(clip_dir / "regular_full.mp4", eff_cfg.fps)
     eo_full_writer = _StreamVideoWriter(clip_dir / "eo_full.mp4", eff_cfg.fps)
-    ir_full_writer = _StreamVideoWriter(clip_dir / "ir_full.mp4", eff_cfg.fps)
-    reg_writer = _StreamVideoWriter(clip_dir / "regular.mp4", eff_cfg.fps)
-    eo_writer = _StreamVideoWriter(clip_dir / "eo.mp4", eff_cfg.fps)
     ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", eff_cfg.fps)
 
     cols: dict[str, list] = {
@@ -1279,9 +1312,6 @@ def render_inbound_verified_clip(
             raw_reg = frame.regular_rgb if frame.regular_rgb is not None else frame.eo_rgb
             reg_full_writer.append(raw_reg)
             eo_full_writer.append(frame.eo_rgb)
-            ir_full_writer.append(frame.ir_u8)
-            reg_writer.append(crop_square(raw_reg, eo_ox, eo_oy, eo_crop))
-            eo_writer.append(crop_square(frame.eo_rgb, eo_ox, eo_oy, eo_crop))
             ir_writer.append(crop_square(frame.ir_u8, ir_ox, ir_oy, ir_crop))
 
             for track_id, class_id, cx, cy, bw, bh in frame.boxes:
@@ -1297,9 +1327,6 @@ def render_inbound_verified_clip(
     finally:
         reg_full_writer.close()
         eo_full_writer.close()
-        ir_full_writer.close()
-        reg_writer.close()
-        eo_writer.close()
         ir_writer.close()
 
     npz_cols = {
@@ -1328,7 +1355,7 @@ def render_inbound_verified_clip(
 
     saved_frames = extract_key_frames(
         clip_dir / "regular_full.mp4",
-        clip_dir / "ir_full.mp4",
+        clip_dir / "ir.mp4",
         clip_dir / "verify_frames",
     )
     gc.collect()

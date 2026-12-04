@@ -154,12 +154,12 @@ class SpawnPoint:
 
 
 TREE_MESH_DIR = Path(__file__).resolve().parent / "assets_v2" / "meshes" / "trees"
-TREE_HEIGHT_RANGE_M: tuple[float, float] = (1.0, 2.5)
+TREE_HEIGHT_RANGE_M: tuple[float, float] = (5.0, 15.0)
 
 
 @dataclass(frozen=True)
 class ForestLayout:
-    """Real-scale (1.0-2.5 m) trees placed behind the drone or around its launch point."""
+    """Real-scale (5-15 m) trees placed behind the drone or around its launch point."""
 
     positions_xyz: np.ndarray   # (N, 3) float32 world meters (tree base snapped to terrain)
     proto_indices: np.ndarray   # (N,) int32 prototype index (wrapped mod loaded prototypes)
@@ -403,7 +403,7 @@ def sample_forest_layout(
     n_rows: int | None = None,
     tree_count: int | None = None,
 ) -> ForestLayout:
-    """Place real-size (1.0-2.5 m) trees behind the drone ('behind') or around its launch ('emerge').
+    """Place real-size (5-15 m) trees behind the drone ('behind') or around its launch ('emerge').
 
     Supports two natural arrangements:
       - ``pattern="row"``: tight close-packed 2-3 staggered rows right across the view (dense backdrop).
@@ -426,41 +426,41 @@ def sample_forest_layout(
 
     if eff_placement == "behind":
         # Strictly behind the drone so the drone flies cleanly in front of / above the trees
-        d_start = r_horiz + float(rng.uniform(2.5, 8.0))
+        d_start = r_horiz + float(rng.uniform(8.0, 22.0))
     else:
         # Drone starts right at/within the front edge of the trees and flies out toward the camera
-        d_start = max(r_horiz - float(rng.uniform(2.0, 5.0)), 40.0)
+        d_start = max(r_horiz - float(rng.uniform(4.0, 10.0)), 40.0)
 
-    half_w = float(np.clip(0.14 * r_horiz, 16.0, 42.0))
+    half_w = float(np.clip(0.18 * r_horiz, 45.0, 160.0))
     dist_list: list[float] = []
     lat_list: list[float] = []
 
     if eff_pattern == "row":
         rows = int(rng.integers(2, 4)) if n_rows is None else max(int(n_rows), 2)
-        row_spacing = float(rng.uniform(1.6, 2.6))
-        col_spacing = float(rng.uniform(1.1, 1.7))
+        row_spacing = float(rng.uniform(5.5, 9.0))
+        col_spacing = float(rng.uniform(4.5, 7.5))
         cols = np.arange(-half_w, half_w + 1e-6, col_spacing, dtype=np.float64)
         for r_idx in range(rows):
             stagger = 0.5 * col_spacing if (r_idx % 2 == 1) else 0.0
             row_d = d_start + r_idx * row_spacing
             for c_lat in cols:
-                d_j = max(row_d + float(rng.uniform(-0.35, 0.35)), d_start)
-                l_j = float(c_lat) + stagger + float(rng.uniform(-0.35, 0.35))
+                d_j = max(row_d + float(rng.uniform(-1.2, 1.2)), d_start)
+                l_j = float(c_lat) + stagger + float(rng.uniform(-1.2, 1.2))
                 dist_list.append(d_j)
                 lat_list.append(l_j)
     else:
         # Splattered naturally here and there: loose sub-clumps + solo scattered trees behind the drone
         rows = 0
-        depth_span = float(rng.uniform(35.0, 75.0))
-        n_clumps = int(rng.integers(10, 17))
+        depth_span = float(rng.uniform(60.0, 140.0))
+        n_clumps = int(rng.integers(8, 15))
         for _ in range(n_clumps):
             cd = d_start + float(rng.uniform(0.0, depth_span))
             cl = float(rng.uniform(-half_w, half_w))
             k = int(rng.integers(3, 8))
             for _ in range(k):
-                dist_list.append(max(cd + float(rng.normal(0.0, 2.2)), d_start))
-                lat_list.append(cl + float(rng.normal(0.0, 2.5)))
-        n_solo = int(rng.integers(40, 75))
+                dist_list.append(max(cd + float(rng.normal(0.0, 6.0)), d_start))
+                lat_list.append(cl + float(rng.normal(0.0, 7.0)))
+        n_solo = int(rng.integers(25, 50))
         for _ in range(n_solo):
             dist_list.append(d_start + float(rng.uniform(0.0, depth_span)))
             lat_list.append(float(rng.uniform(-half_w * 1.15, half_w * 1.15)))
@@ -475,10 +475,10 @@ def sample_forest_layout(
     n = len(dist_along)
     tx = cam_x + dist_along * fx + lat * rx
     ty = cam_y + dist_along * fy + lat * ry
-    tz = np.asarray(ground.at(tx, ty), dtype=np.float64)
+    tz = np.asarray(ground.at(tx, ty), dtype=np.float64) - 0.15  # sink base slightly so trunks touch terrain
 
     lo_h, hi_h = float(tree_height_range_m[0]), float(tree_height_range_m[1])
-    sz = rng.uniform(lo_h, hi_h, size=n)  # canonical 1.0 m prototype -> exact 1.0..2.5 m tall
+    sz = rng.uniform(lo_h, hi_h, size=n)  # canonical 1.0 m prototype -> exact 5..15 m tall
     sx = sz * rng.uniform(0.85, 1.15, size=n)
     sy = sz * rng.uniform(0.85, 1.15, size=n)
 

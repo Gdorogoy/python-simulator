@@ -53,18 +53,18 @@ def test_forest_placement_and_patterns_behind_or_emerge(terrain, placement, patt
         assert layout.n_rows in (2, 3)
     else:
         assert layout.n_rows == 0
-    # Real local tree height strictly in 1.0 - 2.5 m
-    assert np.all(layout.scales_xyz[:, 2] >= 1.0 - 1e-5)
-    assert np.all(layout.scales_xyz[:, 2] <= 2.5 + 1e-5)
+    # Real local tree height strictly in 5.0 - 15.0 m
+    assert np.all(layout.scales_xyz[:, 2] >= 5.0 - 1e-5)
+    assert np.all(layout.scales_xyz[:, 2] <= 15.0 + 1e-5)
     along_x = layout.positions_xyz[:, 0] - cam_xyz[0]
     if placement == "behind":
-        assert np.all(along_x >= 800.0 + 2.0)
+        assert np.all(along_x >= 800.0 + 7.5)
     else:
-        assert np.all(along_x >= 794.0)
+        assert np.all(along_x >= 789.0)
         assert layout.d_end_m > 800.0
-    # Every tree base snaps cleanly to terrain height
+    # Every tree base sinks cleanly 0.15 m into terrain height so trunks touch ground
     gnd = np.asarray(terrain.at(layout.positions_xyz[:, 0], layout.positions_xyz[:, 1]), dtype=np.float32)
-    assert np.allclose(layout.positions_xyz[:, 2], gnd, atol=1e-2)
+    assert np.allclose(layout.positions_xyz[:, 2], gnd - 0.15, atol=1e-2)
 
 
 def test_daytime_sky_equirect_is_always_blue():
@@ -183,9 +183,12 @@ def test_stream_clip_to_disk_writes_forest_metadata(terrain, tmp_path):
     assert meta["forest_mode"] == "emerge"
     assert meta["forest_pattern"] in ("row", "scattered")
     assert meta["forest_start_frac"] >= 0.90
-    assert (res.clip_dir / "regular.mp4").exists()
-    assert (res.clip_dir / "eo.mp4").exists()
+    assert (res.clip_dir / "regular_full.mp4").exists()
+    assert (res.clip_dir / "eo_full.mp4").exists()
     assert (res.clip_dir / "ir.mp4").exists()
+    assert not (res.clip_dir / "regular.mp4").exists()
+    assert not (res.clip_dir / "eo.mp4").exists()
+    assert not (res.clip_dir / "ir_full.mp4").exists()
 
 
 def test_tree_thermal_signature_is_cooler_than_drone_and_sunlit_rock():

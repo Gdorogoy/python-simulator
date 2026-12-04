@@ -189,7 +189,11 @@ def test_render_inbound_verified_clip_end_to_end(tmp_path) -> None:
     )
     assert report.pass_all
     assert (clip_dir / "regular_full.mp4").exists()
-    assert (clip_dir / "ir_full.mp4").exists()
+    assert (clip_dir / "eo_full.mp4").exists()
+    assert (clip_dir / "ir.mp4").exists()
+    assert not (clip_dir / "regular.mp4").exists()
+    assert not (clip_dir / "eo.mp4").exists()
+    assert not (clip_dir / "ir_full.mp4").exists()
     assert (clip_dir / "inbound_metrics.json").exists()
     assert (clip_dir / "inbound_metrics.csv").exists()
 
