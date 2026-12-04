@@ -29,6 +29,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 SEG_SKY = 0
 SEG_GROUND = 1
 SEG_TREE = 2
+SEG_TREE_TRUNK = 3
 SEG_QUAD_ROTOR = 110
 SEG_QUAD_FRAME = 111
 SEG_BIRD_CORE = 120
@@ -37,9 +38,10 @@ SEG_FIXED_WING_EXHAUST = 130
 SEG_DECOY = 140
 
 # Physical constants of the model (not of the sensor).
-SOLAR_GAIN_K = 25.0        # rock face perpendicular to a zenith sun
-TREE_SOLAR_GAIN_K = 4.0    # living foliage stays cool via transpiration (far cooler than rock/drone)
-SKY_DEPRESSION_K = 20.0    # clear sky reads colder than the air
+SOLAR_GAIN_K = 25.0          # rock face perpendicular to a zenith sun
+TREE_SOLAR_GAIN_K = 3.5      # living canopy stays mid-grey via transpiration (cooler than rock/drone)
+TREE_TRUNK_SOLAR_GAIN_K = 5.5  # bark/trunk slightly warmer than canopy leaves
+SKY_DEPRESSION_K = 20.0      # clear sky reads colder than the air
 SHIMMER_MIN_FOCAL_MM = 300.0
 SHIMMER_BASE_PX = 1.5
 
@@ -100,6 +102,7 @@ class WhiteHot:
 DEFAULT_MATERIALS: dict[int, ThermalMaterial] = {
     SEG_GROUND: ThermalMaterial(epsilon=0.92, delta_t_k=0.0, inertia_k=6.0),
     SEG_TREE: ThermalMaterial(epsilon=0.97, delta_t_k=-1.5, inertia_k=0.0),
+    SEG_TREE_TRUNK: ThermalMaterial(epsilon=0.95, delta_t_k=1.0, inertia_k=1.0),
     SEG_QUAD_ROTOR: ThermalMaterial(epsilon=0.95, delta_t_k=35.0),
     SEG_QUAD_FRAME: ThermalMaterial(epsilon=0.85, delta_t_k=2.0),
     SEG_BIRD_CORE: ThermalMaterial(epsilon=0.98, delta_t_k=12.0),
@@ -201,6 +204,28 @@ def make_sky_thermal_field(
     return (horizon_grad + cloud_amp_k * wisps).astype(np.float32)
 
 
+def make_ground_thermal_field(
+    shape: tuple[int, int],
+    rng: np.random.Generator,
+    *,
+    amp_k: float = 3.2,
+) -> np.ndarray:
+    """Zero-mean multi-scale grass/dirt thermal texture for ground pixels (prevents flat grey ground)."""
+    h, w = shape
+    field = np.zeros((h, w), dtype=np.float32)
+    yy = np.arange(h, dtype=np.float32)
+    xx = np.arange(w, dtype=np.float32)
+    for scale_px, weight in ((48.0, 0.48), (16.0, 0.32), (5.0, 0.20)):
+        gh = max(int(np.ceil(h / scale_px)) + 2, 3)
+        gw = max(int(np.ceil(w / scale_px)) + 2, 3)
+        coarse = rng.normal(0.0, 1.0, size=(gh, gw)).astype(np.float32)
+        grid = np.meshgrid(yy / scale_px, xx / scale_px, indexing="ij")
+        field += weight * map_coordinates(coarse, grid, order=1, mode="wrap")
+    field = field - float(field.mean())
+    std = max(float(field.std()), 1e-6)
+    return (field * (amp_k / (2.0 * std))).astype(np.float32)
+
+
 def _compose_ir_cuda(
     seg: np.ndarray,
     normals: np.ndarray,
@@ -217,6 +242,8 @@ def _compose_ir_cuda(
     wht: WhiteHot,
     enable_shimmer: bool,
     sky_thermal_offset_k: np.ndarray | None,
+    ground_thermal_offset_k: np.ndarray | None,
+    canopy_noise_sigma_k: float,
     psf_sigma_px: float,
     debug: bool,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
@@ -246,10 +273,22 @@ def _compose_ir_cuda(
             inertia[m] = float(mat.inertia_k)
 
     t = float(sun.t_amb_k) + float(sun.solar_weight) * (SOLAR_GAIN_K * cos_inc + inertia)
+    if ground_thermal_offset_k is not None and ground_thermal_offset_k.shape == seg.shape:
+        gnd_off = torch.from_numpy(np.ascontiguousarray(ground_thermal_offset_k, dtype=np.float32)).to(dev)
+        t = torch.where(seg_t == SEG_GROUND, t + gnd_off, t)
     is_tree = seg_t == SEG_TREE
     if is_tree.any():
         t_tree = float(sun.t_amb_k) + dt + float(sun.solar_weight) * (TREE_SOLAR_GAIN_K * cos_inc)
+        if canopy_noise_sigma_k > 0.0:
+            leaf_seed = int(rng.integers(0, 2**31 - 1))
+            gen_leaf = torch.Generator(device=dev).manual_seed(leaf_seed)
+            leaf_noise = torch.empty_like(t).normal_(0.0, float(canopy_noise_sigma_k), generator=gen_leaf)
+            t_tree = t_tree + leaf_noise
         t = torch.where(is_tree, t_tree, t)
+    is_trunk = seg_t == SEG_TREE_TRUNK
+    if is_trunk.any():
+        t_trunk = float(sun.t_amb_k) + dt + float(sun.solar_weight) * (TREE_TRUNK_SOLAR_GAIN_K * cos_inc + inertia)
+        t = torch.where(is_trunk, t_trunk, t)
     is_sky = seg_t == SEG_SKY
     t = torch.where(seg_t >= 100, float(sun.t_amb_k) + dt, t)
 
@@ -320,6 +359,8 @@ def compose_ir(
     wht: WhiteHot | None = None,
     enable_shimmer: bool = True,
     sky_thermal_offset_k: np.ndarray | None = None,
+    ground_thermal_offset_k: np.ndarray | None = None,
+    canopy_noise_sigma_k: float = 2.0,
     psf_sigma_px: float = 0.0,
     debug: bool = False,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
@@ -354,6 +395,8 @@ def compose_ir(
                     wht=wht,
                     enable_shimmer=enable_shimmer,
                     sky_thermal_offset_k=sky_thermal_offset_k,
+                    ground_thermal_offset_k=ground_thermal_offset_k,
+                    canopy_noise_sigma_k=canopy_noise_sigma_k,
                     psf_sigma_px=psf_sigma_px,
                     debug=debug,
                 )
@@ -366,9 +409,18 @@ def compose_ir(
     eps, delta_t, inertia = _material_fields(seg, materials)
     solar = sun.solar_weight
     t = sun.t_amb_k + solar * (SOLAR_GAIN_K * cos_inc + inertia)
+    if ground_thermal_offset_k is not None and ground_thermal_offset_k.shape == seg.shape:
+        t = np.where(seg == SEG_GROUND, t + ground_thermal_offset_k, t)
     is_tree = seg == SEG_TREE
     if is_tree.any():
-        t = np.where(is_tree, sun.t_amb_k + delta_t + solar * (TREE_SOLAR_GAIN_K * cos_inc), t)
+        t_tree = sun.t_amb_k + delta_t + solar * (TREE_SOLAR_GAIN_K * cos_inc)
+        if canopy_noise_sigma_k > 0.0:
+            t_tree = t_tree + rng.normal(0.0, canopy_noise_sigma_k, size=seg.shape).astype(np.float32)
+        t = np.where(is_tree, t_tree, t)
+    is_trunk = seg == SEG_TREE_TRUNK
+    if is_trunk.any():
+        t_trunk = sun.t_amb_k + delta_t + solar * (TREE_TRUNK_SOLAR_GAIN_K * cos_inc + inertia)
+        t = np.where(is_trunk, t_trunk, t)
 
     # 2. targets: base mesh temperature, plus any position-based +K hotspots from the asset JSON.
     is_sky = seg == SEG_SKY

@@ -204,3 +204,20 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 
 - **Valley-to-peak framing (`generate.py`):** Unlike other modes (which place the camera on a high hill via `argmax`), `mountains` places the camera in a **valley (`argmin`)** and probes 16 azimuths at `1.8-2.8 km` to aim directly into the tallest Galilee ridge behind the drone.
 - **Jagged rock crag instancer (`rig.py`):** `IsaacReplicatorBackend` builds 3 faceted Z-up rocky peak `UsdGeom.Mesh` prototypes (`/World/Mountains/Prototypes/{SpirePeak,RidgeWall,CliffMassif}`, canonical `100 m` height in limestone, sandstone, and slate) inside `/World/Mountains/CragInstancer`. `sample_mountain_layout()` places ~48 crags strictly **behind the drone** (`1.18x..1.95x` range, bases sunk `18 m` into slopes so they never float) and logs `mountain_peak_elev_deg` in `metadata.json`. Emptied on non-mountain clips (`0` GPU cost).
+
+---
+
+## Verified Inbound Drone-Toward-Camera Mode (`inbound.py` + `--verify-inbound`)
+
+Close-range inbound verification enforces all real-footage Counter-UAS geometry and rendering checks and fails hard if any check fails:
+
+1. **Flight geometry (`inbound.py`):**
+   - Fixed level camera (`roll == 0`, `pitch in [0, 10] deg`, `HFOV in [40, 70] deg` via `tier1` `53.13 deg` wide optics).
+   - Drone spawns at `R0 = 80 - 150 m`, lateral offset `<= 15 deg` off camera axis, velocity aimed at camera + `0 - 5 m` offset (`alpha in [0, 30] deg`, closing speed `|v|*cos(alpha) in [3, 10] m/s`, range strictly decreasing, bearing rate `< 3 deg/s`).
+   - Drone body yaw tracks velocity (`< 15 deg` error) with `5 - 15 deg` forward nose-down pitch and subtle wobble.
+2. **Clustered real trees + textured parallax ground (`rig.py`, `ir_composite.py`):**
+   - `sample_inbound_forest_layout()`: `20 - 60` real Sketchfab trees (`5 - 15 m` tall) in clusters across `20 - 200 m` depth with trunks grounded at `z = ground - 0.15 m`.
+   - `configure_near_ground()`: `64x64` height-noise displaced foreground mesh (`0 - 240 m`) textured with `terrain_grass_dirt.png` for visible ground parallax.
+   - IR signatures: cold sky (`SEG_SKY`), textured grass/dirt ground (`make_ground_thermal_field()`), mid-grey canopy with per-leaf noise (`SEG_TREE = 2`, `sigma = 2.0 K`), slightly warmer trunks (`SEG_TREE_TRUNK = 3`), hot drone (`+14..+35 K`).
+3. **Hard per-frame verification & frame extraction (`generate.py --verify-inbound`):**
+   - Logs per-frame `inbound_metrics.csv` + summary `inbound_metrics.json`, aborts non-zero if any of the 10 checks fail, renders RGB (`regular_full.mp4`) + IR (`ir_full.mp4`), and extracts `verify_frames/{rgb,ir}_{000,050,100}.png`.

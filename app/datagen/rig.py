@@ -30,6 +30,7 @@ from app.datagen.ir_composite import (
     SEG_GROUND,
     SEG_SKY,
     SEG_TREE,
+    SEG_TREE_TRUNK,
     Hotspot2D,
     SunState,
     ThermalMaterial,
@@ -501,6 +502,93 @@ def sample_forest_layout(
     )
 
 
+def sample_inbound_forest_layout(
+    ground: GroundZ,
+    ptz: PTZState,
+    target_xyz: Sequence[float],
+    *,
+    rng: np.random.Generator | None = None,
+    tree_count: int | None = None,
+    height_range_m: tuple[float, float] = (5.0, 15.0),
+    depth_range_m: tuple[float, float] = (20.0, 200.0),
+) -> ForestLayout:
+    """Place 20-60 real trees (5-15 m tall) in natural clusters at 20-200 m depth.
+
+    Trunks touch the ground (`z = ground - 0.15 m`); a narrow corridor along the foreground
+    camera-to-drone ray stays open so the approaching drone stays unobstructed.
+    """
+    rng = np.random.default_rng() if rng is None else rng
+    cam_x, cam_y = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1])
+    fx, fy = float(np.cos(ptz.yaw_rad)), float(np.sin(ptz.yaw_rad))
+    rx, ry = -fy, fx
+
+    dx_t = float(target_xyz[0]) - cam_x
+    dy_t = float(target_xyz[1]) - cam_y
+    r_target = max(float(np.hypot(dx_t, dy_t)), 60.0)
+    lat_target = dx_t * rx + dy_t * ry
+
+    n_trees = int(rng.integers(28, 56)) if tree_count is None else int(np.clip(tree_count, 20, 60))
+    d_lo, d_hi = float(depth_range_m[0]), float(depth_range_m[1])
+    n_clusters = int(rng.integers(4, 8))
+
+    dist_list: list[float] = []
+    lat_list: list[float] = []
+    # Build natural clusters at varied depths 20-200 m across the camera's 40-70 deg cone
+    cluster_depths = np.linspace(d_lo + 8.0, d_hi - 10.0, n_clusters) + rng.uniform(-6.0, 6.0, size=n_clusters)
+    for ci, cd in enumerate(cluster_depths):
+        cd = float(np.clip(cd, d_lo, d_hi))
+        max_lat = 0.48 * cd
+        # Alternate left/right clusters in foreground; full width behind the drone
+        if cd < r_target:
+            side = -1.0 if (ci % 2 == 0) else 1.0
+            cl = side * float(rng.uniform(max(10.0, 0.16 * cd), max(16.0, 0.44 * cd)))
+        else:
+            cl = float(rng.uniform(-max_lat, max_lat))
+        k = max(n_trees // n_clusters, 3)
+        for _ in range(k):
+            if len(dist_list) >= n_trees:
+                break
+            td = float(np.clip(cd + rng.normal(0.0, 7.5), d_lo, d_hi))
+            tl = float(np.clip(cl + rng.normal(0.0, 7.0), -0.52 * td, 0.52 * td))
+            # Keep narrow foreground sightline lane clear in front of drone
+            if td < r_target - 4.0 and abs(tl - lat_target * (td / r_target)) < 8.5:
+                tl += 10.0 if tl >= 0.0 else -10.0
+            dist_list.append(td)
+            lat_list.append(tl)
+
+    while len(dist_list) < n_trees:
+        td = float(rng.uniform(d_lo, d_hi))
+        tl = float(rng.uniform(-0.48 * td, 0.48 * td))
+        if td < r_target - 4.0 and abs(tl - lat_target * (td / r_target)) < 8.5:
+            tl += 10.0 if tl >= 0.0 else -10.0
+        dist_list.append(td)
+        lat_list.append(tl)
+
+    dist_along = np.asarray(dist_list[:n_trees], dtype=np.float64)
+    lat = np.asarray(lat_list[:n_trees], dtype=np.float64)
+    tx = cam_x + dist_along * fx + lat * rx
+    ty = cam_y + dist_along * fy + lat * ry
+    # Slight 0.15 m sink guarantees trunks firmly touch sloped terrain with zero air gap
+    tz = np.asarray(ground.at(tx, ty), dtype=np.float64) - 0.15
+
+    sz = rng.uniform(float(height_range_m[0]), float(height_range_m[1]), size=n_trees)
+    sx = sz * rng.uniform(0.85, 1.15, size=n_trees)
+    sy = sz * rng.uniform(0.85, 1.15, size=n_trees)
+
+    return ForestLayout(
+        positions_xyz=np.stack([tx, ty, tz], axis=-1).astype(np.float32),
+        proto_indices=rng.integers(0, 12, size=n_trees, dtype=np.int32),
+        scales_xyz=np.stack([sx, sy, sz], axis=-1).astype(np.float32),
+        yaw_rad=rng.uniform(0.0, 2.0 * np.pi, size=n_trees).astype(np.float32),
+        start_frac=float(np.min(dist_along)) / r_target,
+        d_start_m=float(np.min(dist_along)),
+        d_end_m=float(np.max(dist_along)),
+        n_rows=0,
+        pattern="clusters",
+        placement="inbound",
+    )
+
+
 def sample_mountain_layout(
     ground: GroundZ,
     ptz: PTZState,
@@ -645,6 +733,8 @@ def render_rig_frame(
     fpn: np.ndarray | None = None,
     enable_shimmer: bool = True,
     sky_thermal_offset_k: np.ndarray | None = None,
+    ground_thermal_offset_k: np.ndarray | None = None,
+    canopy_noise_sigma_k: float = 2.0,
     psf_sigma_px: float = 0.65,
     apply_eo_haze: bool = True,
     return_temp: bool = True,
@@ -703,6 +793,8 @@ def render_rig_frame(
         focal_mm=ir_optics.focal_mm,
         enable_shimmer=enable_shimmer,
         sky_thermal_offset_k=sky_thermal_offset_k,
+        ground_thermal_offset_k=ground_thermal_offset_k,
+        canopy_noise_sigma_k=canopy_noise_sigma_k,
         psf_sigma_px=psf_sigma_px,
         rng=rng,
         debug=return_temp,
@@ -877,7 +969,7 @@ class SyntheticRigBackend:
         bark_color = np.array([76, 56, 38], dtype=np.uint8)
         for _, x_c, y_bot, w_px, h_px, proto in projected:
             # Trunk
-            tw = max(w_px // 5, 1)
+            tw = max(w_px // 12, 1)
             th = max(h_px // 3, 1)
             tx1, tx2 = max(x_c - tw, 0), min(x_c + tw + 1, w)
             ty1, ty2 = max(y_bot - th, 0), min(y_bot + 1, h)
@@ -921,12 +1013,26 @@ class SyntheticRigBackend:
             projected.append((d_m, x_c, y_bot, w_px, h_px))
         projected.sort(key=lambda item: item[0], reverse=True)
         for d_m, x_c, y_bot, w_px, h_px in projected:
-            cy1, cy2 = max(y_bot - h_px, 0), min(y_bot + 1, h)
-            cx1, cx2 = max(x_c - max(w_px // 2, 1), 0), min(x_c + max(w_px // 2, 1) + 1, w)
-            if cy2 > cy1 and cx2 > cx1:
-                seg[cy1:cy2, cx1:cx2] = SEG_TREE
-                depth[cy1:cy2, cx1:cx2] = np.minimum(depth[cy1:cy2, cx1:cx2], float(d_m))
-                normals[cy1:cy2, cx1:cx2] = (0.25, -0.35, 0.88)
+            th = max(h_px // 3, 1)
+            tw = max(w_px // 12, 1)
+            # Tapered canopy (mid-grey with per-leaf noise)
+            cy1, cy2 = max(y_bot - h_px, 0), min(y_bot - th + 1, h)
+            half_w = max(w_px // 2, 1)
+            for row in range(cy1, cy2):
+                frac = (row - (y_bot - h_px)) / max(h_px - th, 1)
+                span = max(int(round(half_w * (0.20 + 0.85 * frac))), 1)
+                cx1, cx2 = max(x_c - span, 0), min(x_c + span + 1, w)
+                if cx2 > cx1:
+                    seg[row, cx1:cx2] = SEG_TREE
+                    depth[row, cx1:cx2] = np.minimum(depth[row, cx1:cx2], float(d_m))
+                    normals[row, cx1:cx2] = (0.25, -0.35, 0.88)
+            # Trunk (slightly warmer than canopy)
+            ty1, ty2 = max(y_bot - th, 0), min(y_bot + 1, h)
+            tx1, tx2 = max(x_c - tw, 0), min(x_c + tw + 1, w)
+            if ty2 > ty1 and tx2 > tx1:
+                seg[ty1:ty2, tx1:tx2] = SEG_TREE_TRUNK
+                depth[ty1:ty2, tx1:tx2] = np.minimum(depth[ty1:ty2, tx1:tx2], float(d_m))
+                normals[ty1:ty2, tx1:tx2] = (0.15, -0.20, 0.96)
 
     def _rasterize_actors(
         self, ptz: PTZState, optics: Optics, actors: Sequence[RigActor]
@@ -1009,12 +1115,23 @@ class SyntheticRigBackend:
         sky_horiz = np.array([96.0, 168.0, 240.0], dtype=np.float32)
         rgb[:horizon] = np.round((1.0 - sky_t) * sky_zenith + sky_t * sky_horiz).astype(np.uint8)
 
-        # Galilee limestone ridges -> olive earth -> green wadi floor
+        # Textured grass/dirt ground plane (perspective-scaled olive grass & dirt patches, never flat)
         gnd_rows = max(h - horizon, 1)
-        gnd_t = np.linspace(0.0, 1.0, gnd_rows, dtype=np.float32)[:, None, None]
-        ridge_tan = np.array([168.0, 156.0, 132.0], dtype=np.float32)
-        olive_earth = np.array([112.0, 106.0, 74.0], dtype=np.float32)
-        rgb[horizon:] = np.round((1.0 - gnd_t) * ridge_tan + gnd_t * olive_earth).astype(np.uint8)
+        gnd_t = np.linspace(0.0, 1.0, gnd_rows, dtype=np.float32)[:, None]
+        ridge_tan = np.array([148.0, 140.0, 108.0], dtype=np.float32)
+        olive_grass = np.array([86.0, 104.0, 62.0], dtype=np.float32)
+        dirt_brown = np.array([124.0, 106.0, 76.0], dtype=np.float32)
+        u_grid = np.linspace(-1.0, 1.0, w, dtype=np.float32)[None, :]
+        inv_z = 1.0 / (0.04 + gnd_t)
+        wx = u_grid * inv_z * 3.5 + float(np.cos(ptz.yaw_rad))
+        wy = inv_z * 3.5 + float(np.sin(ptz.yaw_rad))
+        patch = 0.5 + 0.5 * (
+            0.55 * np.sin(wx * 2.7 + wy * 1.9) * np.cos(wx * 1.3 - wy * 2.4)
+            + 0.45 * np.sin(wx * 7.1 - wy * 5.3)
+        )
+        base_gnd = (1.0 - gnd_t[..., None]) * ridge_tan + gnd_t[..., None] * olive_grass
+        textured = (1.0 - 0.42 * patch[..., None]) * base_gnd + (0.42 * patch[..., None]) * dirt_brown
+        rgb[horizon:] = np.clip(np.round(textured), 0, 255).astype(np.uint8)
         self._draw_synthetic_mountains_eo(rgb, ptz, optics)
         self._draw_synthetic_forest_eo(rgb, ptz, optics)
 
@@ -1196,6 +1313,115 @@ class IsaacReplicatorBackend:
         self._last_step_key: tuple | None = None
         self._forest_instancer = self._init_forest_instancer()
         self._mountain_instancer = self._init_mountain_instancer()
+        self._near_ground_mat = self._create_ground_texture_material()
+        self._near_ground_mesh = None
+
+    @staticmethod
+    def _ensure_ground_texture() -> Path:
+        """Generate a seamless 512x512 grass/dirt/pebble albedo PNG for textured near-ground parallax."""
+        from imageio.v3 import imwrite
+
+        tex_path = Path(__file__).resolve().parent / "assets" / "terrain_grass_dirt.png"
+        if tex_path.exists():
+            return tex_path
+
+        size = 512
+        rng = np.random.default_rng(2026)
+        grid = np.linspace(0.0, 2.0 * np.pi, size, endpoint=False, dtype=np.float32)
+        yy, xx = np.meshgrid(grid, grid, indexing="ij")
+        # Multi-frequency tileable organic grass/dirt blotches
+        f = np.zeros((size, size), dtype=np.float32)
+        for freq, amp in ((2.0, 0.35), (5.0, 0.28), (11.0, 0.20), (23.0, 0.12), (47.0, 0.05)):
+            ph1, ph2 = float(rng.uniform(0, 6.28)), float(rng.uniform(0, 6.28))
+            f += amp * (0.5 + 0.5 * np.sin(freq * xx + ph1) * np.cos(freq * yy + ph2))
+        grain = rng.normal(0.0, 0.06, size=(size, size)).astype(np.float32)
+        t = np.clip(f + grain, 0.0, 1.0)[..., None]
+
+        grass = np.array([76.0, 98.0, 52.0], dtype=np.float32)
+        dirt = np.array([134.0, 114.0, 82.0], dtype=np.float32)
+        img = np.clip(np.round((1.0 - t) * grass + t * dirt), 0, 255).astype(np.uint8)
+        tex_path.parent.mkdir(parents=True, exist_ok=True)
+        imwrite(tex_path, img)
+        return tex_path
+
+    def _create_ground_texture_material(self):
+        """Create a UsdPreviewSurface material bound to `terrain_grass_dirt.png` via `st` UVs."""
+        Gf, Sdf, UsdShade = self._Gf, self._Sdf, self._UsdShade
+        tex_path = self._ensure_ground_texture()
+        mat_path = "/World/Materials/NearGroundGrassDirt"
+        mat = UsdShade.Material.Define(self.stage, Sdf.Path(mat_path))
+        shader = UsdShade.Shader.Define(self.stage, Sdf.Path(f"{mat_path}/Shader"))
+        shader.CreateIdAttr("UsdPreviewSurface")
+        shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.94)
+        shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
+
+        st_reader = UsdShade.Shader.Define(self.stage, Sdf.Path(f"{mat_path}/STReader"))
+        st_reader.CreateIdAttr("UsdPrimvarReader_float2")
+        st_reader.CreateInput("varname", Sdf.ValueTypeNames.Token).Set("st")
+
+        tex = UsdShade.Shader.Define(self.stage, Sdf.Path(f"{mat_path}/DiffuseTex"))
+        tex.CreateIdAttr("UsdUVTexture")
+        tex.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(Sdf.AssetPath(tex_path.as_posix()))
+        tex.CreateInput("wrapS", Sdf.ValueTypeNames.Token).Set("repeat")
+        tex.CreateInput("wrapT", Sdf.ValueTypeNames.Token).Set("repeat")
+        tex.CreateInput("sourceColorSpace", Sdf.ValueTypeNames.Token).Set("sRGB")
+        tex.CreateInput("st", Sdf.ValueTypeNames.Float2).ConnectToSource(st_reader.ConnectableAPI(), "result")
+
+        shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).ConnectToSource(
+            tex.ConnectableAPI(), "rgb"
+        )
+        mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
+        return mat
+
+    def configure_near_ground(self, cam_xyz: Sequence[float], yaw_rad: float) -> None:
+        """Place a high-res textured grass/dirt mesh with slight height noise across 0-240 m foreground."""
+        Gf, Sdf, UsdGeom, UsdShade, Vt = self._Gf, self._Sdf, self._UsdGeom, self._UsdShade, self._Vt
+        nx, ny = 64, 64
+        fx, fy = float(np.cos(yaw_rad)), float(np.sin(yaw_rad))
+        rx, ry = -fy, fx
+        cx, cy = float(cam_xyz[0]), float(cam_xyz[1])
+
+        u_dist = np.linspace(-20.0, 240.0, ny, dtype=np.float64)
+        v_lat = np.linspace(-150.0, 150.0, nx, dtype=np.float64)
+        uu, vv = np.meshgrid(u_dist, v_lat, indexing="ij")
+        wx = cx + uu * fx + vv * rx
+        wy = cy + uu * fy + vv * ry
+        # Slight height micro-noise (+/- 0.22 m) over terrain for close-range parallax
+        noise_z = 0.16 * np.sin(wx * 0.28) * np.cos(wy * 0.24) + 0.08 * np.sin(wx * 0.71 - wy * 0.63)
+        wz = np.asarray(self.ground.at(wx, wy), dtype=np.float64) + 0.06 + noise_z
+
+        pts = Vt.Vec3fArray(
+            [Gf.Vec3f(float(x), float(y), float(z)) for x, y, z in zip(wx.ravel(), wy.ravel(), wz.ravel())]
+        )
+        uvs = Vt.Vec2fArray(
+            [Gf.Vec2f(float(u / 10.0), float(v / 10.0)) for u, v in zip(uu.ravel(), vv.ravel())]
+        )
+
+        prim_path = Sdf.Path("/World/Terrain/NearGroundPatch")
+        if self._near_ground_mesh is None:
+            mesh = UsdGeom.Mesh.Define(self.stage, prim_path)
+            counts: list[int] = []
+            indices: list[int] = []
+            for j in range(ny - 1):
+                for i in range(nx - 1):
+                    v00 = j * nx + i
+                    v10 = v00 + 1
+                    v01 = (j + 1) * nx + i
+                    v11 = v01 + 1
+                    counts.extend([3, 3])
+                    indices.extend([v00, v10, v11, v00, v11, v01])
+            mesh.CreateFaceVertexCountsAttr(Vt.IntArray(counts))
+            mesh.CreateFaceVertexIndicesAttr(Vt.IntArray(indices))
+            mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+            pv_api = UsdGeom.PrimvarsAPI(mesh.GetPrim())
+            st_pv = pv_api.CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, UsdGeom.Tokens.vertex)
+            st_pv.Set(uvs)
+            UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).Bind(
+                self._near_ground_mat, UsdShade.Tokens.strongerThanDescendants
+            )
+            self._near_ground_mesh = mesh
+        self._near_ground_mesh.GetPointsAttr().Set(pts)
+        self._last_step_key = None
 
     def _init_forest_instancer(self):
         """Load Sketchfab tree meshes from `assets_v2/meshes/trees/` normalized to 1.0 m height (Z-up)."""
@@ -1899,12 +2125,15 @@ class IsaacReplicatorBackend:
 
         id_2d = id_arr.reshape(h, w) if (id_arr is not None and id_arr.shape[:2] == (h, w)) else None
 
-        # Tag /World/Forest tree pixels as SEG_TREE so foliage stays cool (-1.5..+2.5 K) vs rock & drone
+        # Tag /World/Forest prims: bark/trunk -> SEG_TREE_TRUNK (warmer), canopy -> SEG_TREE (mid-grey + noise)
         if id_2d is not None and id_to_labels:
             for k, path_val in id_to_labels.items():
-                if "/World/Forest" in str(path_val):
+                p_str = str(path_val)
+                if "/World/Forest" in p_str:
+                    p_low = p_str.lower()
+                    tag = SEG_TREE_TRUNK if ("trunk" in p_low or "bark" in p_low) else SEG_TREE
                     try:
-                        seg[id_2d == int(k)] = SEG_TREE
+                        seg[id_2d == int(k)] = tag
                     except (TypeError, ValueError):
                         pass
 

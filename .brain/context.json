@@ -15,6 +15,22 @@
   "edges_remove": [],
   "name": "vision-sys-datagen",
   "nodes": {
+    "app/datagen/inbound.py": {
+      "hash": "24b493d44557",
+      "label": "app/datagen/inbound.py",
+      "op": "add",
+      "path": "app/datagen/inbound.py",
+      "summary": "Close-range inbound drone-toward-camera generator, strict 10-gate per-frame verifier, CSV/JSON metrics logger, and 0/50/100% keyframe extractor.",
+      "type": "file"
+    },
+    "app/test/test_inbound.py": {
+      "hash": "e09492812af3",
+      "label": "app/test/test_inbound.py",
+      "op": "add",
+      "path": "app/test/test_inbound.py",
+      "summary": "Pytest suite verifying inbound trajectory gates, violation rejection, clustered trees, IR canopy/trunk/ground texture, and verified clip export.",
+      "type": "file"
+    },
     "feature:datagen": {
       "label": "datagen",
       "op": "add",
@@ -68,7 +84,7 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "f28ae2fcf781",
+      "hash": "146e7adec008",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
@@ -77,7 +93,7 @@
       "type": "feature"
     },
     "file:app/datagen/ir_composite.py": {
-      "hash": "cc5d29d4bbcd",
+      "hash": "f412ed885c6f",
       "label": "app/datagen/ir_composite.py",
       "op": "add",
       "path": "app/datagen/ir_composite.py",
@@ -86,7 +102,7 @@
       "type": "feature"
     },
     "file:app/datagen/isaac_catchup.md": {
-      "hash": "bf250ccd85b7",
+      "hash": "084a6ea4a265",
       "label": "app/datagen/isaac_catchup.md",
       "op": "add",
       "path": "app/datagen/isaac_catchup.md",
@@ -122,7 +138,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "a3fa110cd540",
+      "hash": "4088a67b46e1",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",

@@ -42,6 +42,7 @@ if __name__ == "__main__":
     _PRE_PARSER.add_argument("--track-ptz", action="store_true", help="slew PTZ to track target (default: steady camera)")
     _PRE_PARSER.add_argument("--inspect", action="store_true", help="open Isaac Sim GUI with full colored scene & free-fly")
     _PRE_PARSER.add_argument("--inspect-bucket", type=int, default=0, help="range bucket index 0..4 for --inspect")
+    _PRE_PARSER.add_argument("--verify-inbound", action="store_true", help="render 1 verified inbound RGB+IR clip and extract 0/50/100% frames")
     try:
         from isaaclab.app import AppLauncher
 
@@ -69,7 +70,15 @@ import numpy as np
 from app.datagen.assets import MESH_ROOT, AssetThermalConfig, load_catalog
 from app.datagen.config import CLIP_COUNT, RANGE_BUCKETS_M, DatagenConfig
 from app.datagen.export_yolo import CropWindow, ExportStats, crop_origin, export_clip, export_clip_full, load_labels
-from app.datagen.ir_composite import SunState, make_fpn, make_sky_thermal_field
+from app.datagen.inbound import (
+    InboundVerificationReport,
+    extract_key_frames,
+    format_metrics_table,
+    generate_inbound_approach_trajectory,
+    verify_inbound_clip,
+    write_verification_logs,
+)
+from app.datagen.ir_composite import SunState, make_fpn, make_ground_thermal_field, make_sky_thermal_field
 from app.datagen.movements import (
     MovementPlan,
     evaluate_trajectory,
@@ -97,6 +106,7 @@ from app.datagen.rig import (
     project_world_to_pixel,
     render_rig_frame,
     sample_forest_layout,
+    sample_inbound_forest_layout,
     sample_mountain_layout,
     sector_focal_mm,
     spawn_in_frustum,
@@ -382,6 +392,7 @@ def simulate_clip_frames(
 
         fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
         sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
+        ground_thermal = make_ground_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
 
         flock_offsets = [np.zeros(3, dtype=np.float64)]
         for _ in range(1, spec.flock_count):
@@ -436,6 +447,7 @@ def simulate_clip_frames(
                 fpn=fpn,
                 enable_shimmer=apply_ir_filters,
                 sky_thermal_offset_k=sky_frame,
+                ground_thermal_offset_k=ground_thermal,
                 psf_sigma_px=0.65,
                 rng=rng,
             )
@@ -940,9 +952,12 @@ def stream_clip_to_disk(
         backend.configure_forest(forest_layout)
     if hasattr(backend, "configure_mountains"):
         backend.configure_mountains(mountain_layout)
+    if hasattr(backend, "configure_near_ground"):
+        backend.configure_near_ground(ptz.cam_xyz, ptz.yaw_rad)
 
     fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
     sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
+    ground_thermal = make_ground_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
 
     # Static target-centered tile crop (so off-center wide-sector drones stay cleanly inside cropped outputs)
     mid_xyz = track_xyz[len(track_xyz) // 2]
@@ -995,6 +1010,7 @@ def stream_clip_to_disk(
                 fpn=fpn,
                 enable_shimmer=apply_ir_filters,
                 sky_thermal_offset_k=sky_frame,
+                ground_thermal_offset_k=ground_thermal,
                 psf_sigma_px=0.65,
                 return_temp=False,
                 rng=rng,
@@ -1141,6 +1157,182 @@ def stream_clip_to_disk(
         yolo_stats=yolo_stats,
         track_features=track_features,
     )
+
+
+def render_inbound_verified_clip(
+    clip_dir: str | Path,
+    *,
+    cfg: DatagenConfig,
+    ground: GroundZ,
+    backend: RigBackend,
+    duration_s: float = 5.0,
+    seed: int = 42,
+    apply_ir_filters: bool = False,
+) -> tuple[InboundVerificationReport, dict[str, Path]]:
+    """Render 1 inbound drone-toward-camera RGB+IR clip, fail hard if any check fails, and extract 0/50/100% frames."""
+    clip_dir = Path(clip_dir)
+    clip_dir.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(seed)
+
+    # Wide HFOV in [40, 70] deg (tier1 = 53.13 deg) for close-range 80-150 m inbound verification
+    eff_cfg = cfg if cfg.sensor_tier == "tier1" else replace(cfg, sensor_tier="tier1")
+    eo_opt = camera_optics(eff_cfg, "eo", sector_focal_mm("eo", "tier1"))
+    ir_opt = camera_optics(eff_cfg, "ir", sector_focal_mm("ir", "tier1"))
+    dt_s = 1.0 / eff_cfg.fps
+    n_frames = max(int(round(duration_s * eff_cfg.fps)), 3)
+
+    catalog = load_catalog()
+    quad_assets = [a for a in catalog.values() if a.class_name == "quad"] or list(catalog.values())
+    asset = quad_assets[int(rng.integers(0, len(quad_assets)))]
+    span_m = float(rng.uniform(0.55, 0.85))
+    drone_colors = tuple(DRONE_BODY_PALETTE.keys())
+    body_color = str(drone_colors[int(rng.integers(0, len(drone_colors)))])
+    sun = SunState(
+        elevation_deg=float(rng.uniform(28.0, 58.0)),
+        azimuth_deg=float(rng.uniform(0.0, 360.0)),
+        t_amb_k=float(rng.uniform(290.0, 302.0)),
+    )
+    visibility_m = float(rng.uniform(12_000.0, 22_000.0))
+
+    traj = generate_inbound_approach_trajectory(
+        ground,
+        eo_opt,
+        n_frames=n_frames,
+        dt_s=dt_s,
+        span_m=span_m,
+        rng=rng,
+    )
+    report = verify_inbound_clip(
+        ptz=traj.ptz,
+        optics=eo_opt,
+        xyz=traj.xyz,
+        body_yaw_rad=traj.yaw_rad,
+        body_pitch_rad=traj.pitch_rad,
+        span_m=span_m,
+        dt_s=dt_s,
+        cam_roll_deg=0.0,
+    )
+    write_verification_logs(clip_dir, report)
+    if not report.pass_all:
+        failed = [k for k, ok in report.checks.items() if not ok]
+        raise RuntimeError(f"Inbound verification FAILED on checks: {failed}\n{format_metrics_table(report)}")
+
+    forest_layout = sample_inbound_forest_layout(ground, traj.ptz, traj.xyz[0], rng=rng)
+    if hasattr(backend, "configure_forest"):
+        backend.configure_forest(forest_layout)
+    if hasattr(backend, "configure_mountains"):
+        backend.configure_mountains(None)
+    if hasattr(backend, "configure_near_ground"):
+        backend.configure_near_ground(traj.ptz.cam_xyz, traj.ptz.yaw_rad)
+
+    fpn = make_fpn((ir_opt.height_px, ir_opt.width_px), rng, sigma_k=0.025) if apply_ir_filters else None
+    sky_base = make_sky_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
+    ground_thermal = make_ground_thermal_field((ir_opt.height_px, ir_opt.width_px), rng)
+
+    mid_xyz = traj.xyz[n_frames // 2]
+    eo_tile = _target_tile_window(traj.ptz, eo_opt, mid_xyz)
+    ir_tile = _target_tile_window(traj.ptz, ir_opt, mid_xyz)
+    eo_ox, eo_oy, eo_crop = eo_tile.ox, eo_tile.oy, eo_tile.crop_px
+    ir_ox, ir_oy, ir_crop = ir_tile.ox, ir_tile.oy, ir_tile.crop_px
+
+    reg_full_writer = _StreamVideoWriter(clip_dir / "regular_full.mp4", eff_cfg.fps)
+    eo_full_writer = _StreamVideoWriter(clip_dir / "eo_full.mp4", eff_cfg.fps)
+    ir_full_writer = _StreamVideoWriter(clip_dir / "ir_full.mp4", eff_cfg.fps)
+    reg_writer = _StreamVideoWriter(clip_dir / "regular.mp4", eff_cfg.fps)
+    eo_writer = _StreamVideoWriter(clip_dir / "eo.mp4", eff_cfg.fps)
+    ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", eff_cfg.fps)
+
+    cols: dict[str, list] = {
+        "frame": [], "class_id": [], "cx": [], "cy": [], "w": [], "h": [], "track_id": [], "occluded": [],
+    }
+    try:
+        for frame_idx in range(n_frames):
+            p = traj.xyz[frame_idx]
+            actor = RigActor(
+                track_id=1,
+                asset=asset,
+                span_m=span_m,
+                xyz=(float(p[0]), float(p[1]), float(p[2])),
+                yaw_rad=float(traj.yaw_rad[frame_idx]),
+                pitch_rad=float(traj.pitch_rad[frame_idx]),
+                roll_rad=float(traj.roll_rad[frame_idx]),
+                body_color=body_color,
+            )
+            sky_frame = np.roll(sky_base, shift=int(round(frame_idx * 0.5)), axis=1)
+            frame = render_rig_frame(
+                backend,
+                ptz=traj.ptz,
+                eo_optics=eo_opt,
+                ir_optics=ir_opt,
+                actors=(actor,),
+                sun=sun,
+                visibility_m=visibility_m,
+                netd_k=(eff_cfg.netd_mk / 1000.0) if apply_ir_filters else 0.0,
+                fpn=fpn,
+                enable_shimmer=apply_ir_filters,
+                sky_thermal_offset_k=sky_frame,
+                ground_thermal_offset_k=ground_thermal,
+                psf_sigma_px=0.65,
+                return_temp=False,
+                rng=rng,
+            )
+            raw_reg = frame.regular_rgb if frame.regular_rgb is not None else frame.eo_rgb
+            reg_full_writer.append(raw_reg)
+            eo_full_writer.append(frame.eo_rgb)
+            ir_full_writer.append(frame.ir_u8)
+            reg_writer.append(crop_square(raw_reg, eo_ox, eo_oy, eo_crop))
+            eo_writer.append(crop_square(frame.eo_rgb, eo_ox, eo_oy, eo_crop))
+            ir_writer.append(crop_square(frame.ir_u8, ir_ox, ir_oy, ir_crop))
+
+            for track_id, class_id, cx, cy, bw, bh in frame.boxes:
+                cols["frame"].append(frame_idx)
+                cols["class_id"].append(class_id)
+                cols["cx"].append(cx)
+                cols["cy"].append(cy)
+                cols["w"].append(bw)
+                cols["h"].append(bh)
+                cols["track_id"].append(track_id)
+                cols["occluded"].append(0)
+            del frame
+    finally:
+        reg_full_writer.close()
+        eo_full_writer.close()
+        ir_full_writer.close()
+        reg_writer.close()
+        eo_writer.close()
+        ir_writer.close()
+
+    npz_cols = {
+        k: np.asarray(v, dtype=np.int32 if k in ("frame", "class_id", "track_id", "occluded") else np.float32)
+        for k, v in cols.items()
+    }
+    np.savez(clip_dir / "labels.npz", **npz_cols)
+    export_clip(npz_cols, cfg=eff_cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames, window=ir_tile)
+    export_clip_full(npz_cols, cfg=eff_cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames)
+
+    meta = {
+        "mode": "inbound_verified",
+        "seed": seed,
+        "asset_slug": asset.slug,
+        "span_m": round(span_m, 3),
+        "body_color": body_color,
+        "n_frames": n_frames,
+        "fps": eff_cfg.fps,
+        "tree_count": int(len(forest_layout.positions_xyz)),
+        "tree_height_min_m": round(float(forest_layout.scales_xyz[:, 2].min()), 2),
+        "tree_height_max_m": round(float(forest_layout.scales_xyz[:, 2].max()), 2),
+        "verification_summary": report.summary,
+        "verification_checks": report.checks,
+    }
+    (clip_dir / "metadata.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+
+    saved_frames = extract_key_frames(
+        clip_dir / "regular_full.mp4",
+        clip_dir / "ir_full.mp4",
+        clip_dir / "verify_frames",
+    )
+    gc.collect()
+    return report, saved_frames
 
 
 def generate_dataset(
@@ -1335,6 +1527,7 @@ def main() -> int:
         parser.add_argument("--track-ptz", action="store_true", help="slew PTZ to track target (default: steady camera)")
         parser.add_argument("--inspect", action="store_true", help="open Isaac Sim GUI with full colored scene & free-fly")
         parser.add_argument("--inspect-bucket", type=int, default=0, help="range bucket index 0..4 for --inspect")
+        parser.add_argument("--verify-inbound", action="store_true", help="render 1 verified inbound RGB+IR clip and extract 0/50/100% frames")
         parser.add_argument("--headless", action="store_true", default=True)
         args = parser.parse_args()
         sim_app = None
@@ -1408,6 +1601,23 @@ def main() -> int:
 
         apply_ir_filters = bool(getattr(args, "ir_filters", False))
         track_ptz = bool(getattr(args, "track_ptz", False))
+        if getattr(args, "verify_inbound", False):
+            clip_dir = out_root / f"inbound_verify_seed{args.seed}"
+            dur = float(args.duration) if args.duration >= 2.0 else 5.0
+            report, saved_frames = render_inbound_verified_clip(
+                clip_dir,
+                cfg=cfg,
+                ground=ground,
+                backend=backend,
+                duration_s=dur,
+                seed=args.seed,
+                apply_ir_filters=apply_ir_filters,
+            )
+            print(format_metrics_table(report), flush=True)
+            print(f"[verify-inbound] clip_dir={clip_dir}", flush=True)
+            for tag, p in sorted(saved_frames.items()):
+                print(f"  frame {tag}: {p}", flush=True)
+            return 0 if report.pass_all else 1
         if args.benchmark:
             bench_dir = out_root / "_d1_bench"
             d1 = benchmark_throughput(
