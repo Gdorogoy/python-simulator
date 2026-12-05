@@ -95,5 +95,5 @@ def test_stream_clip_to_disk_writes_both_full_wide_and_cropped_outputs(terrain, 
     meta = json.loads((clip_dir / "metadata.json").read_text(encoding="utf-8"))
     assert meta["sector_box_m"] == [5000.0, 5000.0, 1000.0]
     assert meta["camera_hfov_deg"] == pytest.approx(7.15, abs=0.05)
-    assert meta["bucket_m"][0] >= 2000.0
+    assert meta["bucket_m"] == [300.0, 800.0]
     assert meta["videos"] == ["regular_full.mp4", "eo_full.mp4", "ir.mp4"]

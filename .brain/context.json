@@ -23,6 +23,14 @@
       "summary": "Close-range inbound drone-toward-camera generator, strict 10-gate per-frame verifier, CSV/JSON metrics logger, and 0/50/100% keyframe extractor.",
       "type": "file"
     },
+    "app/datagen/terrain_checks.py": {
+      "hash": "d94bf1356015",
+      "label": "app/datagen/terrain_checks.py",
+      "op": "add",
+      "path": "app/datagen/terrain_checks.py",
+      "summary": "Terrain visibility checks (5x5 ray grid, per-frame LOS occlusion, elevation below frame bottom edge, mountain ridge/path clearance) and marked keyframe exporter.",
+      "type": "file"
+    },
     "app/datagen/tree_verify.py": {
       "hash": "50301da2d9b5",
       "label": "app/datagen/tree_verify.py",
@@ -37,6 +45,14 @@
       "op": "add",
       "path": "app/test/test_inbound.py",
       "summary": "Pytest suite verifying inbound trajectory gates, violation rejection, clustered trees, IR canopy/trunk/ground texture, and verified clip export.",
+      "type": "file"
+    },
+    "app/test/test_terrain_checks.py": {
+      "hash": "fe166e2003fe",
+      "label": "app/test/test_terrain_checks.py",
+      "op": "add",
+      "path": "app/test/test_terrain_checks.py",
+      "summary": "Regression tests for Clip 6/7 occlusion rejection, Checks 2-5 enforcement, mountain ridge clearance, and marked keyframe export.",
       "type": "file"
     },
     "feature:datagen": {
@@ -65,7 +81,7 @@
       "type": "feature"
     },
     "file:app/datagen/config.py": {
-      "hash": "d44140e6078b",
+      "hash": "74e861ab0a7c",
       "label": "app/datagen/config.py",
       "op": "add",
       "path": "app/datagen/config.py",
@@ -74,7 +90,7 @@
       "type": "feature"
     },
     "file:app/datagen/docs.md": {
-      "hash": "2a510166ce88",
+      "hash": "7d0b22813545",
       "label": "app/datagen/docs.md",
       "op": "add",
       "path": "app/datagen/docs.md",
@@ -92,7 +108,7 @@
       "type": "feature"
     },
     "file:app/datagen/generate.py": {
-      "hash": "833bb4f9b8f8",
+      "hash": "b38bf9212de1",
       "label": "app/datagen/generate.py",
       "op": "add",
       "path": "app/datagen/generate.py",
@@ -110,7 +126,7 @@
       "type": "feature"
     },
     "file:app/datagen/isaac_catchup.md": {
-      "hash": "8c5805859b7f",
+      "hash": "56103ce85fbc",
       "label": "app/datagen/isaac_catchup.md",
       "op": "add",
       "path": "app/datagen/isaac_catchup.md",
@@ -146,7 +162,7 @@
       "type": "feature"
     },
     "file:app/datagen/rig.py": {
-      "hash": "89eee52cb1f1",
+      "hash": "24047dae1f65",
       "label": "app/datagen/rig.py",
       "op": "add",
       "path": "app/datagen/rig.py",
@@ -182,7 +198,7 @@
       "type": "feature"
     },
     "file:app/test/test_generate.py": {
-      "hash": "cdfa0d3fefb2",
+      "hash": "7feaf82628ca",
       "label": "app/test/test_generate.py",
       "op": "add",
       "path": "app/test/test_generate.py",
@@ -209,7 +225,7 @@
       "type": "feature"
     },
     "file:app/test/test_sector_camera.py": {
-      "hash": "ff8558766fd8",
+      "hash": "10ec6ad3e60f",
       "label": "app/test/test_sector_camera.py",
       "op": "add",
       "path": "app/test/test_sector_camera.py",

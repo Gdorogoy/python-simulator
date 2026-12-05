@@ -39,7 +39,7 @@ def test_sample_clip_spec_stratifies_range_buckets_and_assigns_sector_split(cata
     specs1 = [sample_clip_spec(i, cfg1, catalog) for i in range(6)]
     specs2 = [sample_clip_spec(i, cfg2, catalog) for i in range(6)]
     assert tuple(s.bucket_m for s in specs1[:3]) == RANGE_BUCKETS_M[:3]
-    assert tuple(s.bucket_m for s in specs2[:2]) == RANGE_BUCKETS_M[3:]
+    assert tuple(s.bucket_m for s in specs2[:5]) == RANGE_BUCKETS_M
     assert all(s.split in ("train", "val", "test") for s in specs1 + specs2)
     assert all(s.span_m >= s.asset.span_range_m[0] for s in specs1 + specs2)
 
@@ -133,6 +133,7 @@ def test_parse_shard_and_sharded_dataset_generation(tmp_path, flat_ground):
     )
     assert [r.spec.clip_idx for r in s1] == [0, 2]
     assert [r.spec.clip_idx for r in s2] == [1, 3]
+    assert all(r.clip_dir.name.endswith(f"_{r.spec.bg_mode}") for r in s1 + s2)
 
 
 def test_milestone_d_benchmark_and_pilot_audit(tmp_path, flat_ground):

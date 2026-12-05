@@ -173,51 +173,51 @@ Profiles in `movements.json` mix **~58% free 3D flights** with **~42% axis-locke
 
 ---
 
-## Fixed Two-Tier Surveillance Camera (`tier1` Wide vs `tier2` Zoomed) & Dual Outputs
+## Fixed Two-Tier Surveillance Camera (`tier1` Wide vs `tier2` Zoomed), Flocks & 3-Video Output
 
-- **Two-tier optics & range split (`rig.py` + `generate.py`):**
-  - **`tier1` (`60 fps`, close/mid `300 - 2,000 m`):** Wide **`53.13 deg` HFOV** (`1x` zoom, `12.8 mm` EO / `10.88 mm` IR) covering the full `[5000 x 5000 x 1000 m]` sector across buckets `300-800`, `800-1200`, `1200-2000 m`.
-  - **`tier2` (`30 fps`, long-range `2,000 - 5,000 m`):** **`8x` zoomed `7.15 deg` HFOV** (`102.4 mm` EO / `87.04 mm` IR, ~`625 m` wide at `5 km`) across buckets `2000-3500`, `3500-5000 m` so distant targets still resolve clearly.
-- **Fixed camera (no midpoint re-aiming):** Both tiers stay locked on their sector orientation; drones spawn anywhere across the frame (top-left, right, upper-center, strictly `AGL <= 1000 m`) and fly inward toward the camera (`0 - 30 deg` LOS, `cos(30) >= 0.87` closing component, no parallel flybys). Birds spawn in natural V/cluster flocks of **`1 - 15`** birds.
-- **Streamlined 3-video outputs per clip (`generate.py`):**
-  1. **Full frame RGB/EO:** `regular_full.mp4`, `eo_full.mp4` + `labels_full/frame_XXXX.txt`.
-  2. **Cropped IR tile (`512x512`):** `ir.mp4` + `labels/frame_XXXX.txt` (static target-centered tile, zero resize and zero camera shake).
+- **Two-tier optics & range split (`config.py`, `rig.py`, `generate.py`):**
+  - **`tier1` (`60 fps`, close/mid `300 - 2,000 m`):** Wide **`53.13 deg` HFOV** (`1x` zoom, `12.8 mm` EO / `10.88 mm` IR) covering buckets `300-800`, `800-1200`, `1200-2000 m`.
+  - **`tier2` (`30 fps`, all distances `300 - 5,000 m`):** **`8x` zoomed `7.15 deg` HFOV** (`102.4 mm` EO / `87.04 mm` IR, ~`625 m` wide at `5 km`) covering all 5 buckets (`300-800`, `800-1200`, `1200-2000`, `2000-3500`, `3500-5000 m`).
+- **Fixed camera & flocks:** Both tiers stay locked on their sector orientation; drones spawn across the frame (`AGL <= 1000 m`) and fly inward toward the camera (`0 - 30 deg` LOS, `sharp_turn` suppressed, no parallel flybys). Birds spawn in natural V/cluster flocks of **`1 - 15`** birds (`_sample_flock_offsets()`).
+- **Streamlined 3-video output & folder naming (`generate.py`):**
+  - Folder name: `clip_{idx:05d}_{tier}_{class}_b{lo}_{hi}_{bg_mode}` (e.g., `clip_00006_tier2_bird_b2000_3500_forest`).
+  - **Full frame RGB/EO:** `regular_full.mp4`, `eo_full.mp4` + `labels_full/frame_XXXX.txt`.
+  - **Cropped IR tile (`512x512` / `1024x1024`):** `ir.mp4` + `labels/frame_XXXX.txt` (static target-centered tile, zero resize and zero camera shake).
 
 ---
 
-## Forest & Mountain Backgrounds (`20%` Equal 5-Way Split via `UsdGeom.PointInstancer`)
+## Single-Root Textured Trees & Mountain Backgrounds (`20%` Equal 5-Way Split)
 
 `background_mix` in `config.py` is split equally across 5 modes: **`sky` 20% / `horizon` 20% / `ground` 20% / `forest` 20% / `mountains` 20%**.
 
-### Forest (`20%`) & Approach Angle (`0 - 30 deg` Toward Camera)
+### Forest (`20%`) & Single-Root Uniform-Scale Trees
 
 - **Approach angle (`generate.py`):** Every clip flies **toward the camera** within a **`0 - 30 deg`** LOS angle difference (`approach_los_deg` logged in `metadata.json`, `sharp_turn` suppressed, no parallel/sideways flybys).
-- **Behind-drone / emerge placement (`sample_forest_layout()` in `rig.py`):** Trees are real **`5 - 15 m`** tall snapped/sunk `0.15 m` into `ground.at(x, y)` in two 50/50 placements and two 50/50 patterns:
-  1. **`behind` (50%):** Trees spawn strictly behind the drone (`+8..22 m` past drone start) so the drone flies in front of / just above the tree backdrop.
+- **Behind-drone / emerge placement (`sample_forest_layout()` in `rig.py`):** Trees are real **`5 - 15 m`** tall with root origin at exact `ground.at(x, y)` and strictly uniform root scale `(s, s, s)` in two 50/50 placements and two 50/50 patterns:
+  1. **`behind` (50%):** Trees spawn strictly behind the drone (`+8..22 m` past drone start).
   2. **`emerge` (50%):** Drone starts right at the `6..14 m` treetops and climbs out toward the camera.
   3. **`row` (50%):** `2` or `3` staggered rows (`4.5-7.5 m` spacing) forming a dense tree wall.
-  4. **`scattered` (50%):** Loose natural clumps + solo trees splattered organically across the hillside behind the drone.
-- **Real Sketchfab tree meshes:** `IsaacReplicatorBackend._init_forest_instancer()` loads [mountain_trees.usdz](file:///Users/egormac/Documents/skynet/python-simulator/app/datagen/assets_v2/meshes/trees/mountain_trees.usdz), auto-splits the multi-tree pack into individual prototypes (`pine`, `juniper`, `aspen`), grounds each at `z = 0`, and normalizes height to `1.0 m`. In IR, `/World/Forest` prims map to **`SEG_TREE = 2`** (`-1.5..+2.5 K`, cooler than rock and far cooler than the `+14..+38 K` drone).
+  4. **`scattered` (50%):** Loose natural clumps + solo trees splattered across the hillside.
+- **Single-root textured tree USDs (`_extract_paired_trees_from_usdz()` + `configure_forest()`):** Prefers standalone tree USDs in `app/datagen/assets_v2/meshes/trees/`; otherwise auto-pairs each `(structure_*, foliage_*)` sibling in [mountain_trees.usdz](file:///Users/egormac/Documents/skynet/python-simulator/app/datagen/assets_v2/meshes/trees/mountain_trees.usdz) into 7 clean Z-up `metersPerUnit = 1.0` files (`split/tree_0..6.usdc`) with extracted bark `.jpg` and leaf alpha `.png` (`opacityThreshold = 0.45`, `doubleSided = True`) and zero child transforms (`xformOpOrder = []`). Placed as `/World/Forest/Tree_000..N` **after** terrain and `configure_near_ground()` are finalized, with `xformOpOrder = ["xformOp:translate", "xformOp:rotateZ", "xformOp:scale"]`. In IR, `/Trunk` maps to `SEG_TREE_TRUNK = 3` (warmer bark) and `/Canopy` maps to `SEG_TREE = 2` (mid-grey with `2.0 K` per-leaf noise).
 - **Always-blue sky:** `daytime_sky_blue_equirect.png` (`UsdLux.DomeLight` at `intensity = 650`, blue tint `(0.58, 0.80, 1.0)`) stays clear sky blue from zenith to nadir.
 
 ### Mountains (`20%`)
 
-- **Valley-to-peak framing (`generate.py`):** Unlike other modes (which place the camera on a high hill via `argmax`), `mountains` places the camera in a **valley (`argmin`)** and probes 16 azimuths at `1.8-2.8 km` to aim directly into the tallest Galilee ridge behind the drone.
-- **Jagged rock crag instancer (`rig.py`):** `IsaacReplicatorBackend` builds 3 faceted Z-up rocky peak `UsdGeom.Mesh` prototypes (`/World/Mountains/Prototypes/{SpirePeak,RidgeWall,CliffMassif}`, canonical `100 m` height in limestone, sandstone, and slate) inside `/World/Mountains/CragInstancer`. `sample_mountain_layout()` places ~48 crags strictly **behind the drone** (`1.18x..1.95x` range, bases sunk `18 m` into slopes so they never float) and logs `mountain_peak_elev_deg` in `metadata.json`. Emptied on non-mountain clips (`0` GPU cost).
+- **Valley-to-peak framing (`generate.py`):** Places the camera in a **valley (`argmin`)**, frames the ridge in the lower half, and spawns the target **above the ridge line against the sky**.
+- **Jagged rock crag instancer (`rig.py`):** `IsaacReplicatorBackend` builds 3 faceted Z-up rocky peak `UsdGeom.Mesh` prototypes (`/World/Mountains/Prototypes/{SpirePeak,RidgeWall,CliffMassif}`, canonical `100 m` height in limestone, sandstone, and slate) inside `/World/Mountains/CragInstancer`. `sample_mountain_layout(..., avoid_track_xyz=...)` places ~48 crags strictly behind the drone (`1.18x..1.95x` range, bases sunk `18 m`) with crag summits kept outside the target's projected pixel path. Emptied on non-mountain clips (`0` GPU cost).
 
 ---
 
-## Verified Inbound Drone-Toward-Camera Mode (`inbound.py` + `--verify-inbound`)
+## Verified Inbound, Terrain & Tree Gates (`inbound.py`, `terrain_checks.py`, `tree_verify.py`)
 
-Close-range inbound verification enforces all real-footage Counter-UAS geometry and rendering checks and fails hard if any check fails:
-
-1. **Flight geometry (`inbound.py`):**
-   - Fixed level camera (`roll == 0`, `pitch in [0, 10] deg`, `HFOV in [40, 70] deg` via `tier1` `53.13 deg` wide optics).
-   - Drone spawns at `R0 = 80 - 150 m`, lateral offset `<= 15 deg` off camera axis, velocity aimed at camera + `0 - 5 m` offset (`alpha in [0, 30] deg`, closing speed `|v|*cos(alpha) in [3, 10] m/s`, range strictly decreasing, bearing rate `< 3 deg/s`).
-   - Drone body yaw tracks velocity (`< 15 deg` error) with `5 - 15 deg` forward nose-down pitch and subtle wobble.
-2. **Clustered real trees + textured parallax ground (`rig.py`, `ir_composite.py`):**
-   - `sample_inbound_forest_layout()`: `20 - 60` real Sketchfab trees (`5 - 15 m` tall) in clusters across `20 - 200 m` depth with trunks grounded at `z = ground - 0.15 m`.
-   - `configure_near_ground()`: `64x64` height-noise displaced foreground mesh (`0 - 240 m`) textured with `terrain_grass_dirt.png` for visible ground parallax.
-   - IR signatures: cold sky (`SEG_SKY`), textured grass/dirt ground (`make_ground_thermal_field()`), mid-grey canopy with per-leaf noise (`SEG_TREE = 2`, `sigma = 2.0 K`), slightly warmer trunks (`SEG_TREE_TRUNK = 3`), hot drone (`+14..+35 K`).
-3. **Hard per-frame verification & frame extraction (`generate.py --verify-inbound`):**
-   - Logs per-frame `inbound_metrics.csv` + summary `inbound_metrics.json`, aborts non-zero if any of the 10 checks fail, renders RGB (`regular_full.mp4`) + IR (`ir_full.mp4`), and extracts `verify_frames/{rgb,ir}_{000,050,100}.png`.
+1. **Terrain visibility checks (`terrain_checks.py`, enforced on every clip):**
+   - **Check 2 (5x5 ray grid):** `<= 20%` of rays across real `HFOV x VFOV` may hit terrain before target range.
+   - **Check 3 (per-frame LOS):** `0` occluded frames across the entire clip.
+   - **Check 4 (elevation rule):** Non-mountain clips keep `max_terrain_elev_deg < pitch_deg - max(2.0, 0.5 * vfov_deg)`.
+   - **Check 5 (mountain clips):** Target stays above the ridge line against sky; crag summits stay outside target pixel path.
+   - `_plan_clip_trajectory()` probes 24 hilltops x 24 azimuths and resamples up to 24 seeds until all checks pass, logging `terrain_checks` in `metadata.json`. `export_marked_key_frames()` saves red-marked 0%/50%/100% PNGs.
+2. **Inbound verification CLI (`inbound.py` + `generate.py --verify-inbound`):**
+   - Fixed level camera (`roll == 0`, `pitch in [0, 10] deg`, `HFOV = 53.13 deg`), drone spawns at `R0 = 80 - 150 m` (`<= 15 deg` off axis), closing speed `3 - 10 m/s`, `alpha in [0, 30] deg`, bearing rate `< 3 deg/s`, nose-toward-camera yaw (`< 15 deg` err) + `5 - 15 deg` forward pitch.
+   - Logs `inbound_metrics.{json,csv}`, aborts non-zero if any of the 10 checks fail, renders `regular_full.mp4`, `eo_full.mp4`, `ir.mp4`, and extracts `verify_frames/{rgb,ir}_{000,050,100}.png`.
+3. **Tree hierarchy verifier CLI (`tree_verify.py`):**
+   - `python -m app.datagen.tree_verify --backend isaac --headless --trees 30` inspects every `/World/Forest/Tree_*` with `UsdGeom.BBoxCache` (`air_gap < 0.2 m`, `|min.z - terrain_z| < 0.2 m`, `height in [5, 15] m`, uniform root scale only, zero child ops) and renders `view_side_20m.png`, `view_top_down.png`, and `view_real_camera.png`.

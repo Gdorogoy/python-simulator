@@ -593,8 +593,14 @@ def sample_mountain_layout(
     *,
     rng: np.random.Generator | None = None,
     crag_count: int = 64,
+    optics: Optics | None = None,
+    avoid_track_xyz: np.ndarray | None = None,
 ) -> MountainLayout:
-    """Scatter jagged 3D mountain peaks & rocky cliff massifs strictly behind the drone."""
+    """Scatter jagged 3D mountain peaks & rocky cliff massifs strictly behind the drone.
+
+    When `optics` and `avoid_track_xyz` are provided, mountain crag summits are kept
+    outside the target's projected pixel path so the target stays cleanly silhouetted against sky.
+    """
     rng = np.random.default_rng() if rng is None else rng
     cam_x, cam_y, cam_z = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1]), float(ptz.cam_xyz[2])
     dx = float(target_xyz[0]) - cam_x
@@ -612,20 +618,64 @@ def sample_mountain_layout(
     d_end = max(1.95 * r_horiz, r_horiz + 900.0)
     half_w = max(0.58 * d_start, 400.0)
 
-    n = max(int(crag_count), 1)
-    dist_along = rng.uniform(d_start, d_end, size=n)
-    lat = rng.uniform(-half_w, half_w, size=n)
+    tgt_uv_arr = None
+    min_px_dist = 0.0
+    if optics is not None and avoid_track_xyz is not None and len(avoid_track_xyz) > 0:
+        pts_uv = []
+        for p in avoid_track_xyz[:: max(len(avoid_track_xyz) // 25, 1)]:
+            pr = project_world_to_pixel(ptz, optics, p)
+            if pr is not None:
+                pts_uv.append((pr[0], pr[1]))
+        if pts_uv:
+            tgt_uv_arr = np.asarray(pts_uv, dtype=np.float64)
+            min_px_dist = max(0.06 * optics.width_px, 30.0)
 
-    mx = cam_x + dist_along * fx + lat * rx
-    my = cam_y + dist_along * fy + lat * ry
-    # Sink base 18 m into slope so steep ridge footings never float above ground
-    mz = np.asarray(ground.at(mx, my), dtype=np.float64) - 18.0
+    n = max(int(crag_count), 1)
+    mx_list: list[float] = []
+    my_list: list[float] = []
+    mz_list: list[float] = []
+    sz_list: list[float] = []
+
+    for _ in range(n):
+        placed = False
+        for _try in range(16):
+            d_c = float(rng.uniform(d_start, d_end))
+            l_c = float(rng.uniform(-half_w, half_w))
+            x_c = cam_x + d_c * fx + l_c * rx
+            y_c = cam_y + d_c * fy + l_c * ry
+            z_c = float(ground.at(x_c, y_c)) - 18.0
+            s_c = float(rng.uniform(1.20, 3.60))
+            if tgt_uv_arr is not None and optics is not None:
+                pr_s = project_world_to_pixel(ptz, optics, (x_c, y_c, z_c + 100.0 * s_c))
+                if pr_s is not None:
+                    if float(np.hypot(tgt_uv_arr[:, 0] - pr_s[0], tgt_uv_arr[:, 1] - pr_s[1]).min()) < min_px_dist:
+                        continue
+            mx_list.append(x_c)
+            my_list.append(y_c)
+            mz_list.append(z_c)
+            sz_list.append(s_c)
+            placed = True
+            break
+        if not placed:
+            # Push cleanly to far side flank outside the target path
+            side = -1.0 if rng.random() < 0.5 else 1.0
+            d_c = float(rng.uniform(d_start, d_end))
+            l_c = side * float(rng.uniform(0.75 * half_w, 1.15 * half_w))
+            x_c = cam_x + d_c * fx + l_c * rx
+            y_c = cam_y + d_c * fy + l_c * ry
+            mx_list.append(x_c)
+            my_list.append(y_c)
+            mz_list.append(float(ground.at(x_c, y_c)) - 18.0)
+            sz_list.append(float(rng.uniform(1.20, 2.20)))
+
+    mx = np.asarray(mx_list, dtype=np.float64)
+    my = np.asarray(my_list, dtype=np.float64)
+    mz = np.asarray(mz_list, dtype=np.float64)
+    sz = np.asarray(sz_list, dtype=np.float64)
 
     proto_indices = rng.choice(3, size=n, p=(0.40, 0.35, 0.25)).astype(np.int32)
     sx = rng.uniform(0.95, 2.30, size=n)
     sy = sx * rng.uniform(0.75, 1.35, size=n)
-    # Canonical 100 m prototype -> 120..360 m jagged peaks rising well behind the drone
-    sz = rng.uniform(1.20, 3.60, size=n)
 
     summit_z = mz + 100.0 * sz
     horiz_d = np.maximum(np.hypot(mx - cam_x, my - cam_y), 1.0)
