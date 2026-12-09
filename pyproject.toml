@@ -19,6 +19,7 @@ dependencies = [
     "scipy>=1.18.0",
     "scipy-stubs~=1.18.0",
     "torch>=2.13.0",
+    "ultralytics>=8.3.0",
 ]
 
 [tool.uv.sources]

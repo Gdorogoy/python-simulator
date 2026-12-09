@@ -38,3 +38,6 @@ stable_models/handoff_*/model_*.pt
 
 #clip tmep files
 temp/
+clips/
+future/
+tmp/

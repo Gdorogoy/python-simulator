@@ -1,0 +1,39 @@
+{
+  "issues": [],
+  "warnings": [
+    "Node 'file:.DS_Store' has no edges (orphan)",
+    "Node 'config:.claude/settings.local.json' has no edges (orphan)",
+    "Node 'file:app/.DS_Store' has no edges (orphan)",
+    "Node 'file:app/datagen/.DS_Store' has no edges (orphan)",
+    "Node 'file:app/datagen/__init__.py' has no edges (orphan)"
+  ],
+  "stats": {
+    "totalNodes": 1220,
+    "totalEdges": 3249,
+    "totalLayers": 9,
+    "tourSteps": 10,
+    "nodeTypes": {
+      "file": 157,
+      "class": 102,
+      "function": 925,
+      "pipeline": 1,
+      "step": 3,
+      "document": 27,
+      "config": 5
+    },
+    "edgeTypes": {
+      "contains": 1030,
+      "imports": 383,
+      "depends_on": 10,
+      "implements": 2,
+      "tested_by": 75,
+      "calls": 980,
+      "exports": 538,
+      "inherits": 8,
+      "triggers": 2,
+      "documents": 170,
+      "related": 41,
+      "configures": 10
+    }
+  }
+}

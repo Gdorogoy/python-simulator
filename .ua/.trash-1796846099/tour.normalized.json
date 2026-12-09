@@ -1,0 +1,105 @@
+[
+  {
+    "order": 1,
+    "title": "Project Overview & Dual-Pipeline Architecture",
+    "description": "Start here to see how python-simulator pairs custom quadcopter rigid-body physics and GPU-parallel Isaac Lab RL interception with an end-to-end synthetic EO/IR Counter-UAS vision stack and web viewer. README.md outlines the two-phase midcourse-to-terminal guidance flow, released checkpoints, dual Python environments (uv 3.12 vs. Isaac Lab 3.11), and quick-start commands.",
+    "nodeIds": [
+      "document:README.md"
+    ]
+  },
+  {
+    "order": 2,
+    "title": "Quadcopter Rigid-Body Physics",
+    "description": "Explore the foundational quadrotor airframe model and physics engine shared across NumPy and PyTorch simulators. drone.py defines quadrotor geometry and simulation state dataclasses, drone_params.py centralizes physical constants and angle/acro action bounds, and angle_style_methods.py implements rotor mixing, motor lag, aerodynamic drag, wind, and Euler integration.",
+    "nodeIds": [
+      "file:app/dynamics/drone.py",
+      "file:app/dynamics/drone_params.py",
+      "file:app/dynamics/angle_style_methods.py"
+    ]
+  },
+  {
+    "order": 3,
+    "title": "PID Teacher & Closed-Form Tuning",
+    "description": "See how classical flight control serves as both baseline and imitation teacher for RL policies. pid.py implements the cascaded position-attitude PID controller, tune_pid.py derives closed-form pole-placement gains per target distance without search, and two_phase.py pairs a midcourse PID or CarrotController with an RL policy at handoff.",
+    "nodeIds": [
+      "file:app/control/tune_pid.py",
+      "file:app/control/pid.py",
+      "file:app/control/two_phase.py"
+    ]
+  },
+  {
+    "order": 4,
+    "title": "RL Environments & Reward Shaping",
+    "description": "Inspect the vectorized GPU simulation environment and reward contracts that shape interception behavior. base_drone_env_isaac.py ports the quadrotor environment to Isaac Lab DirectRLEnv with angle/acro modes and adversarial threats, while rewards.py and acro_reward_v4.py define curriculum-scaled progress, speed-profile, cross-track, and swept-hit rewards.",
+    "nodeIds": [
+      "file:app/environmental/base_drone_env_isaac.py",
+      "file:app/reward_functions/rewards.py",
+      "file:app/reward_functions/acro_reward_v4.py"
+    ]
+  },
+  {
+    "order": 5,
+    "title": "Isaac Lab PPO Training & Workflows",
+    "description": "Follow the training loop from core policy optimization to GPU-scale curriculum runs and CI execution. train.py provides the shared ActorCritic network, GAE, and PPO loop; angle_rtl_train_isaac.py and acro_rtl_train_isaac.py add teacher distillation, distance buckets, and handoff staging; and workflow.py builds headless runner commands from CI profiles.",
+    "nodeIds": [
+      "file:app/training/acro_rtl_train_isaac.py",
+      "file:app/training/angle_rtl_train_isaac.py",
+      "file:app/guidance/train.py",
+      "file:app/workflow/workflow.py"
+    ]
+  },
+  {
+    "order": 6,
+    "title": "Synthetic EO/IR Datagen",
+    "description": "Transition to the Counter-UAS perception stack, starting with synthetic thermal and electro-optical dataset generation. config.py pins sensor tiers, range buckets, and resolution contracts; rig.py implements dual-pass EO/IR camera optics, frustum spawning, and PTZ gimbal tracking; and generate.py orchestrates stratified clip generation into MP4, NPZ, and YOLO outputs.",
+    "nodeIds": [
+      "file:app/datagen/config.py",
+      "file:app/datagen/rig.py",
+      "file:app/datagen/generate.py"
+    ]
+  },
+  {
+    "order": 7,
+    "title": "IR Temporal YOLO Dataset & Detector",
+    "description": "Learn how raw synthetic IR clips are prepared for 1024x1024 object detection. vision/config.py defines 3-channel temporal frame encoding and polarity inversion, dataset.py exports range-filtered YOLO splits, train_yolo.py enforces IR-safe augmentations with MLflow logging, and detector.py wraps Ultralytics YOLO with a temporal ring buffer.",
+    "nodeIds": [
+      "file:app/vision/config.py",
+      "file:app/vision/dataset.py",
+      "file:app/vision/train_yolo.py",
+      "file:app/vision/detector.py"
+    ]
+  },
+  {
+    "order": 8,
+    "title": "Motion Fusion, Kalman Tracker & Stage 4 Track ID",
+    "description": "Trace the multi-stage inference pipeline that turns single-frame detections into stabilized drone-vs-bird track classifications. motion.py extracts ego-motion-compensated IR blobs, fusion.py merges YOLO predictions with motion while suppressing wakes, tracker.py associates objects via Kalman/IoU tracking with class hysteresis, identifier.py classifies 2-5 s tracks, and pipeline.py orchestrates all stages.",
+    "nodeIds": [
+      "file:app/vision/motion.py",
+      "file:app/vision/fusion.py",
+      "file:app/vision/tracker.py",
+      "file:app/vision/identifier.py",
+      "file:app/vision/pipeline.py"
+    ]
+  },
+  {
+    "order": 9,
+    "title": "Bucket Evaluation & BBox Overlay",
+    "description": "See how vision models and motion baselines are benchmarked and rendered for visual inspection. eval_buckets.py scores clips across distance buckets with >=75% frame-hit pass gating and confusion matrices, clip_service.py manages clip discovery and background datagen/eval jobs, and bbox_drawer.py computes IoU metrics and renders annotated MP4 overlays.",
+    "nodeIds": [
+      "file:app/vision/eval_buckets.py",
+      "file:app/vision/clip_service.py",
+      "file:app/vision/bbox_drawer.py"
+    ]
+  },
+  {
+    "order": 10,
+    "title": "FastAPI Server & Web Viewer UI",
+    "description": "Finish at the interactive browser workspace uniting both flight guidance and vision evaluation. serve_run.py exposes FastAPI endpoints for NumPy policy rollouts and vision clip/eval jobs, App.js manages the buildless React/HTM shell across Home, Angle, Acro, and Vision tabs, VisionTab.js provides clip browsing and bbox playback, and VisionEvalPanel.js launches and polls batch vision evaluations.",
+    "nodeIds": [
+      "file:app/guidance/serve_run.py",
+      "file:app/guidance/web/js/App.js",
+      "file:app/guidance/web/js/tabs/VisionTab.js",
+      "file:app/guidance/web/js/components/VisionEvalPanel.js"
+    ]
+  }
+]

@@ -1,0 +1,184 @@
+{
+  "nodes": [
+    {
+      "id": "document:future/mlops_pipeline.md",
+      "type": "document",
+      "name": "mlops_pipeline.md",
+      "filePath": "future/mlops_pipeline.md",
+      "summary": "Planned MLOps architecture defining GitHub Actions CI testing, canary-gated resumable synthetic dataset generation (CT) on a self-hosted GPU runner, and a localhost FastAPI video archive viewer (CD). Covers prerequisite test fixes, MLflow lineage tracking, and secure SSH/Tailscale access.",
+      "tags": [
+        "documentation",
+        "mlops",
+        "ci-cd",
+        "data-pipeline",
+        "roadmap"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:future/plan.md",
+      "type": "document",
+      "name": "plan.md",
+      "filePath": "future/plan.md",
+      "summary": "Revised two-drone Isaac environment design introducing per-drone state objects, role-based learner/driver control, torch perception stubs, jam detection, and fixed-capacity observation layouts. Outlines a six-step implementation order from perception and jam stubs through checkpoint-pool self-play.",
+      "tags": [
+        "documentation",
+        "architecture",
+        "pursuit-evasion",
+        "simulation",
+        "roadmap"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:future/roadmap.md",
+      "type": "document",
+      "name": "roadmap.md",
+      "filePath": "future/roadmap.md",
+      "summary": "Draft pursuit-evasion roadmap targeting 300 m, 35 m/s chaser and evader policies across 1v1 and many-vs-many engagements with wind and mass randomization. Organizes chaser (C1-C4) and evader (E1-E4) workstreams into five phases (P0-P4) with dependencies, risks, and open decisions.",
+      "tags": [
+        "documentation",
+        "roadmap",
+        "pursuit-evasion",
+        "curriculum",
+        "multi-agent"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "file:app/workflow/workflow.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "file:app/workflow/collect_results.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "file:app/datagen/generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "file:app/test/test_config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "file:app/test/test_assets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "file:app/test/test_threats_layout.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "pipeline:.github/workflows/main.yml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "document:app/datagen/plan.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/mlops_pipeline.md",
+      "target": "document:app/workflow/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/plan.md",
+      "target": "file:app/environmental/base_drone_env_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/plan.md",
+      "target": "file:app/environmental/perception.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/plan.md",
+      "target": "file:app/environmental/threats.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/plan.md",
+      "target": "file:app/control/los.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/plan.md",
+      "target": "document:app/environmental/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/roadmap.md",
+      "target": "file:app/environmental/threats.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/roadmap.md",
+      "target": "file:app/control/los.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/roadmap.md",
+      "target": "file:app/control/pid.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/roadmap.md",
+      "target": "file:app/training/base_training_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:future/roadmap.md",
+      "target": "document:future/plan.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

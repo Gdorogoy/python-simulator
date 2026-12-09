@@ -1,0 +1,633 @@
+[
+  {
+    "id": "layer:vision-pipeline",
+    "name": "Vision Pipeline",
+    "description": "IR-only 1024x1024 object detection, ego-motion blob extraction, fusion, Kalman tracking, Stage 4 track identification, and evaluation services.",
+    "containerLabels": [
+      {
+        "name": "Detection & Motion Tracking",
+        "nodeIds": [
+          "file:app/vision/motion.py",
+          "file:app/vision/detector.py",
+          "file:app/vision/fusion.py",
+          "file:app/vision/tracker.py",
+          "file:app/vision/pipeline.py"
+        ]
+      },
+      {
+        "name": "Track Identification & Evaluation",
+        "nodeIds": [
+          "file:app/vision/identifier.py",
+          "file:app/vision/eval_buckets.py",
+          "file:app/vision/bbox_drawer.py",
+          "file:app/vision/clip_service.py"
+        ]
+      },
+      {
+        "name": "Dataset & YOLO Training",
+        "nodeIds": [
+          "file:app/vision/__init__.py",
+          "file:app/vision/config.py",
+          "file:app/vision/dataset.py",
+          "file:app/vision/train_yolo.py"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/vision/motion.py",
+      "file:app/vision/detector.py",
+      "file:app/vision/fusion.py",
+      "file:app/vision/tracker.py",
+      "file:app/vision/pipeline.py",
+      "file:app/vision/identifier.py",
+      "file:app/vision/eval_buckets.py",
+      "file:app/vision/bbox_drawer.py",
+      "file:app/vision/clip_service.py",
+      "file:app/vision/__init__.py",
+      "file:app/vision/config.py",
+      "file:app/vision/dataset.py",
+      "file:app/vision/train_yolo.py"
+    ]
+  },
+  {
+    "id": "layer:datagen-synthetic",
+    "name": "Synthetic Datagen",
+    "description": "Synthetic EO/IR Counter-UAS dataset generation pipeline, 10 km terrain/USD scene construction, thermal LWIR compositing, PTZ camera rigs, and flight profiles.",
+    "containerLabels": [
+      {
+        "name": "Pipeline Orchestration & Config",
+        "nodeIds": [
+          "file:app/datagen/.DS_Store",
+          "file:app/datagen/__init__.py",
+          "file:app/datagen/config.py",
+          "file:app/datagen/generate.py",
+          "file:app/datagen/export_yolo.py"
+        ]
+      },
+      {
+        "name": "Scene, Terrain & Thermal IR Synthesis",
+        "nodeIds": [
+          "file:app/datagen/terrain_builder.py",
+          "file:app/datagen/assets.py",
+          "file:app/datagen/ir_composite.py",
+          "file:app/datagen/rig.py",
+          "file:app/datagen/tree_verify.py"
+        ]
+      },
+      {
+        "name": "Flight Profiles & Inbound Gates",
+        "nodeIds": [
+          "config:app/datagen/movements.json",
+          "file:app/datagen/movements.py",
+          "file:app/datagen/inbound.py"
+        ]
+      },
+      {
+        "name": "Datagen Architecture & Specs",
+        "nodeIds": [
+          "document:app/datagen/docs.md",
+          "document:app/datagen/implementation_guide.md",
+          "document:app/datagen/isaac_catchup.md",
+          "document:app/datagen/plan.md",
+          "document:app/datagen/sketchfab_models.md"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/datagen/.DS_Store",
+      "file:app/datagen/__init__.py",
+      "file:app/datagen/config.py",
+      "file:app/datagen/generate.py",
+      "file:app/datagen/export_yolo.py",
+      "file:app/datagen/terrain_builder.py",
+      "file:app/datagen/assets.py",
+      "file:app/datagen/ir_composite.py",
+      "file:app/datagen/rig.py",
+      "file:app/datagen/tree_verify.py",
+      "config:app/datagen/movements.json",
+      "file:app/datagen/movements.py",
+      "file:app/datagen/inbound.py",
+      "document:app/datagen/docs.md",
+      "document:app/datagen/implementation_guide.md",
+      "document:app/datagen/isaac_catchup.md",
+      "document:app/datagen/plan.md",
+      "document:app/datagen/sketchfab_models.md"
+    ]
+  },
+  {
+    "id": "layer:dynamics-physics",
+    "name": "Dynamics & Physics",
+    "description": "Quadrotor airframe models, rotor mixing, aerodynamic drag, NumPy/PyTorch angle and acro flight physics engines, and Kalman state estimation.",
+    "containerLabels": [
+      {
+        "name": "Airframe Parameters & Docs",
+        "nodeIds": [
+          "file:app/dynamics/__init__.py",
+          "file:app/dynamics/drone.py",
+          "file:app/dynamics/drone_params.py",
+          "document:app/dynamics/docs.md"
+        ]
+      },
+      {
+        "name": "NumPy & PyTorch Flight Physics",
+        "nodeIds": [
+          "file:app/dynamics/angle_style_methods.py",
+          "file:app/dynamics/angle_style_torch_methods.py",
+          "file:app/dynamics/acro_style_methods.py",
+          "file:app/dynamics/acro_style_torch_methods.py"
+        ]
+      },
+      {
+        "name": "Kalman Navigation Estimator",
+        "nodeIds": [
+          "file:app/navigation/__init__.py",
+          "document:app/navigation/docs.md",
+          "file:app/navigation/kalmans.py"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/dynamics/__init__.py",
+      "file:app/dynamics/drone.py",
+      "file:app/dynamics/drone_params.py",
+      "document:app/dynamics/docs.md",
+      "file:app/dynamics/angle_style_methods.py",
+      "file:app/dynamics/angle_style_torch_methods.py",
+      "file:app/dynamics/acro_style_methods.py",
+      "file:app/dynamics/acro_style_torch_methods.py",
+      "file:app/navigation/__init__.py",
+      "document:app/navigation/docs.md",
+      "file:app/navigation/kalmans.py"
+    ]
+  },
+  {
+    "id": "layer:rl-environments-rewards",
+    "name": "RL Environments & Rewards",
+    "description": "Gymnasium and vectorized Isaac Lab quadrotor RL environments, adversarial threat/runner agents, perception stubs, and angle/acro reward shaping.",
+    "containerLabels": [
+      {
+        "name": "Quadrotor RL Environments",
+        "nodeIds": [
+          "file:app/environmental/__init__.py",
+          "file:app/environmental/base_drone_env.py",
+          "file:app/environmental/base_drone_env_isaac.py",
+          "file:app/environmental/subproc_vec_base_drone_env.py",
+          "file:app/environmental/enviorment.py",
+          "file:app/environmental/perception.py",
+          "file:app/environmental/threats.py",
+          "document:app/environmental/docs.md"
+        ]
+      },
+      {
+        "name": "Acro Mode Rewards",
+        "nodeIds": [
+          "file:app/reward_functions/acro_reward_v1.py",
+          "file:app/reward_functions/acro_reward_v2.py",
+          "file:app/reward_functions/acro_reward_v3.py",
+          "file:app/reward_functions/acro_reward_v4.py"
+        ]
+      },
+      {
+        "name": "Angle Rewards & Normalization",
+        "nodeIds": [
+          "file:app/reward_functions/__init__.py",
+          "file:app/reward_functions/angle_reward_qv2.py",
+          "file:app/reward_functions/angle_reward_rc.py",
+          "file:app/reward_functions/proportion.py",
+          "file:app/reward_functions/rewards.py",
+          "document:app/reward_functions/docs.md"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/environmental/__init__.py",
+      "file:app/environmental/base_drone_env.py",
+      "file:app/environmental/base_drone_env_isaac.py",
+      "file:app/environmental/subproc_vec_base_drone_env.py",
+      "file:app/environmental/enviorment.py",
+      "file:app/environmental/perception.py",
+      "file:app/environmental/threats.py",
+      "document:app/environmental/docs.md",
+      "file:app/reward_functions/acro_reward_v1.py",
+      "file:app/reward_functions/acro_reward_v2.py",
+      "file:app/reward_functions/acro_reward_v3.py",
+      "file:app/reward_functions/acro_reward_v4.py",
+      "file:app/reward_functions/__init__.py",
+      "file:app/reward_functions/angle_reward_qv2.py",
+      "file:app/reward_functions/angle_reward_rc.py",
+      "file:app/reward_functions/proportion.py",
+      "file:app/reward_functions/rewards.py",
+      "document:app/reward_functions/docs.md"
+    ]
+  },
+  {
+    "id": "layer:control-guidance",
+    "name": "Control & Guidance",
+    "description": "Classical PID and LOS velocity controllers, gain tuning, BC/DAgger imitation learning, core PPO ActorCritic training, ONNX export, and FastAPI viewer backend.",
+    "containerLabels": [
+      {
+        "name": "Classical PID & LOS Controllers",
+        "nodeIds": [
+          "file:app/control/__init__.py",
+          "file:app/control/pid.py",
+          "file:app/control/torch_pid.py",
+          "file:app/control/los.py",
+          "file:app/control/los_np.py",
+          "file:app/control/tilt.py",
+          "file:app/control/two_phase.py",
+          "file:app/control/step_budget.py",
+          "document:app/control/docs.md"
+        ]
+      },
+      {
+        "name": "Gain Tuning & Calibration",
+        "nodeIds": [
+          "config:app/control/best_pid_gains.json",
+          "config:app/control/best_pid_gains_per_dist.json",
+          "file:app/control/tune_pid.py",
+          "file:app/control/verify_pid.py",
+          "document:app/control/pid_and_reward_math.md"
+        ]
+      },
+      {
+        "name": "Imitation Learning & DAgger",
+        "nodeIds": [
+          "file:app/control/collect_demonstrations.py",
+          "file:app/control/collect_demo_isaac.py",
+          "file:app/control/dagger.py",
+          "file:app/control/dagger_isaac.py",
+          "file:app/control/pretrain_bc.py"
+        ]
+      },
+      {
+        "name": "PPO Policy Training & Export",
+        "nodeIds": [
+          "file:app/guidance/__init__.py",
+          "file:app/guidance/train.py",
+          "file:app/guidance/export_onnx.py",
+          "file:app/guidance/mlflow_utils.py",
+          "document:app/guidance/docs.md"
+        ]
+      },
+      {
+        "name": "Replay, Diagnostics & Viewer Backend",
+        "nodeIds": [
+          "file:app/guidance/serve_run.py",
+          "file:app/guidance/record_run.py",
+          "file:app/guidance/dyn_track.py",
+          "file:app/guidance/plotting.py",
+          "file:app/guidance/utils.py"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/control/__init__.py",
+      "file:app/control/pid.py",
+      "file:app/control/torch_pid.py",
+      "file:app/control/los.py",
+      "file:app/control/los_np.py",
+      "file:app/control/tilt.py",
+      "file:app/control/two_phase.py",
+      "file:app/control/step_budget.py",
+      "document:app/control/docs.md",
+      "config:app/control/best_pid_gains.json",
+      "config:app/control/best_pid_gains_per_dist.json",
+      "file:app/control/tune_pid.py",
+      "file:app/control/verify_pid.py",
+      "document:app/control/pid_and_reward_math.md",
+      "file:app/control/collect_demonstrations.py",
+      "file:app/control/collect_demo_isaac.py",
+      "file:app/control/dagger.py",
+      "file:app/control/dagger_isaac.py",
+      "file:app/control/pretrain_bc.py",
+      "file:app/guidance/__init__.py",
+      "file:app/guidance/train.py",
+      "file:app/guidance/export_onnx.py",
+      "file:app/guidance/mlflow_utils.py",
+      "document:app/guidance/docs.md",
+      "file:app/guidance/serve_run.py",
+      "file:app/guidance/record_run.py",
+      "file:app/guidance/dyn_track.py",
+      "file:app/guidance/plotting.py",
+      "file:app/guidance/utils.py"
+    ]
+  },
+  {
+    "id": "layer:web-ui",
+    "name": "Web Viewer UI",
+    "description": "Buildless React/HTM and Three.js single-page web application for 3D flight trajectory inspection, force telemetry, and vision bounding-box evaluation.",
+    "containerLabels": [
+      {
+        "name": "App Shell & Shared Utilities",
+        "nodeIds": [
+          "file:app/guidance/web/index.html",
+          "file:app/guidance/web/styles.css",
+          "file:app/guidance/web/js/main.js",
+          "file:app/guidance/web/js/App.js",
+          "file:app/guidance/web/js/html.js",
+          "file:app/guidance/web/js/api.js",
+          "file:app/guidance/web/js/hooks.js",
+          "file:app/guidance/web/js/format.js",
+          "file:app/guidance/web/js/storage.js"
+        ]
+      },
+      {
+        "name": "Workspace Tabs & Home",
+        "nodeIds": [
+          "file:app/guidance/web/js/components/HomeScreen.js",
+          "file:app/guidance/web/js/tabs/AngleTab.js",
+          "file:app/guidance/web/js/tabs/AcroTab.js",
+          "file:app/guidance/web/js/tabs/VisionTab.js"
+        ]
+      },
+      {
+        "name": "3D Flight Player & Telemetry UI",
+        "nodeIds": [
+          "file:app/guidance/web/js/player/PlayerScene.js",
+          "file:app/guidance/web/js/components/Player.js",
+          "file:app/guidance/web/js/components/ForcePanel.js",
+          "file:app/guidance/web/js/components/EvalResults.js",
+          "file:app/guidance/web/js/components/ChasersCard.js",
+          "file:app/guidance/web/js/components/CheckpointCard.js",
+          "file:app/guidance/web/js/components/HandoffFields.js",
+          "file:app/guidance/web/js/components/ui.js"
+        ]
+      },
+      {
+        "name": "Vision Viewer & Evaluation Panels",
+        "nodeIds": [
+          "file:app/guidance/web/js/components/VideoBBoxPlayer.js",
+          "file:app/guidance/web/js/components/VisionEvalPanel.js"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/guidance/web/index.html",
+      "file:app/guidance/web/styles.css",
+      "file:app/guidance/web/js/main.js",
+      "file:app/guidance/web/js/App.js",
+      "file:app/guidance/web/js/html.js",
+      "file:app/guidance/web/js/api.js",
+      "file:app/guidance/web/js/hooks.js",
+      "file:app/guidance/web/js/format.js",
+      "file:app/guidance/web/js/storage.js",
+      "file:app/guidance/web/js/components/HomeScreen.js",
+      "file:app/guidance/web/js/tabs/AngleTab.js",
+      "file:app/guidance/web/js/tabs/AcroTab.js",
+      "file:app/guidance/web/js/tabs/VisionTab.js",
+      "file:app/guidance/web/js/player/PlayerScene.js",
+      "file:app/guidance/web/js/components/Player.js",
+      "file:app/guidance/web/js/components/ForcePanel.js",
+      "file:app/guidance/web/js/components/EvalResults.js",
+      "file:app/guidance/web/js/components/ChasersCard.js",
+      "file:app/guidance/web/js/components/CheckpointCard.js",
+      "file:app/guidance/web/js/components/HandoffFields.js",
+      "file:app/guidance/web/js/components/ui.js",
+      "file:app/guidance/web/js/components/VideoBBoxPlayer.js",
+      "file:app/guidance/web/js/components/VisionEvalPanel.js"
+    ]
+  },
+  {
+    "id": "layer:training-workflows",
+    "name": "Training & Workflows",
+    "description": "Isaac Lab angle/acro RL training entry points, distance-bucket curricula, CI runner profiles, artifact collectors, and NumPy/Torch parity scripts.",
+    "containerLabels": [
+      {
+        "name": "Isaac Lab RL Trainers",
+        "nodeIds": [
+          "file:app/training/__init__.py",
+          "file:app/training/acro_rtl_train_isaac.py",
+          "file:app/training/angle_rtl_train_isaac.py",
+          "file:app/training/base_training_isaac.py",
+          "file:app/training/config.py"
+        ]
+      },
+      {
+        "name": "Curriculum, Evaluation & Docs",
+        "nodeIds": [
+          "file:app/training/distance_buckets.py",
+          "file:app/training/diagnostics.py",
+          "file:app/training/eval_matrix.py",
+          "document:app/training/docs.md",
+          "document:app/training/rtl-handoff.md"
+        ]
+      },
+      {
+        "name": "CI Runner Profiles & Collection",
+        "nodeIds": [
+          "file:app/workflow/__init__.py",
+          "file:app/workflow/profiles.py",
+          "file:app/workflow/workflow.py",
+          "file:app/workflow/collect_results.py",
+          "document:app/workflow/docs.md"
+        ]
+      },
+      {
+        "name": "Parity & Sweep Scripts",
+        "nodeIds": [
+          "document:scripts/README.md",
+          "file:scripts/isaac_lab/diff_test_acro.py",
+          "file:scripts/isaac_lab/diff_test_physics.py",
+          "file:scripts/isaac_lab/diff_test_pid.py",
+          "file:scripts/isaac_lab/diff_test_trajectory.py",
+          "file:scripts/teacher_sweep.sh"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/training/__init__.py",
+      "file:app/training/acro_rtl_train_isaac.py",
+      "file:app/training/angle_rtl_train_isaac.py",
+      "file:app/training/base_training_isaac.py",
+      "file:app/training/config.py",
+      "file:app/training/distance_buckets.py",
+      "file:app/training/diagnostics.py",
+      "file:app/training/eval_matrix.py",
+      "document:app/training/docs.md",
+      "document:app/training/rtl-handoff.md",
+      "file:app/workflow/__init__.py",
+      "file:app/workflow/profiles.py",
+      "file:app/workflow/workflow.py",
+      "file:app/workflow/collect_results.py",
+      "document:app/workflow/docs.md",
+      "document:scripts/README.md",
+      "file:scripts/isaac_lab/diff_test_acro.py",
+      "file:scripts/isaac_lab/diff_test_physics.py",
+      "file:scripts/isaac_lab/diff_test_pid.py",
+      "file:scripts/isaac_lab/diff_test_trajectory.py",
+      "file:scripts/teacher_sweep.sh"
+    ]
+  },
+  {
+    "id": "layer:tests",
+    "name": "Test Suite",
+    "description": "Unit, differential, and physics validation test suites covering quadrotor dynamics, rewards, controllers, RL trainers, synthetic datagen, and vision.",
+    "containerLabels": [
+      {
+        "name": "Reward & Terminal Tests",
+        "nodeIds": [
+          "file:app/test/test_acro_reward.py",
+          "file:app/test/test_acro_reward_v2.py",
+          "file:app/test/test_reward_v3.py",
+          "file:app/test/test_reward_v4.py",
+          "file:app/test/test_rc_reward.py",
+          "file:app/test/test_rc_terminals.py",
+          "file:app/test/test_reward_proportion.py",
+          "file:app/test/test_angle_buckets.py",
+          "file:app/test/test_angle_hit_radius.py"
+        ]
+      },
+      {
+        "name": "Trainer, Control & Physics Tests",
+        "nodeIds": [
+          "file:app/test/__init__.py",
+          "document:app/test/docs.md",
+          "file:app/test/test_config.py",
+          "file:app/test/test_carrot_pursuit.py",
+          "file:app/test/test_los_np.py",
+          "file:app/test/test_tilt_cone.py",
+          "file:app/test/test_sim_compare_angle_acro.py",
+          "file:app/test/test_acro_teacher_flags.py",
+          "file:app/test/test_angle_teacher_flags.py",
+          "file:app/test/test_distance_buckets.py",
+          "file:app/test/test_threats_layout.py",
+          "file:app/test/test_widen_checkpoint.py",
+          "file:app/test/test_workflow_profiles.py"
+        ]
+      },
+      {
+        "name": "Datagen & Terrain Tests",
+        "nodeIds": [
+          "file:app/test/test_datagen_config.py",
+          "file:app/test/test_assets.py",
+          "file:app/test/test_export_yolo.py",
+          "file:app/test/test_forest.py",
+          "file:app/test/test_generate.py",
+          "file:app/test/test_inbound.py",
+          "file:app/test/test_ir_composite.py",
+          "file:app/test/test_mountains.py",
+          "file:app/test/test_movements.py",
+          "file:app/test/test_rig.py",
+          "file:app/test/test_sector_camera.py",
+          "file:app/test/test_terrain_builder.py"
+        ]
+      },
+      {
+        "name": "Vision Stack Tests",
+        "nodeIds": [
+          "file:app/test/test_vision_dataset.py",
+          "file:app/test/test_vision_detector.py",
+          "file:app/test/test_vision_identifier.py",
+          "file:app/test/test_vision_pipeline.py",
+          "file:app/test/test_vision_viewer.py"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "file:app/test/test_acro_reward.py",
+      "file:app/test/test_acro_reward_v2.py",
+      "file:app/test/test_reward_v3.py",
+      "file:app/test/test_reward_v4.py",
+      "file:app/test/test_rc_reward.py",
+      "file:app/test/test_rc_terminals.py",
+      "file:app/test/test_reward_proportion.py",
+      "file:app/test/test_angle_buckets.py",
+      "file:app/test/test_angle_hit_radius.py",
+      "file:app/test/__init__.py",
+      "document:app/test/docs.md",
+      "file:app/test/test_config.py",
+      "file:app/test/test_carrot_pursuit.py",
+      "file:app/test/test_los_np.py",
+      "file:app/test/test_tilt_cone.py",
+      "file:app/test/test_sim_compare_angle_acro.py",
+      "file:app/test/test_acro_teacher_flags.py",
+      "file:app/test/test_angle_teacher_flags.py",
+      "file:app/test/test_distance_buckets.py",
+      "file:app/test/test_threats_layout.py",
+      "file:app/test/test_widen_checkpoint.py",
+      "file:app/test/test_workflow_profiles.py",
+      "file:app/test/test_datagen_config.py",
+      "file:app/test/test_assets.py",
+      "file:app/test/test_export_yolo.py",
+      "file:app/test/test_forest.py",
+      "file:app/test/test_generate.py",
+      "file:app/test/test_inbound.py",
+      "file:app/test/test_ir_composite.py",
+      "file:app/test/test_mountains.py",
+      "file:app/test/test_movements.py",
+      "file:app/test/test_rig.py",
+      "file:app/test/test_sector_camera.py",
+      "file:app/test/test_terrain_builder.py",
+      "file:app/test/test_vision_dataset.py",
+      "file:app/test/test_vision_detector.py",
+      "file:app/test/test_vision_identifier.py",
+      "file:app/test/test_vision_pipeline.py",
+      "file:app/test/test_vision_viewer.py"
+    ]
+  },
+  {
+    "id": "layer:docs-config",
+    "name": "Docs, CI & Root Config",
+    "description": "Repository manifests, GitHub Actions CI workflow, top-level documentation, future architecture roadmaps, captured diagnostic logs, and root metadata.",
+    "containerLabels": [
+      {
+        "name": "Project Packaging & CI Config",
+        "nodeIds": [
+          "config:pyproject.toml",
+          "file:.python-version",
+          "pipeline:.github/workflows/main.yml",
+          "config:.claude/settings.local.json",
+          "file:.DS_Store",
+          "file:app/.DS_Store"
+        ]
+      },
+      {
+        "name": "Project & App Documentation",
+        "nodeIds": [
+          "document:README.md",
+          "file:app/__init__.py",
+          "document:app/docs.md",
+          "document:commands.txt",
+          "document:logs_guide.md"
+        ]
+      },
+      {
+        "name": "Future Architecture & Roadmaps",
+        "nodeIds": [
+          "document:future/mlops_pipeline.md",
+          "document:future/plan.md",
+          "document:future/roadmap.md"
+        ]
+      },
+      {
+        "name": "Captured Run Logs & Scratch",
+        "nodeIds": [
+          "file:err.tx",
+          "document:err.txt",
+          "document:logserr.txt",
+          "document:tmp/cmd.txt"
+        ]
+      }
+    ],
+    "nodeIds": [
+      "config:pyproject.toml",
+      "file:.python-version",
+      "pipeline:.github/workflows/main.yml",
+      "config:.claude/settings.local.json",
+      "file:.DS_Store",
+      "file:app/.DS_Store",
+      "document:README.md",
+      "file:app/__init__.py",
+      "document:app/docs.md",
+      "document:commands.txt",
+      "document:logs_guide.md",
+      "document:future/mlops_pipeline.md",
+      "document:future/plan.md",
+      "document:future/roadmap.md",
+      "file:err.tx",
+      "document:err.txt",
+      "document:logserr.txt",
+      "document:tmp/cmd.txt"
+    ]
+  }
+]

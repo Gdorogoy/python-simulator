@@ -1,0 +1,5966 @@
+{
+  "nodes": [
+    {
+      "id": "file:app/guidance/serve_run.py",
+      "type": "file",
+      "name": "serve_run.py",
+      "filePath": "app/guidance/serve_run.py",
+      "summary": "FastAPI server providing checkpoint management, 3D trajectory/evaluation endpoints for two-phase and acro guidance, and vision clip/eval job APIs.",
+      "tags": [
+        "api-handler",
+        "entry-point",
+        "fastapi",
+        "vision-viewer",
+        "guidance"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/guidance/serve_run.py:CheckpointChoice",
+      "type": "class",
+      "name": "CheckpointChoice",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        114,
+        129
+      ],
+      "summary": "FastAPI dependency resolving either a listed checkpoint path or an uploaded checkpoint file.",
+      "tags": [
+        "api-handler",
+        "checkpoint",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/guidance/serve_run.py:TwoPhaseSettings",
+      "type": "class",
+      "name": "TwoPhaseSettings",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        132,
+        181
+      ],
+      "summary": "Form parameter bundle configuring two-phase guidance simulation and handoff settings.",
+      "tags": [
+        "data-model",
+        "config",
+        "two-phase"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/guidance/serve_run.py:ThreatSettings",
+      "type": "class",
+      "name": "ThreatSettings",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        184,
+        236
+      ],
+      "summary": "Form parameter bundle configuring threat chaser spawn counts, ranges, and kinematics.",
+      "tags": [
+        "data-model",
+        "config",
+        "threats"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/guidance/serve_run.py:AcroSettings",
+      "type": "class",
+      "name": "AcroSettings",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        239,
+        293
+      ],
+      "summary": "Form parameter bundle configuring acro-mode guidance simulation and handoff settings.",
+      "tags": [
+        "data-model",
+        "config",
+        "acro"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:list_checkpoints",
+      "type": "function",
+      "name": "list_checkpoints",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        68,
+        75
+      ],
+      "summary": "Lists available policy checkpoint files discovered under configured search directories.",
+      "tags": [
+        "utility",
+        "checkpoint",
+        "discovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:is_listed_checkpoint",
+      "type": "function",
+      "name": "is_listed_checkpoint",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        78,
+        81
+      ],
+      "summary": "Checks whether a given path resolves to one of the listed checkpoints.",
+      "tags": [
+        "validation",
+        "checkpoint",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:save_upload",
+      "type": "function",
+      "name": "save_upload",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        84,
+        90
+      ],
+      "summary": "Persists an uploaded checkpoint file to a temporary workspace path with a UUID filename.",
+      "tags": [
+        "utility",
+        "upload",
+        "checkpoint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:save_summary",
+      "type": "function",
+      "name": "save_summary",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        93,
+        98
+      ],
+      "summary": "Writes an evaluation summary text payload to a temporary file and returns its token.",
+      "tags": [
+        "utility",
+        "serialization",
+        "summary"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:read_run_config",
+      "type": "function",
+      "name": "read_run_config",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        101,
+        108
+      ],
+      "summary": "Loads the run_config.json metadata associated with a checkpoint directory if present.",
+      "tags": [
+        "config",
+        "checkpoint",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_checkpoints",
+      "type": "function",
+      "name": "api_checkpoints",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        306,
+        307
+      ],
+      "summary": "GET endpoint returning discovered policy checkpoints.",
+      "tags": [
+        "api-handler",
+        "checkpoint",
+        "discovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_checkpoint_info",
+      "type": "function",
+      "name": "api_checkpoint_info",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        311,
+        371
+      ],
+      "summary": "POST endpoint inspecting a checkpoint's observation layout, run config, and default parameters.",
+      "tags": [
+        "api-handler",
+        "checkpoint",
+        "inspection"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_two_phase_trajectory",
+      "type": "function",
+      "name": "api_two_phase_trajectory",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        376,
+        385
+      ],
+      "summary": "POST endpoint simulating and returning a single 3D two-phase guidance trajectory.",
+      "tags": [
+        "api-handler",
+        "simulation",
+        "two-phase"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_two_phase_evaluate",
+      "type": "function",
+      "name": "api_two_phase_evaluate",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        389,
+        401
+      ],
+      "summary": "POST endpoint running batch scenario evaluation for a two-phase guidance checkpoint.",
+      "tags": [
+        "api-handler",
+        "evaluation",
+        "two-phase"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_two_phase_record",
+      "type": "function",
+      "name": "api_two_phase_record",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        405,
+        418
+      ],
+      "summary": "POST endpoint recording a two-phase guidance simulation run and returning metrics/artifacts.",
+      "tags": [
+        "api-handler",
+        "recording",
+        "two-phase"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_acro_trajectory",
+      "type": "function",
+      "name": "api_acro_trajectory",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        423,
+        430
+      ],
+      "summary": "POST endpoint simulating and returning a single 3D acro-mode guidance trajectory.",
+      "tags": [
+        "api-handler",
+        "simulation",
+        "acro"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_acro_evaluate",
+      "type": "function",
+      "name": "api_acro_evaluate",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        434,
+        450
+      ],
+      "summary": "POST endpoint running batch scenario evaluation for an acro-mode guidance checkpoint.",
+      "tags": [
+        "api-handler",
+        "evaluation",
+        "acro"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_clips",
+      "type": "function",
+      "name": "api_vision_clips",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        455,
+        463
+      ],
+      "summary": "GET endpoint listing discovered vision clips, weights, identifier models, and Isaac Python availability.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "clip-discovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_sample",
+      "type": "function",
+      "name": "api_vision_sample",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        467,
+        475
+      ],
+      "summary": "GET endpoint returning a stratified sample of vision clips across range tiers.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "sampling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_video",
+      "type": "function",
+      "name": "api_vision_video",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        479,
+        490
+      ],
+      "summary": "GET endpoint streaming a requested clip video file from the workspace.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "video"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_overlay",
+      "type": "function",
+      "name": "api_vision_overlay",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        494,
+        519
+      ],
+      "summary": "POST endpoint generating truth-vs-policy bounding-box overlays and metrics for a clip.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "overlay"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_export_bbox",
+      "type": "function",
+      "name": "api_vision_export_bbox",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        523,
+        550
+      ],
+      "summary": "POST endpoint exporting an annotated MP4 bounding-box comparison video for a clip.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "export"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_generate",
+      "type": "function",
+      "name": "api_vision_generate",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        554,
+        580
+      ],
+      "summary": "POST endpoint launching a background datagen clip generation job.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "datagen"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_jobs",
+      "type": "function",
+      "name": "api_vision_jobs",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        584,
+        585
+      ],
+      "summary": "GET endpoint listing all tracked background datagen jobs.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "job-manager"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_job_status",
+      "type": "function",
+      "name": "api_vision_job_status",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        589,
+        593
+      ],
+      "summary": "GET endpoint returning status and logs for a specific datagen job.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "job-manager"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_job_cancel",
+      "type": "function",
+      "name": "api_vision_job_cancel",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        597,
+        601
+      ],
+      "summary": "POST endpoint cancelling a running background datagen job.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "job-manager"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_eval_start",
+      "type": "function",
+      "name": "api_vision_eval_start",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        605,
+        643
+      ],
+      "summary": "POST endpoint starting a background bucketed vision evaluation run.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_eval_runs",
+      "type": "function",
+      "name": "api_vision_eval_runs",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        647,
+        648
+      ],
+      "summary": "GET endpoint listing active and historical vision bucket-evaluation runs.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_eval_status",
+      "type": "function",
+      "name": "api_vision_eval_status",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        652,
+        659
+      ],
+      "summary": "GET endpoint returning status and summary metrics for a bucket-evaluation run.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_eval_cancel",
+      "type": "function",
+      "name": "api_vision_eval_cancel",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        663,
+        667
+      ],
+      "summary": "POST endpoint cancelling a running vision bucket-evaluation job.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:api_vision_eval_delete_clips",
+      "type": "function",
+      "name": "api_vision_eval_delete_clips",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        671,
+        677
+      ],
+      "summary": "POST endpoint deleting generated clips from a completed bucket-evaluation run.",
+      "tags": [
+        "api-handler",
+        "vision",
+        "cleanup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/serve_run.py:no_cache_web",
+      "type": "function",
+      "name": "no_cache_web",
+      "filePath": "app/guidance/serve_run.py",
+      "lineRange": [
+        686,
+        690
+      ],
+      "summary": "HTTP middleware disabling browser caching for static web assets.",
+      "tags": [
+        "middleware",
+        "http",
+        "caching"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_vision_dataset.py",
+      "type": "file",
+      "name": "test_vision_dataset.py",
+      "filePath": "app/test/test_vision_dataset.py",
+      "summary": "Unit tests verifying VisionConfig schemas, 3-channel IR temporal frame construction, polarity inversion, and YOLO dataset export.",
+      "tags": [
+        "test",
+        "vision",
+        "dataset",
+        "ir-imaging"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/test/test_vision_dataset.py:_make_ir_clip",
+      "type": "function",
+      "name": "_make_ir_clip",
+      "filePath": "app/test/test_vision_dataset.py",
+      "lineRange": [
+        17,
+        63
+      ],
+      "summary": "Test helper creating a synthetic IR clip directory with frames, labels, and metadata.",
+      "tags": [
+        "test-helper",
+        "vision",
+        "dataset"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_dataset.py:test_vision_config_schema_and_temporal_lags",
+      "type": "function",
+      "name": "test_vision_config_schema_and_temporal_lags",
+      "filePath": "app/test/test_vision_dataset.py",
+      "lineRange": [
+        66,
+        82
+      ],
+      "summary": "Tests VisionConfig defaults, class counts, and temporal lag/stride computation.",
+      "tags": [
+        "test",
+        "vision",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_dataset.py:test_build_ir_3ch_frame_modes_on_512_input",
+      "type": "function",
+      "name": "test_build_ir_3ch_frame_modes_on_512_input",
+      "filePath": "app/test/test_vision_dataset.py",
+      "lineRange": [
+        85,
+        108
+      ],
+      "summary": "Tests 3-channel IR frame stacking modes and upscaling from 512x512 inputs.",
+      "tags": [
+        "test",
+        "vision",
+        "ir-imaging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_dataset.py:test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+      "type": "function",
+      "name": "test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+      "filePath": "app/test/test_vision_dataset.py",
+      "lineRange": [
+        111,
+        179
+      ],
+      "summary": "Tests end-to-end YOLO dataset export with range filtering and sector-based splits.",
+      "tags": [
+        "test",
+        "vision",
+        "dataset"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/test/test_vision_dataset.py:test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+      "type": "function",
+      "name": "test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+      "filePath": "app/test/test_vision_dataset.py",
+      "lineRange": [
+        182,
+        194
+      ],
+      "summary": "Tests that IR polarity inversion flips raw intensity while preserving signed difference channels.",
+      "tags": [
+        "test",
+        "vision",
+        "ir-imaging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_dataset.py:test_export_with_invert_augment_and_invert_existing_idempotent",
+      "type": "function",
+      "name": "test_export_with_invert_augment_and_invert_existing_idempotent",
+      "filePath": "app/test/test_vision_dataset.py",
+      "lineRange": [
+        197,
+        242
+      ],
+      "summary": "Tests black-hot augmentation during export and idempotent dataset inversion.",
+      "tags": [
+        "test",
+        "vision",
+        "dataset"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_vision_detector.py",
+      "type": "file",
+      "name": "test_vision_detector.py",
+      "filePath": "app/test/test_vision_detector.py",
+      "summary": "Unit tests verifying IR-safe YOLO training arguments, run_config serialization, and YoloIRDetector ring-buffer inference.",
+      "tags": [
+        "test",
+        "vision",
+        "yolo",
+        "detector"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/test/test_vision_detector.py:_FakeBoxes",
+      "type": "class",
+      "name": "_FakeBoxes",
+      "filePath": "app/test/test_vision_detector.py",
+      "lineRange": [
+        16,
+        23
+      ],
+      "summary": "Test double mimicking Ultralytics YOLO detection boxes tensor attributes.",
+      "tags": [
+        "test-double",
+        "yolo",
+        "detector"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/test/test_vision_detector.py:_FakeYoloModel",
+      "type": "class",
+      "name": "_FakeYoloModel",
+      "filePath": "app/test/test_vision_detector.py",
+      "lineRange": [
+        31,
+        46
+      ],
+      "summary": "Test double simulating Ultralytics YOLO model predict calls.",
+      "tags": [
+        "test-double",
+        "yolo",
+        "detector"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_detector.py:test_build_train_kwargs_enforces_ir_safe_augmentations",
+      "type": "function",
+      "name": "test_build_train_kwargs_enforces_ir_safe_augmentations",
+      "filePath": "app/test/test_vision_detector.py",
+      "lineRange": [
+        49,
+        57
+      ],
+      "summary": "Tests that YOLO training kwargs disable RGB-only augmentations for IR imagery.",
+      "tags": [
+        "test",
+        "yolo",
+        "training"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_detector.py:test_save_and_load_run_config_round_trip",
+      "type": "function",
+      "name": "test_save_and_load_run_config_round_trip",
+      "filePath": "app/test/test_vision_detector.py",
+      "lineRange": [
+        60,
+        77
+      ],
+      "summary": "Tests round-trip persistence and loading of YOLO run_config.json metadata.",
+      "tags": [
+        "test",
+        "yolo",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_detector.py:test_yolo_ir_detector_ring_buffer_and_video_prediction",
+      "type": "function",
+      "name": "test_yolo_ir_detector_ring_buffer_and_video_prediction",
+      "filePath": "app/test/test_vision_detector.py",
+      "lineRange": [
+        80,
+        105
+      ],
+      "summary": "Tests YoloIRDetector temporal ring-buffer stepping and full-video prediction.",
+      "tags": [
+        "test",
+        "yolo",
+        "detector"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_vision_identifier.py",
+      "type": "file",
+      "name": "test_vision_identifier.py",
+      "filePath": "app/test/test_vision_identifier.py",
+      "summary": "Unit tests verifying thermal contrast polarity invariance, TrackFeatureExtractor kinematics, TrackIdentifier fitting, and bucket evaluation.",
+      "tags": [
+        "test",
+        "vision",
+        "identifier",
+        "evaluation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/test/test_vision_identifier.py:_make_track",
+      "type": "function",
+      "name": "_make_track",
+      "filePath": "app/test/test_vision_identifier.py",
+      "lineRange": [
+        31,
+        56
+      ],
+      "summary": "Test helper constructing synthetic TrackState sequences for identifier tests.",
+      "tags": [
+        "test-helper",
+        "tracking",
+        "identifier"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_identifier.py:test_thermal_contrast_is_polarity_invariant_between_white_hot_and_black_hot",
+      "type": "function",
+      "name": "test_thermal_contrast_is_polarity_invariant_between_white_hot_and_black_hot",
+      "filePath": "app/test/test_vision_identifier.py",
+      "lineRange": [
+        59,
+        80
+      ],
+      "summary": "Tests polarity invariance of thermal contrast extraction across white-hot and black-hot frames.",
+      "tags": [
+        "test",
+        "identifier",
+        "ir-imaging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_identifier.py:test_feature_extractor_ready_gate_and_kinematic_separation",
+      "type": "function",
+      "name": "test_feature_extractor_ready_gate_and_kinematic_separation",
+      "filePath": "app/test/test_vision_identifier.py",
+      "lineRange": [
+        83,
+        110
+      ],
+      "summary": "Tests TrackFeatureExtractor minimum-duration readiness gating and kinematic separation.",
+      "tags": [
+        "test",
+        "identifier",
+        "features"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_identifier.py:test_track_identifier_physics_flock_soft_and_fit_save_load",
+      "type": "function",
+      "name": "test_track_identifier_physics_flock_soft_and_fit_save_load",
+      "filePath": "app/test/test_vision_identifier.py",
+      "lineRange": [
+        113,
+        164
+      ],
+      "summary": "Tests TrackIdentifier physics/flock scoring and model fit/save/load persistence.",
+      "tags": [
+        "test",
+        "identifier",
+        "classification"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/test/test_vision_identifier.py:test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "type": "function",
+      "name": "test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "filePath": "app/test/test_vision_identifier.py",
+      "lineRange": [
+        179,
+        200
+      ],
+      "summary": "Tests VisionPipeline track classification using motion-only detections after the minimum window.",
+      "tags": [
+        "test",
+        "pipeline",
+        "identifier"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "type": "function",
+      "name": "test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "filePath": "app/test/test_vision_identifier.py",
+      "lineRange": [
+        203,
+        253
+      ],
+      "summary": "Tests clip evaluation 75% pass threshold and bucket summary aggregation.",
+      "tags": [
+        "test",
+        "evaluation",
+        "metrics"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/test/test_vision_pipeline.py",
+      "type": "file",
+      "name": "test_vision_pipeline.py",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "summary": "Unit tests verifying detection fusion, Kalman tracking, ClassStabilizer hysteresis, feature caching, and full VisionPipeline execution.",
+      "tags": [
+        "test",
+        "vision",
+        "pipeline",
+        "tracking"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/test/test_vision_pipeline.py:_GlitchFakeBoxes",
+      "type": "class",
+      "name": "_GlitchFakeBoxes",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        110,
+        117
+      ],
+      "summary": "Test double mimicking YOLO boxes with transient class misclassifications.",
+      "tags": [
+        "test-double",
+        "yolo",
+        "pipeline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/test/test_vision_pipeline.py:_GlitchYoloModel",
+      "type": "class",
+      "name": "_GlitchYoloModel",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        125,
+        143
+      ],
+      "summary": "Test double simulating YOLO predictions with midflight class glitches.",
+      "tags": [
+        "test-double",
+        "yolo",
+        "pipeline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_class_stabilizer_kills_glitches_and_allows_sustained_override",
+      "type": "function",
+      "name": "test_class_stabilizer_kills_glitches_and_allows_sustained_override",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        26,
+        49
+      ],
+      "summary": "Tests ClassStabilizer EMA/hysteresis suppression of brief glitches and sustained class switches.",
+      "tags": [
+        "test",
+        "tracker",
+        "stabilization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "type": "function",
+      "name": "test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        52,
+        70
+      ],
+      "summary": "Tests detection fusion promotion of moving targets and preservation of hovering YOLO boxes.",
+      "tags": [
+        "test",
+        "fusion",
+        "detection"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "type": "function",
+      "name": "test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        73,
+        107
+      ],
+      "summary": "Tests KalmanTrackManager association on fast tiny targets and coasting through occlusion.",
+      "tags": [
+        "test",
+        "tracker",
+        "kalman"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_vision_pipeline_eliminates_midflight_class_flicker",
+      "type": "function",
+      "name": "test_vision_pipeline_eliminates_midflight_class_flicker",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        146,
+        164
+      ],
+      "summary": "Tests end-to-end VisionPipeline suppression of midflight class label flicker.",
+      "tags": [
+        "test",
+        "pipeline",
+        "stabilization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "type": "function",
+      "name": "test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        167,
+        214
+      ],
+      "summary": "Tests Stage 4 identifier integration with ClassStabilizer to suppress boundary flicker.",
+      "tags": [
+        "test",
+        "pipeline",
+        "identifier"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_turn_rate_rms_uses_exact_elapsed_time_across_hover_gap",
+      "type": "function",
+      "name": "test_turn_rate_rms_uses_exact_elapsed_time_across_hover_gap",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        217,
+        239
+      ],
+      "summary": "Tests exact elapsed-time handling when computing turn-rate RMS across hover gaps.",
+      "tags": [
+        "test",
+        "identifier",
+        "kinematics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "type": "function",
+      "name": "test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        242,
+        275
+      ],
+      "summary": "Tests feature cache save/load round-trip and cached TrackIdentifier training.",
+      "tags": [
+        "test",
+        "identifier",
+        "caching"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_pipeline.py:test_fuse_detections_suppresses_trailing_motion_wake",
+      "type": "function",
+      "name": "test_fuse_detections_suppresses_trailing_motion_wake",
+      "filePath": "app/test/test_vision_pipeline.py",
+      "lineRange": [
+        278,
+        290
+      ],
+      "summary": "Tests fusion gate suppression of trailing motion wakes behind detected targets.",
+      "tags": [
+        "test",
+        "fusion",
+        "motion"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_vision_viewer.py",
+      "type": "file",
+      "name": "test_vision_viewer.py",
+      "filePath": "app/test/test_vision_viewer.py",
+      "summary": "Unit tests verifying bounding-box IoU metrics, motion policy evaluation, MP4 overlay rendering, workspace path safety, and eval job management.",
+      "tags": [
+        "test",
+        "vision",
+        "viewer",
+        "bbox"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:_make_fake_clip",
+      "type": "function",
+      "name": "_make_fake_clip",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        28,
+        64
+      ],
+      "summary": "Test helper creating a synthetic datagen clip with video, labels, and metadata.",
+      "tags": [
+        "test-helper",
+        "vision",
+        "viewer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_box_iou_and_policy_vs_truth_metrics",
+      "type": "function",
+      "name": "test_box_iou_and_policy_vs_truth_metrics",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        67,
+        87
+      ],
+      "summary": "Tests bounding-box IoU calculation and policy-vs-truth precision/recall metrics.",
+      "tags": [
+        "test",
+        "bbox",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_load_truth_run_motion_policy_and_render_mp4",
+      "type": "function",
+      "name": "test_load_truth_run_motion_policy_and_render_mp4",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        90,
+        117
+      ],
+      "summary": "Tests loading ground truth, running motion policy, and rendering annotated MP4 output.",
+      "tags": [
+        "test",
+        "bbox",
+        "video-rendering"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_load_saved_policy_predictions_json",
+      "type": "function",
+      "name": "test_load_saved_policy_predictions_json",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        120,
+        128
+      ],
+      "summary": "Tests loading pre-saved policy prediction bounding boxes from JSON.",
+      "tags": [
+        "test",
+        "bbox",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_stratified_sample_spreads_across_buckets",
+      "type": "function",
+      "name": "test_stratified_sample_spreads_across_buckets",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        131,
+        145
+      ],
+      "summary": "Tests stratified clip sampling across distance buckets.",
+      "tags": [
+        "test",
+        "sampling",
+        "vision"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_resolve_workspace_path_blocks_escape",
+      "type": "function",
+      "name": "test_resolve_workspace_path_blocks_escape",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        148,
+        150
+      ],
+      "summary": "Tests workspace path resolution rejection of directory-traversal escapes.",
+      "tags": [
+        "test",
+        "security",
+        "path-validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_buckets_for_tier_counts",
+      "type": "function",
+      "name": "test_buckets_for_tier_counts",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        153,
+        155
+      ],
+      "summary": "Tests bucket count mapping for vision evaluation tiers.",
+      "tags": [
+        "test",
+        "evaluation",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_eval_bucket_job_manager_delete_clips_and_safety",
+      "type": "function",
+      "name": "test_eval_bucket_job_manager_delete_clips_and_safety",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        158,
+        191
+      ],
+      "summary": "Tests EvalBucketJobManager clip deletion and safety guards against invalid run paths.",
+      "tags": [
+        "test",
+        "job-manager",
+        "security"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_evaluate_clip_yolo_with_stub_detector",
+      "type": "function",
+      "name": "test_evaluate_clip_yolo_with_stub_detector",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        194,
+        221
+      ],
+      "summary": "Tests YOLO clip evaluation using a stubbed detector.",
+      "tags": [
+        "test",
+        "evaluation",
+        "yolo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_vision_viewer.py:test_resolve_identifier_arg_handles_off_and_auto",
+      "type": "function",
+      "name": "test_resolve_identifier_arg_handles_off_and_auto",
+      "filePath": "app/test/test_vision_viewer.py",
+      "lineRange": [
+        224,
+        228
+      ],
+      "summary": "Tests identifier argument resolution for 'off' and 'auto' modes.",
+      "tags": [
+        "test",
+        "identifier",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/vision/__init__.py",
+      "summary": "Package entry point for the IR-only 1024x1024 YOLO, motion detection, tracking, and track identification system with lazy exports.",
+      "tags": [
+        "entry-point",
+        "barrel",
+        "vision",
+        "ir-imaging"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/vision/bbox_drawer.py",
+      "type": "file",
+      "name": "bbox_drawer.py",
+      "filePath": "app/vision/bbox_drawer.py",
+      "summary": "Bounding-box data structures, ground-truth/policy loaders, motion and YOLO policy runners, evaluation metrics, and annotated MP4 renderer.",
+      "tags": [
+        "vision",
+        "bbox",
+        "evaluation",
+        "video-rendering"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "class",
+      "name": "BBox",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        32,
+        77
+      ],
+      "summary": "Normalized bounding-box dataclass with class metadata, pixel coordinate conversion, and JSON serialization.",
+      "tags": [
+        "data-model",
+        "bbox",
+        "vision"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/vision/bbox_drawer.py:EvalSummary",
+      "type": "class",
+      "name": "EvalSummary",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        414,
+        431
+      ],
+      "summary": "Dataclass holding aggregate precision, recall, F1, mean IoU, and frame counts for policy evaluation.",
+      "tags": [
+        "data-model",
+        "evaluation",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "function",
+      "name": "box_iou",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        80,
+        92
+      ],
+      "summary": "Computes Intersection-over-Union between two normalized BBox instances.",
+      "tags": [
+        "utility",
+        "bbox",
+        "geometry"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:_parse_yolo_txt",
+      "type": "function",
+      "name": "_parse_yolo_txt",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        100,
+        115
+      ],
+      "summary": "Parses a per-frame YOLO label text file into BBox objects.",
+      "tags": [
+        "utility",
+        "yolo",
+        "parsing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:_remap_ir_to_eo_vertical",
+      "type": "function",
+      "name": "_remap_ir_to_eo_vertical",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        118,
+        142
+      ],
+      "summary": "Remaps IR bounding-box vertical coordinates to match EO sensor framing.",
+      "tags": [
+        "utility",
+        "geometry",
+        "ir-eo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "function",
+      "name": "load_truth_boxes",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        145,
+        228
+      ],
+      "summary": "Loads per-frame ground-truth bounding boxes from a clip directory's NPZ or YOLO labels.",
+      "tags": [
+        "vision",
+        "bbox",
+        "data-loading"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:load_saved_policy_boxes",
+      "type": "function",
+      "name": "load_saved_policy_boxes",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        231,
+        277
+      ],
+      "summary": "Loads saved per-frame policy predictions from a JSON file.",
+      "tags": [
+        "vision",
+        "bbox",
+        "data-loading"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:run_motion_policy",
+      "type": "function",
+      "name": "run_motion_policy",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        280,
+        349
+      ],
+      "summary": "Runs frame-differencing motion detection policy on a clip video to produce BBox predictions.",
+      "tags": [
+        "vision",
+        "motion",
+        "inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:run_yolo_policy",
+      "type": "function",
+      "name": "run_yolo_policy",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        352,
+        410
+      ],
+      "summary": "Runs YOLO or full VisionPipeline inference on a clip video to produce BBox predictions.",
+      "tags": [
+        "vision",
+        "yolo",
+        "inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:evaluate_policy_vs_truth",
+      "type": "function",
+      "name": "evaluate_policy_vs_truth",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        434,
+        504
+      ],
+      "summary": "Scores predicted bounding boxes per frame against ground truth using IoU matching.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "metrics"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:draw_boxes_on_frame",
+      "type": "function",
+      "name": "draw_boxes_on_frame",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        507,
+        559
+      ],
+      "summary": "Draws color-coded truth and policy bounding boxes onto an image frame.",
+      "tags": [
+        "vision",
+        "bbox",
+        "visualization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:render_annotated_video",
+      "type": "function",
+      "name": "render_annotated_video",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        562,
+        632
+      ],
+      "summary": "Renders an MP4 video overlaying truth and policy boxes, optionally side-by-side.",
+      "tags": [
+        "vision",
+        "video-rendering",
+        "visualization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:stratified_sample_clips",
+      "type": "function",
+      "name": "stratified_sample_clips",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        635,
+        663
+      ],
+      "summary": "Samples clips evenly across range buckets for balanced inspection.",
+      "tags": [
+        "vision",
+        "sampling",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/bbox_drawer.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/vision/bbox_drawer.py",
+      "lineRange": [
+        666,
+        704
+      ],
+      "summary": "CLI entry point for rendering annotated videos and printing policy evaluation summaries.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "vision"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/clip_service.py",
+      "type": "file",
+      "name": "clip_service.py",
+      "filePath": "app/vision/clip_service.py",
+      "summary": "Service layer for clip discovery, stratified sampling, overlay/annotation export, and background datagen and bucket-evaluation job management.",
+      "tags": [
+        "service",
+        "vision",
+        "job-manager",
+        "clip-discovery"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/vision/clip_service.py:DatagenJob",
+      "type": "class",
+      "name": "DatagenJob",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        413,
+        442
+      ],
+      "summary": "Dataclass tracking state, command arguments, progress, and logs for a background datagen job.",
+      "tags": [
+        "data-model",
+        "datagen",
+        "job-manager"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/vision/clip_service.py:DatagenJobManager",
+      "type": "class",
+      "name": "DatagenJobManager",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        496,
+        615
+      ],
+      "summary": "Manages asynchronous subprocess execution, log streaming, and cancellation of datagen clip generation jobs.",
+      "tags": [
+        "service",
+        "job-manager",
+        "datagen"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/clip_service.py:EvalBucketJob",
+      "type": "class",
+      "name": "EvalBucketJob",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        625,
+        685
+      ],
+      "summary": "Dataclass tracking state, bucket metrics, and logs for a background vision bucket-evaluation run.",
+      "tags": [
+        "data-model",
+        "evaluation",
+        "job-manager"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/clip_service.py:EvalBucketJobManager",
+      "type": "class",
+      "name": "EvalBucketJobManager",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        688,
+        1012
+      ],
+      "summary": "Manages background bucketed evaluation jobs, disk-persisted run recovery, cancellation, and clip cleanup.",
+      "tags": [
+        "service",
+        "job-manager",
+        "evaluation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:resolve_workspace_path",
+      "type": "function",
+      "name": "resolve_workspace_path",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        48,
+        62
+      ],
+      "summary": "Safely resolves a relative path inside the workspace root, blocking traversal escapes.",
+      "tags": [
+        "security",
+        "path-validation",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:detect_isaac_python",
+      "type": "function",
+      "name": "detect_isaac_python",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        69,
+        74
+      ],
+      "summary": "Detects an available Isaac Sim Python executable in standard environment locations.",
+      "tags": [
+        "utility",
+        "environment",
+        "isaac"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:_summarize_clip",
+      "type": "function",
+      "name": "_summarize_clip",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        83,
+        122
+      ],
+      "summary": "Extracts clip metadata, available videos, range bucket, and label stats for a clip directory.",
+      "tags": [
+        "vision",
+        "clip-discovery",
+        "metadata"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:discover_clips",
+      "type": "function",
+      "name": "discover_clips",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        125,
+        157
+      ],
+      "summary": "Scans a root directory recursively for valid generated vision clips.",
+      "tags": [
+        "vision",
+        "clip-discovery",
+        "service"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:sample_discovered_clips",
+      "type": "function",
+      "name": "sample_discovered_clips",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        160,
+        175
+      ],
+      "summary": "Selects a stratified sample of discovered clips filtered by tier and seed.",
+      "tags": [
+        "vision",
+        "sampling",
+        "service"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:list_vision_weights",
+      "type": "function",
+      "name": "list_vision_weights",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        178,
+        189
+      ],
+      "summary": "Lists available YOLO weight checkpoints across vision training output directories.",
+      "tags": [
+        "vision",
+        "yolo",
+        "discovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:list_identifier_models",
+      "type": "function",
+      "name": "list_identifier_models",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        192,
+        201
+      ],
+      "summary": "Lists trained Stage 4 TrackIdentifier model files in the workspace.",
+      "tags": [
+        "vision",
+        "identifier",
+        "discovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:probe_video_info",
+      "type": "function",
+      "name": "probe_video_info",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        204,
+        216
+      ],
+      "summary": "Reads frame count, resolution, and FPS metadata from a clip video file.",
+      "tags": [
+        "vision",
+        "video",
+        "metadata"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "type": "function",
+      "name": "build_clip_overlay_payload",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        229,
+        358
+      ],
+      "summary": "Runs or loads policy predictions on a clip and builds frame-by-frame overlay and metrics JSON.",
+      "tags": [
+        "vision",
+        "overlay",
+        "service"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:export_annotated_clip",
+      "type": "function",
+      "name": "export_annotated_clip",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        361,
+        406
+      ],
+      "summary": "Exports an annotated MP4 bounding-box video for a clip and returns its file path.",
+      "tags": [
+        "vision",
+        "export",
+        "video-rendering"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:buckets_for_tier",
+      "type": "function",
+      "name": "buckets_for_tier",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        456,
+        463
+      ],
+      "summary": "Returns configured range-bucket labels for a given datagen sensor tier.",
+      "tags": [
+        "vision",
+        "config",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/clip_service.py:_dir_size_mb",
+      "type": "function",
+      "name": "_dir_size_mb",
+      "filePath": "app/vision/clip_service.py",
+      "lineRange": [
+        466,
+        476
+      ],
+      "summary": "Computes the total recursive disk usage in megabytes for a directory.",
+      "tags": [
+        "utility",
+        "filesystem",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/config.py",
+      "type": "file",
+      "name": "config.py",
+      "filePath": "app/vision/config.py",
+      "summary": "Central configuration dataclass and IR 1024x1024 3-channel temporal frame encoding and polarity-inversion utilities for the vision stack.",
+      "tags": [
+        "config",
+        "vision",
+        "ir-imaging",
+        "preprocessing"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/config.py:VisionConfig",
+      "type": "class",
+      "name": "VisionConfig",
+      "filePath": "app/vision/config.py",
+      "lineRange": [
+        30,
+        118
+      ],
+      "summary": "Configuration dataclass defining IR 1024x1024 input modes, temporal lags, detector thresholds, tracker, and identifier parameters.",
+      "tags": [
+        "config",
+        "data-model",
+        "vision"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/config.py:to_ir_gray_1024",
+      "type": "function",
+      "name": "to_ir_gray_1024",
+      "filePath": "app/vision/config.py",
+      "lineRange": [
+        121,
+        134
+      ],
+      "summary": "Converts an IR frame to normalized 1024x1024 uint8 grayscale.",
+      "tags": [
+        "vision",
+        "ir-imaging",
+        "preprocessing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "function",
+      "name": "build_ir_3ch_frame",
+      "filePath": "app/vision/config.py",
+      "lineRange": [
+        137,
+        169
+      ],
+      "summary": "Constructs a 3-channel temporal IR input tensor (current, short-lag diff, long-lag diff) from frame history.",
+      "tags": [
+        "vision",
+        "ir-imaging",
+        "preprocessing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/config.py:invert_ir_frame",
+      "type": "function",
+      "name": "invert_ir_frame",
+      "filePath": "app/vision/config.py",
+      "lineRange": [
+        172,
+        192
+      ],
+      "summary": "Inverts raw IR polarity between white-hot and black-hot while preserving signed temporal difference channels.",
+      "tags": [
+        "vision",
+        "ir-imaging",
+        "augmentation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/dataset.py",
+      "type": "file",
+      "name": "dataset.py",
+      "filePath": "app/vision/dataset.py",
+      "summary": "Exports generated IR clips into YOLO-1024 train/val/test datasets with range-bucket filtering, sector splits, and optional black-hot inversion.",
+      "tags": [
+        "vision",
+        "dataset",
+        "yolo",
+        "data-pipeline"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/vision/dataset.py:DatasetExportSummary",
+      "type": "class",
+      "name": "DatasetExportSummary",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        39,
+        52
+      ],
+      "summary": "Dataclass summarizing exported clip counts, split distribution, and dropped boxes.",
+      "tags": [
+        "data-model",
+        "dataset",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/dataset.py:discover_ir_clips",
+      "type": "function",
+      "name": "discover_ir_clips",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        55,
+        78
+      ],
+      "summary": "Discovers valid IR clip directories under a dataset root.",
+      "tags": [
+        "vision",
+        "dataset",
+        "discovery"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/dataset.py:_assign_clip_splits",
+      "type": "function",
+      "name": "_assign_clip_splits",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        102,
+        141
+      ],
+      "summary": "Assigns clips to train/val/test splits deterministically by sector or hash.",
+      "tags": [
+        "vision",
+        "dataset",
+        "splitting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/dataset.py:_write_data_yaml",
+      "type": "function",
+      "name": "_write_data_yaml",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        151,
+        165
+      ],
+      "summary": "Writes Ultralytics data.yaml and vision_config.json files for an exported YOLO dataset.",
+      "tags": [
+        "vision",
+        "dataset",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/dataset.py:export_yolo_dataset",
+      "type": "function",
+      "name": "export_yolo_dataset",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        168,
+        335
+      ],
+      "summary": "Exports IR clips into a YOLO-1024 dataset with range filtering, temporal stacking, and optional polarity inversion.",
+      "tags": [
+        "vision",
+        "dataset",
+        "yolo"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/dataset.py:_write_sample",
+      "type": "function",
+      "name": "_write_sample",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        338,
+        410
+      ],
+      "summary": "Writes a single 3-channel IR PNG sample and its YOLO label file to disk.",
+      "tags": [
+        "vision",
+        "dataset",
+        "serialization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/dataset.py:invert_existing_dataset",
+      "type": "function",
+      "name": "invert_existing_dataset",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        413,
+        478
+      ],
+      "summary": "Creates a black-hot inverted copy of an existing exported YOLO IR dataset.",
+      "tags": [
+        "vision",
+        "dataset",
+        "augmentation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/dataset.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/vision/dataset.py",
+      "lineRange": [
+        481,
+        529
+      ],
+      "summary": "CLI entry point for exporting YOLO-1024 IR datasets from generated clips.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "dataset"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/detector.py",
+      "type": "file",
+      "name": "detector.py",
+      "filePath": "app/vision/detector.py",
+      "summary": "Stateful Ultralytics YOLO IR-1024 detector wrapper managing temporal frame ring buffers and run_config loading.",
+      "tags": [
+        "vision",
+        "detector",
+        "yolo",
+        "inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "class",
+      "name": "YoloIRDetector",
+      "filePath": "app/vision/detector.py",
+      "lineRange": [
+        64,
+        204
+      ],
+      "summary": "Stateful YOLO IR-1024 detector maintaining temporal frame history and running single-frame or full-video inference.",
+      "tags": [
+        "vision",
+        "detector",
+        "yolo"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/detector.py:load_run_config",
+      "type": "function",
+      "name": "load_run_config",
+      "filePath": "app/vision/detector.py",
+      "lineRange": [
+        22,
+        61
+      ],
+      "summary": "Loads VisionConfig and model metadata from a trained YOLO run's run_config.json.",
+      "tags": [
+        "vision",
+        "detector",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/eval_buckets.py",
+      "type": "file",
+      "name": "eval_buckets.py",
+      "filePath": "app/vision/eval_buckets.py",
+      "summary": "Evaluates vision policies against ground-truth labels per clip with >=75% frame-hit pass gating, range-bucket aggregation, and confusion matrices.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "metrics",
+        "benchmarking"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/vision/eval_buckets.py:ClipEvalResult",
+      "type": "class",
+      "name": "ClipEvalResult",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        28,
+        50
+      ],
+      "summary": "Dataclass storing per-clip hit rate, pass/fail status, range bucket, tier, and class confusion counts.",
+      "tags": [
+        "data-model",
+        "evaluation",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/vision/eval_buckets.py:BucketEvalSummary",
+      "type": "class",
+      "name": "BucketEvalSummary",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        62,
+        74
+      ],
+      "summary": "Dataclass aggregating clip pass rates and confusion counts for a range bucket or tier.",
+      "tags": [
+        "data-model",
+        "evaluation",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:_match_frame_predictions",
+      "type": "function",
+      "name": "_match_frame_predictions",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        77,
+        114
+      ],
+      "summary": "Matches predicted boxes to ground-truth boxes in a single frame using greedy IoU assignment.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "geometry"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:score_predictions_vs_truth",
+      "type": "function",
+      "name": "score_predictions_vs_truth",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        117,
+        165
+      ],
+      "summary": "Scores per-frame predictions against ground truth and evaluates the >=75% clip pass criterion.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:_build_clip_eval_result",
+      "type": "function",
+      "name": "_build_clip_eval_result",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        168,
+        202
+      ],
+      "summary": "Constructs a ClipEvalResult from scored predictions and clip metadata.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:evaluate_clip",
+      "type": "function",
+      "name": "evaluate_clip",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        205,
+        239
+      ],
+      "summary": "Runs a VisionPipeline on a clip video and scores it against ground truth.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "pipeline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:evaluate_clip_yolo",
+      "type": "function",
+      "name": "evaluate_clip_yolo",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        242,
+        284
+      ],
+      "summary": "Runs a standalone YoloIRDetector on a clip video and scores it against ground truth.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "yolo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:_aggregate_group",
+      "type": "function",
+      "name": "_aggregate_group",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        287,
+        308
+      ],
+      "summary": "Aggregates a list of ClipEvalResult objects into a BucketEvalSummary.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "aggregation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:aggregate_clip_results",
+      "type": "function",
+      "name": "aggregate_clip_results",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        311,
+        343
+      ],
+      "summary": "Groups clip evaluation results by range bucket, tier, and overall totals.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "aggregation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:format_eval_report",
+      "type": "function",
+      "name": "format_eval_report",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        346,
+        371
+      ],
+      "summary": "Formats aggregated bucket evaluation summaries into a human-readable table report.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "reporting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:evaluate_clips_by_bucket",
+      "type": "function",
+      "name": "evaluate_clips_by_bucket",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        374,
+        469
+      ],
+      "summary": "Evaluates all discovered clips in a root directory and produces bucketed pass-rate summaries.",
+      "tags": [
+        "vision",
+        "evaluation",
+        "benchmarking"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/eval_buckets.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/vision/eval_buckets.py",
+      "lineRange": [
+        472,
+        501
+      ],
+      "summary": "CLI entry point for running bucketed clip evaluation and writing JSON reports.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/fusion.py",
+      "type": "file",
+      "name": "fusion.py",
+      "filePath": "app/vision/fusion.py",
+      "summary": "Detection fusion gate combining low-threshold YOLO predictions with IR motion blobs while suppressing trailing motion wakes.",
+      "tags": [
+        "vision",
+        "fusion",
+        "detection",
+        "motion"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/fusion.py:fuse_detections",
+      "type": "function",
+      "name": "fuse_detections",
+      "filePath": "app/vision/fusion.py",
+      "lineRange": [
+        25,
+        109
+      ],
+      "summary": "Combines YOLO and IR motion detections, promoting moving targets and suppressing trailing motion wakes.",
+      "tags": [
+        "vision",
+        "fusion",
+        "detection"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/vision/identifier.py",
+      "type": "file",
+      "name": "identifier.py",
+      "filePath": "app/vision/identifier.py",
+      "summary": "Stage 4 Track Identifier extracting behavioral, thermal, and flock features over 2-5s tracks to classify quadcopters vs birds.",
+      "tags": [
+        "vision",
+        "identifier",
+        "classification",
+        "tracking"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "class",
+      "name": "TrackFeatureExtractor",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        112,
+        279
+      ],
+      "summary": "Accumulates per-track observations and computes kinematic, trajectory, thermal, and flock features.",
+      "tags": [
+        "vision",
+        "identifier",
+        "features"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/identifier.py:TrackIdentifier",
+      "type": "class",
+      "name": "TrackIdentifier",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        282,
+        447
+      ],
+      "summary": "Classifies tracked targets as quadcopter or bird using physics/flock heuristics and trained logistic weights.",
+      "tags": [
+        "vision",
+        "identifier",
+        "classification"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/identifier.py:_compute_thermal_contrast",
+      "type": "function",
+      "name": "_compute_thermal_contrast",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        56,
+        95
+      ],
+      "summary": "Computes polarity-invariant local thermal contrast around a bounding box in an IR frame.",
+      "tags": [
+        "vision",
+        "identifier",
+        "ir-imaging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/identifier.py:_match_track_to_gt_class",
+      "type": "function",
+      "name": "_match_track_to_gt_class",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        450,
+        469
+      ],
+      "summary": "Matches a predicted track trajectory to its dominant ground-truth class label via IoU.",
+      "tags": [
+        "vision",
+        "identifier",
+        "labeling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/identifier.py:save_feature_cache",
+      "type": "function",
+      "name": "save_feature_cache",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        481,
+        502
+      ],
+      "summary": "Saves extracted labeled track feature matrices and metadata to an NPZ cache file.",
+      "tags": [
+        "vision",
+        "identifier",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/identifier.py:load_feature_cache",
+      "type": "function",
+      "name": "load_feature_cache",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        505,
+        522
+      ],
+      "summary": "Loads cached track feature matrices and labels from an NPZ file.",
+      "tags": [
+        "vision",
+        "identifier",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/identifier.py:extract_labeled_tracks_from_clips",
+      "type": "function",
+      "name": "extract_labeled_tracks_from_clips",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        525,
+        607
+      ],
+      "summary": "Runs detection and tracking across labeled clips to extract training feature vectors.",
+      "tags": [
+        "vision",
+        "identifier",
+        "data-pipeline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/identifier.py:format_identifier_summary",
+      "type": "function",
+      "name": "format_identifier_summary",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        610,
+        628
+      ],
+      "summary": "Formats TrackIdentifier training accuracy, confusion counts, and learned feature weights.",
+      "tags": [
+        "vision",
+        "identifier",
+        "reporting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/identifier.py:train_identifier_from_clips",
+      "type": "function",
+      "name": "train_identifier_from_clips",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        631,
+        776
+      ],
+      "summary": "Trains and saves a TrackIdentifier classifier from labeled clips or cached track features.",
+      "tags": [
+        "vision",
+        "identifier",
+        "training"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/identifier.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/vision/identifier.py",
+      "lineRange": [
+        779,
+        807
+      ],
+      "summary": "CLI entry point for training a Stage 4 TrackIdentifier model from clips or cache.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "identifier"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/motion.py",
+      "type": "file",
+      "name": "motion.py",
+      "filePath": "app/vision/motion.py",
+      "summary": "IR motion detector using optional homography ego-motion compensation and frame differencing to extract moving target blobs.",
+      "tags": [
+        "vision",
+        "motion",
+        "detection",
+        "ir-imaging"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/motion.py:IRMotionDetector",
+      "type": "class",
+      "name": "IRMotionDetector",
+      "filePath": "app/vision/motion.py",
+      "lineRange": [
+        40,
+        115
+      ],
+      "summary": "Stateful IR motion detector extracting moving-object bounding boxes via ego-compensated frame differencing.",
+      "tags": [
+        "vision",
+        "motion",
+        "detection"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/motion.py:align_prev_frame",
+      "type": "function",
+      "name": "align_prev_frame",
+      "filePath": "app/vision/motion.py",
+      "lineRange": [
+        16,
+        37
+      ],
+      "summary": "Aligns the previous IR frame to the current frame using sparse optical-flow homography compensation.",
+      "tags": [
+        "vision",
+        "motion",
+        "registration"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/pipeline.py",
+      "type": "file",
+      "name": "pipeline.py",
+      "filePath": "app/vision/pipeline.py",
+      "summary": "End-to-end stateful IR vision pipeline orchestrating motion detection, YOLO-1024, fusion, Kalman tracking, stabilization, and Stage 4 identification.",
+      "tags": [
+        "vision",
+        "pipeline",
+        "orchestration",
+        "inference"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "class",
+      "name": "VisionPipeline",
+      "filePath": "app/vision/pipeline.py",
+      "lineRange": [
+        40,
+        185
+      ],
+      "summary": "Stateful multi-stage IR vision pipeline integrating motion, YOLO-1024, fusion, Kalman tracking, stabilization, and identification.",
+      "tags": [
+        "vision",
+        "pipeline",
+        "orchestration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/pipeline.py:_resolve_identifier",
+      "type": "function",
+      "name": "_resolve_identifier",
+      "filePath": "app/vision/pipeline.py",
+      "lineRange": [
+        20,
+        37
+      ],
+      "summary": "Resolves an optional TrackIdentifier instance or model path for VisionPipeline.",
+      "tags": [
+        "vision",
+        "pipeline",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/vision/tracker.py",
+      "type": "file",
+      "name": "tracker.py",
+      "filePath": "app/vision/tracker.py",
+      "summary": "Constant-velocity Kalman/IoU multi-object tracker with EMA and hysteresis class stabilization across frames.",
+      "tags": [
+        "vision",
+        "tracker",
+        "kalman",
+        "stabilization"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/vision/tracker.py:ClassStabilizer",
+      "type": "class",
+      "name": "ClassStabilizer",
+      "filePath": "app/vision/tracker.py",
+      "lineRange": [
+        21,
+        72
+      ],
+      "summary": "Smooths per-track class probabilities using EMA and hysteresis to eliminate single-frame class flicker.",
+      "tags": [
+        "vision",
+        "tracker",
+        "stabilization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/vision/tracker.py:TrackState",
+      "type": "class",
+      "name": "TrackState",
+      "filePath": "app/vision/tracker.py",
+      "lineRange": [
+        76,
+        105
+      ],
+      "summary": "Dataclass representing an active tracked target's Kalman state, class probabilities, and bounding-box projection.",
+      "tags": [
+        "data-model",
+        "tracker",
+        "kalman"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/vision/tracker.py:KalmanTrackManager",
+      "type": "class",
+      "name": "KalmanTrackManager",
+      "filePath": "app/vision/tracker.py",
+      "lineRange": [
+        127,
+        287
+      ],
+      "summary": "Manages track birth, constant-velocity Kalman prediction/update, IoU matching, coasting, and class stabilization.",
+      "tags": [
+        "vision",
+        "tracker",
+        "kalman"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/vision/train_yolo.py",
+      "type": "file",
+      "name": "train_yolo.py",
+      "filePath": "app/vision/train_yolo.py",
+      "summary": "YOLO IR-1024 training script enforcing IR-safe augmentations, MLflow metric logging, and run_config persistence.",
+      "tags": [
+        "vision",
+        "training",
+        "yolo",
+        "mlflow"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:resolve_device",
+      "type": "function",
+      "name": "resolve_device",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        24,
+        28
+      ],
+      "summary": "Resolves training compute device selection ('auto', CPU, or CUDA index).",
+      "tags": [
+        "utility",
+        "training",
+        "device"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:load_dataset_vision_config",
+      "type": "function",
+      "name": "load_dataset_vision_config",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        31,
+        53
+      ],
+      "summary": "Loads VisionConfig parameters from a dataset's vision_config.json or falls back to defaults.",
+      "tags": [
+        "vision",
+        "training",
+        "config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:build_train_kwargs",
+      "type": "function",
+      "name": "build_train_kwargs",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        56,
+        97
+      ],
+      "summary": "Builds Ultralytics YOLO training arguments with IR-safe augmentation settings.",
+      "tags": [
+        "vision",
+        "training",
+        "yolo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:save_run_config",
+      "type": "function",
+      "name": "save_run_config",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        100,
+        124
+      ],
+      "summary": "Persists VisionConfig and training metadata into run_config.json alongside trained weights.",
+      "tags": [
+        "vision",
+        "training",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:_extract_metrics",
+      "type": "function",
+      "name": "_extract_metrics",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        127,
+        138
+      ],
+      "summary": "Extracts scalar validation metrics from Ultralytics YOLO training results.",
+      "tags": [
+        "vision",
+        "training",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:_log_mlflow",
+      "type": "function",
+      "name": "_log_mlflow",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        141,
+        171
+      ],
+      "summary": "Logs YOLO training parameters, metrics, and artifacts to MLflow when available.",
+      "tags": [
+        "vision",
+        "training",
+        "mlflow"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:train_yolo_ir",
+      "type": "function",
+      "name": "train_yolo_ir",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        174,
+        259
+      ],
+      "summary": "Executes YOLO IR-1024 training, writes run_config.json, and logs metrics.",
+      "tags": [
+        "vision",
+        "training",
+        "yolo"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/vision/train_yolo.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/vision/train_yolo.py",
+      "lineRange": [
+        262,
+        295
+      ],
+      "summary": "CLI entry point for launching YOLO IR-1024 model training.",
+      "tags": [
+        "entry-point",
+        "cli",
+        "training"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:CheckpointChoice",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:CheckpointChoice",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:TwoPhaseSettings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:TwoPhaseSettings",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:ThreatSettings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:ThreatSettings",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:AcroSettings",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "class:app/guidance/serve_run.py:AcroSettings",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:list_checkpoints",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:list_checkpoints",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:is_listed_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:is_listed_checkpoint",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:save_upload",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:save_upload",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:save_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:save_summary",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:read_run_config",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:read_run_config",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_checkpoints",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_checkpoints",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_checkpoint_info",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_checkpoint_info",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_two_phase_trajectory",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_two_phase_trajectory",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_two_phase_evaluate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_two_phase_evaluate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_two_phase_record",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_two_phase_record",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_acro_trajectory",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_acro_trajectory",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_acro_evaluate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_acro_evaluate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_sample",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_sample",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_video",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_video",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_overlay",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_overlay",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_export_bbox",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_export_bbox",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_generate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_generate",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_jobs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_jobs",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_job_status",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_job_status",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_job_cancel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_job_cancel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_start",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_start",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_runs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_runs",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_status",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_status",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_cancel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_cancel",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_delete_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:api_vision_eval_delete_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:no_cache_web",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "function:app/guidance/serve_run.py:no_cache_web",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "function:app/test/test_vision_dataset.py:_make_ir_clip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "function:app/test/test_vision_dataset.py:test_vision_config_schema_and_temporal_lags",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "function:app/test/test_vision_dataset.py:test_build_ir_3ch_frame_modes_on_512_input",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "function:app/test/test_vision_dataset.py:test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "function:app/test/test_vision_dataset.py:test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "function:app/test/test_vision_dataset.py:test_export_with_invert_augment_and_invert_existing_idempotent",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "class:app/test/test_vision_detector.py:_FakeBoxes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "class:app/test/test_vision_detector.py:_FakeYoloModel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "function:app/test/test_vision_detector.py:test_build_train_kwargs_enforces_ir_safe_augmentations",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "function:app/test/test_vision_detector.py:test_save_and_load_run_config_round_trip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "function:app/test/test_vision_detector.py:test_yolo_ir_detector_ring_buffer_and_video_prediction",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "function:app/test/test_vision_identifier.py:_make_track",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "function:app/test/test_vision_identifier.py:test_thermal_contrast_is_polarity_invariant_between_white_hot_and_black_hot",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "function:app/test/test_vision_identifier.py:test_feature_extractor_ready_gate_and_kinematic_separation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "function:app/test/test_vision_identifier.py:test_track_identifier_physics_flock_soft_and_fit_save_load",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "function:app/test/test_vision_identifier.py:test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "class:app/test/test_vision_pipeline.py:_GlitchFakeBoxes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "class:app/test/test_vision_pipeline.py:_GlitchYoloModel",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_class_stabilizer_kills_glitches_and_allows_sustained_override",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_vision_pipeline_eliminates_midflight_class_flicker",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_turn_rate_rms_uses_exact_elapsed_time_across_hover_gap",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "function:app/test/test_vision_pipeline.py:test_fuse_detections_suppresses_trailing_motion_wake",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:_make_fake_clip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_box_iou_and_policy_vs_truth_metrics",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_load_truth_run_motion_policy_and_render_mp4",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_load_saved_policy_predictions_json",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_stratified_sample_spreads_across_buckets",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_resolve_workspace_path_blocks_escape",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_buckets_for_tier_counts",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_eval_bucket_job_manager_delete_clips_and_safety",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_evaluate_clip_yolo_with_stub_detector",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "function:app/test/test_vision_viewer.py:test_resolve_identifier_arg_handles_off_and_auto",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "class:app/vision/bbox_drawer.py:EvalSummary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "class:app/vision/bbox_drawer.py:EvalSummary",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:_parse_yolo_txt",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:_remap_ir_to_eo_vertical",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:load_saved_policy_boxes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:load_saved_policy_boxes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:run_motion_policy",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:run_motion_policy",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:run_yolo_policy",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:run_yolo_policy",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:evaluate_policy_vs_truth",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:evaluate_policy_vs_truth",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:draw_boxes_on_frame",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:draw_boxes_on_frame",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:render_annotated_video",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:render_annotated_video",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:stratified_sample_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:stratified_sample_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "function:app/vision/bbox_drawer.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:DatagenJob",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:DatagenJob",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:DatagenJobManager",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:DatagenJobManager",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:EvalBucketJob",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:EvalBucketJob",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:EvalBucketJobManager",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "class:app/vision/clip_service.py:EvalBucketJobManager",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:resolve_workspace_path",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:resolve_workspace_path",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:detect_isaac_python",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:detect_isaac_python",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:_summarize_clip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:discover_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:discover_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:sample_discovered_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:sample_discovered_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:list_vision_weights",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:list_vision_weights",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:list_identifier_models",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:list_identifier_models",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:probe_video_info",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:probe_video_info",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:export_annotated_clip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:export_annotated_clip",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:buckets_for_tier",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:buckets_for_tier",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "function:app/vision/clip_service.py:_dir_size_mb",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "function:app/vision/config.py:to_ir_gray_1024",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "function:app/vision/config.py:to_ir_gray_1024",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "function:app/vision/config.py:invert_ir_frame",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "function:app/vision/config.py:invert_ir_frame",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "class:app/vision/dataset.py:DatasetExportSummary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "class:app/vision/dataset.py:DatasetExportSummary",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:discover_ir_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:discover_ir_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:_assign_clip_splits",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:_write_data_yaml",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:export_yolo_dataset",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:export_yolo_dataset",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:_write_sample",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:invert_existing_dataset",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:invert_existing_dataset",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "function:app/vision/dataset.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "function:app/vision/detector.py:load_run_config",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "function:app/vision/detector.py:load_run_config",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "class:app/vision/eval_buckets.py:ClipEvalResult",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "class:app/vision/eval_buckets.py:ClipEvalResult",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "class:app/vision/eval_buckets.py:BucketEvalSummary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "class:app/vision/eval_buckets.py:BucketEvalSummary",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:_match_frame_predictions",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:score_predictions_vs_truth",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:score_predictions_vs_truth",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:_build_clip_eval_result",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clip",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clip",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clip_yolo",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clip_yolo",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:_aggregate_group",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:aggregate_clip_results",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:aggregate_clip_results",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:format_eval_report",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:format_eval_report",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clips_by_bucket",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clips_by_bucket",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "function:app/vision/eval_buckets.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/fusion.py",
+      "target": "function:app/vision/fusion.py:fuse_detections",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/fusion.py",
+      "target": "function:app/vision/fusion.py:fuse_detections",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "class:app/vision/identifier.py:TrackIdentifier",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "class:app/vision/identifier.py:TrackIdentifier",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:_compute_thermal_contrast",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:_match_track_to_gt_class",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:save_feature_cache",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:save_feature_cache",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:load_feature_cache",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:load_feature_cache",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:extract_labeled_tracks_from_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:extract_labeled_tracks_from_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:format_identifier_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:format_identifier_summary",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:train_identifier_from_clips",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:train_identifier_from_clips",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "function:app/vision/identifier.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/motion.py",
+      "target": "class:app/vision/motion.py:IRMotionDetector",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/motion.py",
+      "target": "class:app/vision/motion.py:IRMotionDetector",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/motion.py",
+      "target": "function:app/vision/motion.py:align_prev_frame",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/motion.py",
+      "target": "function:app/vision/motion.py:align_prev_frame",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "function:app/vision/pipeline.py:_resolve_identifier",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "class:app/vision/tracker.py:ClassStabilizer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "class:app/vision/tracker.py:ClassStabilizer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "class:app/vision/tracker.py:TrackState",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "class:app/vision/tracker.py:TrackState",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "class:app/vision/tracker.py:KalmanTrackManager",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "class:app/vision/tracker.py:KalmanTrackManager",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:resolve_device",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:resolve_device",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:load_dataset_vision_config",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:load_dataset_vision_config",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:build_train_kwargs",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:build_train_kwargs",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:save_run_config",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:save_run_config",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:_extract_metrics",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:_log_mlflow",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:train_yolo_ir",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:train_yolo_ir",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "function:app/vision/train_yolo.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "file:app/guidance/record_run.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/guidance/serve_run.py",
+      "target": "file:app/vision/clip_service.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "file:app/datagen/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_dataset.py",
+      "target": "file:app/vision/dataset.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "file:app/vision/detector.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_detector.py",
+      "target": "file:app/vision/train_yolo.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/detector.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/eval_buckets.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/identifier.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/pipeline.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_identifier.py",
+      "target": "file:app/vision/tracker.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/detector.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/fusion.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/identifier.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/pipeline.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_pipeline.py",
+      "target": "file:app/vision/tracker.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "file:app/vision/clip_service.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_vision_viewer.py",
+      "target": "file:app/vision/eval_buckets.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/__init__.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "file:app/datagen/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "file:app/datagen/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "file:app/vision/dataset.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/fusion.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/fusion.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "file:app/vision/dataset.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "file:app/vision/tracker.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/motion.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/motion.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/detector.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/fusion.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/identifier.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/motion.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/vision/tracker.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "file:app/vision/bbox_drawer.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "file:app/vision/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "file:app/test/test_vision_dataset.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/dataset.py",
+      "target": "file:app/test/test_vision_dataset.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/config.py",
+      "target": "file:app/test/test_vision_detector.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/detector.py",
+      "target": "file:app/test/test_vision_detector.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/train_yolo.py",
+      "target": "file:app/test/test_vision_detector.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "file:app/test/test_vision_identifier.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "file:app/test/test_vision_identifier.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/test/test_vision_identifier.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/fusion.py",
+      "target": "file:app/test/test_vision_pipeline.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/tracker.py",
+      "target": "file:app/test/test_vision_pipeline.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/pipeline.py",
+      "target": "file:app/test/test_vision_pipeline.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/identifier.py",
+      "target": "file:app/test/test_vision_pipeline.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/bbox_drawer.py",
+      "target": "file:app/test/test_vision_viewer.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/clip_service.py",
+      "target": "file:app/test/test_vision_viewer.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/vision/eval_buckets.py",
+      "target": "file:app/test/test_vision_viewer.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_checkpoint_info",
+      "target": "function:app/guidance/record_run.py:rc_config_for",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_two_phase_trajectory",
+      "target": "function:app/guidance/record_run.py:trajectory_two_phase",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_two_phase_evaluate",
+      "target": "function:app/guidance/record_run.py:evaluate_two_phase",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_two_phase_record",
+      "target": "function:app/guidance/record_run.py:record_checkpoint_two_phase",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_acro_trajectory",
+      "target": "function:app/guidance/record_run.py:trajectory_acro",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_acro_evaluate",
+      "target": "function:app/guidance/record_run.py:evaluate_acro",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_clips",
+      "target": "function:app/vision/clip_service.py:discover_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_clips",
+      "target": "function:app/vision/clip_service.py:list_vision_weights",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_clips",
+      "target": "function:app/vision/clip_service.py:list_identifier_models",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_clips",
+      "target": "function:app/vision/clip_service.py:detect_isaac_python",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_sample",
+      "target": "function:app/vision/clip_service.py:sample_discovered_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_video",
+      "target": "function:app/vision/clip_service.py:resolve_workspace_path",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_overlay",
+      "target": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/guidance/serve_run.py:api_vision_export_bbox",
+      "target": "function:app/vision/clip_service.py:export_annotated_clip",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_vision_config_schema_and_temporal_lags",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_build_ir_3ch_frame_modes_on_512_input",
+      "target": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+      "target": "function:app/vision/dataset.py:export_yolo_dataset",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+      "target": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+      "target": "function:app/vision/config.py:invert_ir_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_export_with_invert_augment_and_invert_existing_idempotent",
+      "target": "function:app/vision/dataset.py:export_yolo_dataset",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_export_with_invert_augment_and_invert_existing_idempotent",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_dataset.py:test_export_with_invert_augment_and_invert_existing_idempotent",
+      "target": "function:app/vision/dataset.py:invert_existing_dataset",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_build_train_kwargs_enforces_ir_safe_augmentations",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_build_train_kwargs_enforces_ir_safe_augmentations",
+      "target": "function:app/vision/train_yolo.py:build_train_kwargs",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_save_and_load_run_config_round_trip",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_save_and_load_run_config_round_trip",
+      "target": "function:app/vision/train_yolo.py:save_run_config",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_save_and_load_run_config_round_trip",
+      "target": "function:app/vision/detector.py:load_run_config",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_yolo_ir_detector_ring_buffer_and_video_prediction",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_detector.py:test_yolo_ir_detector_ring_buffer_and_video_prediction",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:_make_track",
+      "target": "class:app/vision/tracker.py:TrackState",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_thermal_contrast_is_polarity_invariant_between_white_hot_and_black_hot",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_thermal_contrast_is_polarity_invariant_between_white_hot_and_black_hot",
+      "target": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_feature_extractor_ready_gate_and_kinematic_separation",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_feature_extractor_ready_gate_and_kinematic_separation",
+      "target": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_track_identifier_physics_flock_soft_and_fit_save_load",
+      "target": "class:app/vision/identifier.py:TrackIdentifier",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "target": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "function:app/vision/eval_buckets.py:score_predictions_vs_truth",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clip",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "function:app/vision/eval_buckets.py:aggregate_clip_results",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_identifier.py:test_evaluate_clip_75_percent_gate_and_bucket_summary",
+      "target": "function:app/vision/eval_buckets.py:format_eval_report",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_class_stabilizer_kills_glitches_and_allows_sustained_override",
+      "target": "class:app/vision/tracker.py:ClassStabilizer",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "target": "function:app/vision/fusion.py:fuse_detections",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "target": "class:app/vision/tracker.py:KalmanTrackManager",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_vision_pipeline_eliminates_midflight_class_flicker",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_vision_pipeline_eliminates_midflight_class_flicker",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_vision_pipeline_eliminates_midflight_class_flicker",
+      "target": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "target": "class:app/vision/pipeline.py:VisionPipeline",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_turn_rate_rms_uses_exact_elapsed_time_across_hover_gap",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_turn_rate_rms_uses_exact_elapsed_time_across_hover_gap",
+      "target": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "target": "function:app/vision/identifier.py:save_feature_cache",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "target": "function:app/vision/identifier.py:load_feature_cache",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "target": "function:app/vision/identifier.py:train_identifier_from_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "target": "class:app/vision/identifier.py:TrackIdentifier",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_fuse_detections_suppresses_trailing_motion_wake",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_fuse_detections_suppresses_trailing_motion_wake",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_pipeline.py:test_fuse_detections_suppresses_trailing_motion_wake",
+      "target": "function:app/vision/fusion.py:fuse_detections",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_box_iou_and_policy_vs_truth_metrics",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_box_iou_and_policy_vs_truth_metrics",
+      "target": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_box_iou_and_policy_vs_truth_metrics",
+      "target": "function:app/vision/bbox_drawer.py:evaluate_policy_vs_truth",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_load_truth_run_motion_policy_and_render_mp4",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_load_truth_run_motion_policy_and_render_mp4",
+      "target": "function:app/vision/bbox_drawer.py:run_motion_policy",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_load_truth_run_motion_policy_and_render_mp4",
+      "target": "function:app/vision/bbox_drawer.py:render_annotated_video",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_load_truth_run_motion_policy_and_render_mp4",
+      "target": "function:app/vision/bbox_drawer.py:draw_boxes_on_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_load_saved_policy_predictions_json",
+      "target": "function:app/vision/bbox_drawer.py:load_saved_policy_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_stratified_sample_spreads_across_buckets",
+      "target": "function:app/vision/bbox_drawer.py:stratified_sample_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_resolve_workspace_path_blocks_escape",
+      "target": "function:app/vision/clip_service.py:resolve_workspace_path",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_buckets_for_tier_counts",
+      "target": "function:app/vision/clip_service.py:buckets_for_tier",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_eval_bucket_job_manager_delete_clips_and_safety",
+      "target": "class:app/vision/clip_service.py:EvalBucketJobManager",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_evaluate_clip_yolo_with_stub_detector",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_vision_viewer.py:test_evaluate_clip_yolo_with_stub_detector",
+      "target": "function:app/vision/eval_buckets.py:evaluate_clip_yolo",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:sample_discovered_clips",
+      "target": "function:app/vision/bbox_drawer.py:stratified_sample_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "target": "function:app/vision/bbox_drawer.py:load_saved_policy_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "target": "function:app/vision/bbox_drawer.py:run_motion_policy",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "target": "function:app/vision/bbox_drawer.py:run_yolo_policy",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:build_clip_overlay_payload",
+      "target": "function:app/vision/bbox_drawer.py:evaluate_policy_vs_truth",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:export_annotated_clip",
+      "target": "function:app/vision/bbox_drawer.py:load_saved_policy_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:export_annotated_clip",
+      "target": "function:app/vision/bbox_drawer.py:run_motion_policy",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:export_annotated_clip",
+      "target": "function:app/vision/bbox_drawer.py:run_yolo_policy",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/clip_service.py:export_annotated_clip",
+      "target": "function:app/vision/bbox_drawer.py:render_annotated_video",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/dataset.py:export_yolo_dataset",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/dataset.py:export_yolo_dataset",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/dataset.py:_write_sample",
+      "target": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/dataset.py:_write_sample",
+      "target": "function:app/vision/config.py:invert_ir_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/dataset.py:invert_existing_dataset",
+      "target": "function:app/vision/config.py:invert_ir_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/dataset.py:main",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/detector.py:load_run_config",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/detector.py:YoloIRDetector",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/detector.py:YoloIRDetector",
+      "target": "function:app/vision/config.py:build_ir_3ch_frame",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/detector.py:YoloIRDetector",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/eval_buckets.py:_match_frame_predictions",
+      "target": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/eval_buckets.py:evaluate_clip",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/eval_buckets.py:evaluate_clip_yolo",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/eval_buckets.py:evaluate_clips_by_bucket",
+      "target": "function:app/vision/dataset.py:discover_ir_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/eval_buckets.py:evaluate_clips_by_bucket",
+      "target": "function:app/vision/dataset.py:_assign_clip_splits",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/fusion.py:fuse_detections",
+      "target": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/fusion.py:fuse_detections",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/identifier.py:TrackIdentifier",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/identifier.py:_match_track_to_gt_class",
+      "target": "function:app/vision/bbox_drawer.py:box_iou",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/identifier.py:extract_labeled_tracks_from_clips",
+      "target": "function:app/vision/bbox_drawer.py:load_truth_boxes",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/identifier.py:train_identifier_from_clips",
+      "target": "function:app/vision/dataset.py:discover_ir_clips",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/identifier.py:train_identifier_from_clips",
+      "target": "function:app/vision/dataset.py:_assign_clip_splits",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/motion.py:IRMotionDetector",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/motion.py:IRMotionDetector",
+      "target": "function:app/vision/config.py:to_ir_gray_1024",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/motion.py:IRMotionDetector",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/pipeline.py:_resolve_identifier",
+      "target": "class:app/vision/identifier.py:TrackIdentifier",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "function:app/vision/detector.py:load_run_config",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "class:app/vision/detector.py:YoloIRDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "class:app/vision/motion.py:IRMotionDetector",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "class:app/vision/tracker.py:KalmanTrackManager",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "class:app/vision/identifier.py:TrackFeatureExtractor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "function:app/vision/fusion.py:fuse_detections",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "function:app/vision/config.py:to_ir_gray_1024",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/pipeline.py:VisionPipeline",
+      "target": "class:app/vision/tracker.py:ClassStabilizer",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/tracker.py:TrackState",
+      "target": "class:app/vision/bbox_drawer.py:BBox",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/vision/tracker.py:KalmanTrackManager",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/vision/train_yolo.py:load_dataset_vision_config",
+      "target": "class:app/vision/config.py:VisionConfig",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    }
+  ]
+}

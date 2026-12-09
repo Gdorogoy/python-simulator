@@ -1,3 +1,12 @@
+######## graph
+cd /home/pc-egor/.gemini/config/plugins/understand-anything/packages/dashboard && \
+    nohup env \
+      GRAPH_DIR="/mnt/c/Users/Pc-Egor/PycharmProjects/WelcomeScreen/python-simulator" \
+      UNDERSTAND_ACCESS_TOKEN="my-local-ua-token" \
+      npx vite --host 127.0.0.1 --port 5173 --strictPort \
+      > /tmp/ua-dashboard.log 2>&1 &
+
+
 cd /mnt/e/Users/Pc-Egor/PycharmProjects/WelcomeScreen/python-simulator
 
 
@@ -34,3 +43,19 @@ rm -rf dl && unzip -o art.zip -d dl
 
 #==================== wsl
 cd /mnt/c/Users/Pc-Egor/PycharmProjects/WelcomeScreen/python-simulator/
+
+
+
+#================ cv
+    # 1. Install ultralytics into .venv and run tests
+    uv sync
+    uv run --with pytest pytest app/test/test_vision_dataset.py app/test/test_vision_detector.py app/test/test_vision_viewer.py
+
+    # 2. Double your existing  dataset in place (N -> 2N train images)
+    uv run python -m app.vision.dataset --invert-only app/temp/yolo_ir_ds
+
+    # 3. Run the 30-epoch smoke training on GPU (saves to runs/vision/ir_smoke/)
+    uv run python -m app.vision.train_yolo --data app/temp/yolo_ir_ds/data.yaml --model yolo11s.pt --epochs 30 --batch 8 --name ir_smoke
+
+    # 4. Inspect Truth vs Trained YOLO live in the Web UI (open http://localhost:8000)
+    uv run uvicorn app.guidance.serve_run:app --port 8000

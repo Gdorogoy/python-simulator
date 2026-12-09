@@ -1,0 +1,70 @@
+{
+  "nodes": [
+    {
+      "id": "config:app/control/best_pid_gains.json",
+      "type": "config",
+      "name": "best_pid_gains.json",
+      "filePath": "app/control/best_pid_gains.json",
+      "summary": "Default tuned cascaded PID gains (kp_pos, kd_pos, kp_att, kd_att, kp_yaw, kd_yaw, max_tilt_rad) for quadcopter position and attitude control.",
+      "tags": ["configuration", "pid-gains", "control"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:app/control/best_pid_gains_per_dist.json",
+      "type": "config",
+      "name": "best_pid_gains_per_dist.json",
+      "filePath": "app/control/best_pid_gains_per_dist.json",
+      "summary": "Distance-indexed lookup table (3 m to 250 m) of closed-form PID gains for multi-range interception legs.",
+      "tags": ["configuration", "pid-gains", "lookup-table"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/control/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/control/docs.md",
+      "summary": "Architecture and gotchas documentation for PID control, closed-form gain tuning, LOS velocity guidance, imitation learning, DAgger, and two-phase agents.",
+      "tags": ["documentation", "control", "architecture"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:app/control/pid_and_reward_math.md",
+      "type": "document",
+      "name": "pid_and_reward_math.md",
+      "filePath": "app/control/pid_and_reward_math.md",
+      "summary": "Mathematical derivation of pole-placement PID gains and approach milestone reward budgets with worked examples.",
+      "tags": ["documentation", "math", "pid", "rewards"],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:app/control/best_pid_gains.json",
+      "target": "file:app/control/tune_pid.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:app/control/best_pid_gains_per_dist.json",
+      "target": "file:app/control/tune_pid.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:app/control/docs.md",
+      "target": "file:app/control/two_phase.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/control/pid_and_reward_math.md",
+      "target": "file:app/reward_functions/rewards.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

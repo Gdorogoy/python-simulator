@@ -1,229 +1,100 @@
-# python-simulator: quadcopter interception with RL
+# Autonomous Counter-UAS Suite
 
-## Update
+End-to-end counter-drone stack: custom rigid-body quadcopter physics, dual-tier EO/IR vision detection & track identification, PPO interception policies trained in NVIDIA Isaac Lab, and Anduril's Lattice-style 3D C2 map.
 
-- The acro policy now flies the full 1000-1500 m leg in one pass: 0.966 hit rate, 35.1 s (PID 85s , LoS 45s) 37.1 m/s avg on hit, and `--buckets` now trains 100-200 / 500-800 / 1000-1500 m slices with a distance-scaled reward clock.
-- Reference notes live in `app/<folder>/docs.md` and `logs_guide.md`.
+![Lattice C2 3D Tactical Map](app/c2/demo.png)
 
-- starting to teach the drones on not relaying on 2-phase but rather fly from 0 → target.
-- angle has 2 version: 1 for interceptor based on LoS chasing him , 1 w/o (evader & non_evader)
-
-- updates that were applied on acro : new reward functions (v3 & v4) adding penalty for non-optimal path and not using enough speed.
-
-A quadcopter has to **hit a target**: get within 1 m of it. The drone flies on custom rigid-body physics, a
-classical PID controller acts as both teacher and baseline, and PPO policies are trained on thousands of drones in
-parallel in **NVIDIA Isaac Lab**.
-
-The deployed system is **two-phase**:
-
-1. a controller flies the long midcourse leg at cruise speed;
-2. at the **handoff point**, a learned policy takes over for the terminal phase: braking, aiming, hitting, and turning
-   around if it missed.
-
-```
-spawn ──── PID / carrot cruise (≤ 18 m/s) ────► handoff (3-50 m out) ── RL policy ──► hit (< 0.25 m)
+```text
+Dual-Tier Stereo Cameras (Up to 3.5km) ──► YOLO IR Detector ──► Track Identifier ──► Lattice 3D C2 ──► RL Interceptor (ONNX/.pt)
 ```
 
-## Highlights
+---
 
-- **Own physics engine** (`app/dynamics`): rotor thrust and torque, mixer inversion, motor lag, drag, wind,
-  gyroscopic coupling. A numpy reference implementation plus a batched torch mirror, diff-tested to 1e-9.
-- **Closed-form PID tuning**: pole placement per target distance, with no search.
-- **Imitation pipeline**: PID demonstrations -> behaviour cloning -> DAgger.
-- **RTL trainer**: PPO with a decaying PID-teacher distillation loss, an eval-driven teacher guard, phased unfreezing
-  and a realistic controller->policy handoff stage. Runs on 8192 envs on one GPU.
-- **Acro trainer**: a single-pass policy for 250-1500 m legs, thrust + body-rate actions, rewards v1-v4 on a shared
-  per-step scaling contract.
-- **Web viewer** to fly any checkpoint (two-phase, plus an acro eval tab) and inspect the 3D trajectory, plus **MLflow** for
-  every run.
+## The 3 Models (How & Why)
 
-## Results (released models in `stable_models/`)
+1. **IR Vision Detector** ([`app/vision/detector.py`](app/vision/detector.py), [`pipeline.py`](app/vision/pipeline.py))
+   - **How:** 1024 px YOLO11s on a 3-channel temporal IR triplet (`[t-2dt, t-dt, t]`, `dt = 0.10 s`), fused with frame-diff motion detection and a Kalman tracker.
+   - **Why:** At 1–3.5 km a drone is only a few bright pixels; stacking 3 temporal frames lets YOLO learn motion + appearance together without train/serve skew, while motion fusion and Kalman coasting recover missed single-frame detections.
 
-| Model                           | Task                                                                                                        | Eval hit rate |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
-| `handoff_v3_150_250_30_50_18ms` | Two-phase: 150-250 m spawn (can be any dist 150-250 is base), handoff at 3-50 m, up to 18 m/s, `height` obs | **0.95**      |
-| `handoff_v5_3_50m_18`           | Handoff stage at 3-50 m, up to 18 m/s (no long leg)                                                         | 0.91          |
-| `acro_1000_1500_40ms`           | Acro: one pass over 1000-1500 m, no handoff, 1 m hit radius, no tilt cap, `height` obs                      | **0.966**     |
-| `acro_1000_1500_40ms_unstable`  | Same stage after the 25-chunk constant-LR fine-tune; kept to document the failure (peaks 0.960, ends 0.758) | 0.960         |
-| `angle_1000_1500_non_evader`    | Angle: one pass over 1000-1500m , no handoff , 1m hit radius , 85 deg tilt cap , `heigth` obs               | 0.95          |
-| `angle_600_40ms_non_evader`     | Handoff 60-160 m from a 400-600 m spawn, up to 40 m/s, no threats                                           | 0.964         |
-| `anlge_evader_600_40ms`         | Handoff 100-250 m from a 600-800 m spawn, up to 45 m/s, 1 active threat of 5                                | 0.846         |
-| `3_10m_v2_res01`                | Earlier PID-residual policy, 3-10 m from rest                                                               | grade 0.92    |
-| `3_30m_v1_res01`                | Earlier PID-residual policy, 3-30 m from rest                                                               | grade 0.85    |
+2. **Track Identifier** ([`app/vision/identifier.py`](app/vision/identifier.py))
+   - **How:** Observes each tracked target over a rolling 2–5 s window, extracts 12 polarity-safe kinematic, thermal, flock, and YOLO-vote features, and classifies `quad` vs `bird` via L2-regularized logistic regression.
+   - **Why:** Single-frame shape cannot separate small drones from birds at 1.2–3.5 km; multi-second flight behavior (straightness, vertical bobbing, wing-flap aspect-ratio jitter, flocking, thermal contrast) distinguishes them reliably.
 
-Hit rates are the trainer's deterministic in-Isaac evaluation on fresh random targets (`BEST.json`); grades are the
-older composite score (`SOLID.json`). The two acro rows are the v4 speed run: 35.1 s and 37.1 m/s mean over the leg,
-against a 52.1 m/s airframe limit; the `_unstable` copy is the failed fine-tune, not a candidate to deploy. The angle
-rows use `height` obs and the rc reward in the two-phase setup. The `3_10m` / `3_30m` folders predate
-`run_config.json` and ship without it.
+3. **RL Guidance & Interception** ([`app/guidance/`](app/guidance/docs.md), [`app/training/`](app/training/docs.md), `stable_models/`)
+   - **How:** PPO Actor-Critic (`64×4` Tanh MLP, `.pt` + `.onnx`) trained on 8,192 parallel Isaac Lab envs over custom rotor/drag/torque physics. Two flight modes: **Acro** (single-pass full leg, thrust + body rates, in future interceptor variant) and **Angle** (single-pass full leg,PID based,in future evader variant).
+   - **Why:** Classical PID/LoS takes 45–85 s and struggles with aggressive terminal braking or evasive targets; PPO warm-started from PID demos (BC + DAgger + decaying distillation) cuts 1000–1500 m intercept time to **35.1 s** at **37.1 m/s**.
 
-## Repository layout
+---
 
-```
-app/
-  dynamics/          physics engine (numpy oracle + torch mirror), angle + acro plants
-  environmental/     numpy Gymnasium env + Isaac Lab env, threats, perception
-  control/           PID, gain tuning, demos / BC / DAgger, two-phase agent, LOS guidance
-  reward_functions/  angle qv2 / rc, acro v1-v4, shared per-leg contract
-  guidance/          ActorCritic + PPO, replay/recording, web viewer, plots
-  training/          angle_rtl_train_isaac.py, acro_rtl_train_isaac.py + eval tools
-  navigation/        Kalman estimator (standalone)
-  test/              physics, reward, LOS, threat and checkpoint tests
-guide/               the intuition guide, 7 chapters read as a book
-stable_models/       released checkpoints (best.pt, .onnx, metrics, plots)
-scripts/             numpy <-> torch/Isaac parity tests
-future/              roadmap notes
-logs_guide.md        how to read the trainer's console line
-deprecated/          retired trainers, rewards and migration scripts
-```
+## Released Guidance Checkpoints (`stable_models/`)
 
-Every `app/<folder>/docs.md` explains that folder's design, gotchas and history. Start with [`app/docs.md`](app/docs.md).
-The trainer's full guide is [`app/training/rtl-handoff.md`](app/training/rtl-handoff.md).
+| Model | Mode & Task | Eval Hit Rate |
+|---|---|---|
+| `acro_1000_1500_40ms` | Acro: single-pass 1000–1500 m, 1 m hit radius, `height` obs (35.1 s avg) | **96.6%** |
+| `angle_600_40ms_non_evader` | Angle: 400–600 m spawn, 60–160 m handoff, up to 40 m/s | **96.4%** |
+| `angle_1000_1500_non_evader` | Angle: single-pass 1000–1500 m, 85° tilt cap, `height` obs | **95.0%** |
+| `handoff_v3_150_250_30_50_18ms` | Angle: 150–250 m spawn, 3–50 m handoff, up to 18 m/s | **95.0%** |
+| `handoff_v5_3_50m_18` | Angle: terminal handoff stage (3–50 m), up to 18 m/s | **91.0%** |
+| `anlge_evader_600_40ms` | Angle: 600–800 m spawn, 100–250 m handoff, 1 evading threat of 5 | **84.6%** |
 
-## Requirements
+---
 
-The project uses **two Python environments**:
-
-| Environment          | Python | Used for                                                                                           |
-| -------------------- | ------ | -------------------------------------------------------------------------------------------------- |
-| **uv env** (`.venv`) | 3.12   | Web viewer, replay/recording, BC, tests, plots. No Isaac needed.                                   |
-| **Isaac Lab venv**   | 3.11   | Anything that simulates in Isaac: demo collection, DAgger, training, the MLflow UI for Isaac runs. |
-
-- **uv env:** install [uv](https://docs.astral.sh/uv/), then run `uv sync` in the repo root. PyTorch comes from the
-  CUDA 13.0 index configured in `pyproject.toml`.
-- **Isaac Lab:** Isaac Sim + Isaac Lab (developed on Isaac Lab 2.3.2, Windows, RTX GPU). Install `mlflow` into that
-  venv too. Call the venv's `python.exe` directly; `isaaclab.bat -p` can pick the wrong interpreter.
-
-The commands below write that interpreter as `<isaac-python>`. On the development machine it's
-`E:\Isaac\env_isaaclab\Scripts\python.exe`, or `/mnt/e/Isaac/env_isaaclab/Scripts/python.exe` from WSL.
-
-**Always run commands from the repository root.** Modules import as `app.*`.
-
-## Quick start (no Isaac needed)
+## Quick Start
 
 ```bash
 uv sync
-uv run python -c "from app.test.test_config import test; test()"     # physics sanity: 7/7 checks
-uv run uvicorn app.guidance.serve_run:app --port 8000                  # web viewer
+uv run uvicorn app.guidance.serve_run:app --port 8000
 ```
 
-Open **http://localhost:8000**.
-
-## Web viewer
-
-The viewer flies a checkpoint **deterministically in the numpy simulator**, with no Isaac needed. Start it with
-`uv run uvicorn app.guidance.serve_run:app --port 8000`. The server lists every `.pt` under `runs/` and
-`app/control/`, with `best.pt` first. To make a released model selectable, copy its **whole folder** so its
-`run_config.json` comes along:
+Open **http://localhost:8000** for **Home**, **Lattice C2** (3D RTS map + 150 m stereo dual-tier cameras + POV pinning), **Drone Policy Viewer**, and **Vision Video Viewer**.
 
 ```bash
-mkdir -p runs && cp -r stable_models/handoff_v3_150_250_30_50_18ms runs/
+# CLI policy replay & eval
+uv run python -m app.guidance.record_run stable_models/handoff_v3_150_250_30_50_18ms/best.pt --two-phase --distance 200 --switch-dist 30 --cruise-speed 18 --evaluate --n-scenarios 50
+
+# Physics & C2 checks
+uv run python -c "from app.test.test_config import test; test()"
+uv run python -c "import app.test.test_c2_world as t; t.test_lattice_world_loads_site_yaml(); t.test_camera_fov_detects_inbound_threat(); t.test_drone_dispatch_intercept_and_rtb(); t.test_c2_fastapi_endpoints_and_static_assets(); print('OK')"
 ```
 
-| Tab           | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Two-phase** | The PID / carrot cruise flies to the switch distance, then the checkpoint takes over. Pick a listed checkpoint, or **Upload .pt** (an upload has no `run_config.json`, so it is treated as a `full`-mode model). Set the target distance, switch distance, cruise speed (use the run's `--max-speed`) and handoff speed. **Run & play in 3D** gives an interactive replay (orbit, zoom, scrub, follow); **Run test batch** gives the hit rate over N random scenarios.                                                        |
-| **Acro eval** | Scores an acro checkpoint the way the trainer's eval does (clean start from rest, deterministic, first episode, per-distance budget) in the numpy plant: hit / out of bounds / tilt / hover / timeout, per scenario and per distance. **Fly one episode & play in 3D** gives the same interactive replay as the two-phase tab. Start "as trained" launches the drone with the run's spawn speed (what the trainer's eval does), "from rest" starts at rest. Use it to check that the viewer plant agrees with the Isaac eval. |
+---
 
-Keep the switch distance inside the range the model was trained on (3-50 m for the released handoff models). The observation
-mode (`full`/`height`) is read from the `run_config.json` next to the checkpoint. Without one, a `height` model would
-be replayed with the wrong inputs. Videos and summaries
-are written to `recordings/`. The viewer is a local dev tool: it has no authentication, and each request blocks until
-the episode is done.
+## Environments & Training
 
-The same functionality is available from the command line:
+| Environment | Python | Used For |
+|---|---|---|
+| **`uv` (`.venv`)** | 3.12 | Web UI, Lattice C2, vision pipeline, replay/eval, BC, tests |
+| **Isaac Lab (`<isaac-python>`)** | 3.11 | GPU RL training (8,192 envs), synthetic EO/IR datagen, DAgger, MLflow UI |
 
-```bash
-uv run python -m app.guidance.record_run stable_models/handoff_v3_150_250_30_50_18ms/best.pt \
-    --two-phase --distance 200 --switch-dist 30 --cruise-speed 18 --evaluate --n-scenarios 50
-uv run python -m app.guidance.record_run runs/<acro run>/best.pt --acro --n-scenarios 75 --distance-low 3 --distance-high 5
+- **RL training & flags**: see [`app/training/rtl-handoff.md`](app/training/rtl-handoff.md), [`app/training/docs.md`](app/training/docs.md), and [`logs_guide.md`](logs_guide.md).
+- **MLflow UI**: `<isaac-python> -m mlflow ui --backend-store-uri sqlite:///mlflow_isaac.db` (`http://localhost:5000`).
+
+---
+
+## Repository Layout
+
+Start with [`app/docs.md`](app/docs.md); each module has its own `docs.md`:
+
+```text
+app/
+  c2/                Lattice 3D C2 digital twin (site.yaml manifest, 20 Hz world, stereo cueing)
+  vision/            IR YOLO11s detector, motion fusion, Kalman tracker, Stage-4 identifier
+  datagen/           Isaac synthetic EO/IR dataset generator, thermal compositor, 2-tier rig
+  dynamics/          Quadcopter physics (numpy oracle + batched torch mirror)
+  control/           PID teacher, closed-form gain tuning, BC / DAgger, two-phase handoff
+  guidance/          ActorCritic + PPO, replay/recording, FastAPI + React/Three.js web viewer
+  training/          Isaac Lab Angle & Acro trainers + bucket/eval diagnostics
+  reward_functions/  Angle (qv2/rc) and Acro (v1–v4) rewards + shared termination geometry
+  environmental/     Numpy Gymnasium & Isaac Lab environments, threats
+  navigation/        Standalone Kalman state estimator
+  test/              Physics, reward, vision, and C2 tests
+stable_models/       Released .pt / .onnx checkpoints, configs, and plots
+scripts/             Numpy <-> torch / Isaac parity diff-tests
 ```
 
-## MLflow
+---
 
-Isaac training runs log to `mlflow_isaac.db` in the repo root. Open the UI with the **Isaac venv's** mlflow: the db
-schema matches that mlflow version.
-
-```bash
-<isaac-python> -m mlflow ui --backend-store-uri sqlite:///mlflow_isaac.db
-```
-
-Then open **http://localhost:5000**. Older numpy-side runs (deprecated trainers) are in `mlflow.db`; open it with
-`uv run mlflow ui --backend-store-uri sqlite:///mlflow.db`.
-
-## Training pipeline
-
-Steps 1-3 build the warm-start policy. Step 4 is the real training. Pretrained outputs of steps 1-3 are already
-committed (`app/control/pretrained_bc.pt`, `pretrained_bc_dagger.pt`), so you can start at step 4.
-
-```bash
-# 1. PID demonstrations (Isaac, batched)
-<isaac-python> -u app/control/collect_demo_isaac.py --headless --num_envs 4096 \
-    --n_target_rows 2000000 --distance-low 3 --distance-high 10 \
-    --save-path app/control/demonstrations_isaac.npz
-
-# 2. Behaviour cloning (uv env)
-uv run python -m app.control.pretrain_bc --demo-path app/control/demonstrations_isaac.npz \
-    --out-path app/control/pretrained_bc.pt
-
-# 3. DAgger refinement (Isaac)
-<isaac-python> -u app/control/dagger_isaac.py --headless --num_envs 4096 --n_rounds 5 \
-    --rows_per_round 500000 --distance-low 3 --distance-high 10 \
-    --checkpoint-path app/control/pretrained_bc.pt \
-    --demo-path app/control/demonstrations_isaac.npz \
-    --out-path app/control/pretrained_bc_dagger.pt
-
-# 4. RTL training with the handoff stage (Isaac)
-<isaac-python> -u app/training/angle_rtl_train_isaac.py --headless \
-    --num_envs 8192 --handoff --max-speed 18 \
-    --distance-low 3 --distance-high 50 \
-    --spawn-dist-low 150 --spawn-dist-high 250 \
-    --obs-position-mode height \
-    --bc-checkpoint stable_models/handoff_v3_150_250_30_50_18ms/best.pt \
-    --distill-start 0.25 --distill-end 0.05 --init-std 0.1 --warmup-chunks 8 \
-    --checkpoint-dir runs/<new_run_name>
-```
-
-Outputs go to `runs/<new_run_name>/`: `best.pt`, `latest_full.pt` (the full training state; there is no `--resume`
-flag), `model_*.pt/.onnx`, `metrics.csv`, `run_config.json`, plots. Runs also log to MLflow. `runs/` is never
-committed. Copy a good run into `stable_models/` to release it.
-
-**Sizing a run.** One PPO update ("chunk") uses `256 x num_envs` samples, and `--total_timesteps` (default 128M) counts
-samples across all envs. At 8192 envs that is about 61 updates. Chunk-based settings (warmup, eval cadence, teacher
-decay) don't scale with `num_envs`, so double `--total_timesteps` when you double `num_envs` to keep the same number of
-updates.
-
-Run `--help` on any script for every flag. The trainer's flags and logs are explained in
-[`app/training/rtl-handoff.md`](app/training/rtl-handoff.md).
-
-### Acro runs (single pass, no handoff)
-
-The acro policy flies the whole leg itself: no cruise controller, no switch distance. The stages lengthen the leg:
-250-500 m (s1, s2), 500-1000 m (s3), 1000-1500 m (s4). The exact commands are in `commands.txt`; the reward versions
-(`--reward v1` to `v4`) and the flags are in [`app/training/docs.md`](app/training/docs.md), and every console field is
-explained in [`logs_guide.md`](logs_guide.md). The v4 run hit 0.966 at 35.1 s with a 37.1 m/s mean, 1.0 m/s faster
-than the tuned reward-v3 run. It converges at a ~38 m/s cruise with thrust saturation at only 5-7%, so the ceiling is
-the reward (a hit pays the same at any pass speed), not the plant. A 25-chunk constant-LR fine-tune made it slower,
-which confirms it: the next lever is a terminal `v_hit` term, not more training. Add `--buckets` to train on the
-100-200 / 500-800 / 1000-1500 m distribution with a distance-scaled time clock; the eval stays on
-`--distance-low/high` and logs a per-bucket split (`eval_hit_d0..d2`).
-
-## Tests
-
-```bash
-uv run python -c "from app.test.test_config import test; test()"   # physics/config validation
-uv run pytest app/test --ignore=app/test/test_config.py              # reward / LOS / threat / checkpoint unit tests
-uv run python scripts/isaac_lab/diff_test_physics.py                 # torch physics == numpy oracle
-uv run python scripts/isaac_lab/diff_test_pid.py                     # torch PID == numpy PID
-<isaac-python> -u scripts/isaac_lab/diff_test_trajectory.py --headless --num_steps 100   # PhysX vs oracle
-```
-
-## Known limitations
-
-- The policy observes the **exact** target position. A noisy server-feed / camera estimator is planned
-  (`app/environmental/perception.py` is the starting point, `app/navigation` the estimator).
-- The handoff rewards are path-independent, so handoff policies may climb before approaching
-  (`app/reward_functions/docs.md`). The acro v4 reward adds an explicit path term.
-- The acro policy cruises at ~38 m/s, below the 52.1 m/s airframe limit: nothing in v4 pays for the pass speed
-  (`app/reward_functions/docs.md`).
-- Wind and mass randomisation exist but are disabled.
+## Current Limitations
+- RL guidance policies observe the **exact** target position (wiring `app/vision/` + `app/navigation/` closed-loop into policy obs is pending).
+- Acro v4 cruises at ~38 m/s (below the 52.1 m/s airframe limit) because terminal reward does not yet pay for pass speed.
+- Wind and mass randomization exist in physics but are disabled by default.

@@ -1,0 +1,116 @@
+{
+  "nodes": [
+    {
+      "id": "pipeline:.github/workflows/main.yml",
+      "type": "pipeline",
+      "name": "main.yml",
+      "filePath": ".github/workflows/main.yml",
+      "summary": "GitHub Actions CI/CD workflow running on a self-hosted GPU runner to sync code, execute acro/angle drone training simulations via app/workflow/workflow.py, collect run outputs, and upload artifacts.",
+      "tags": [
+        "ci-cd",
+        "github-actions",
+        "self-hosted-gpu",
+        "training-pipeline",
+        "deployment"
+      ],
+      "complexity": "moderate",
+      "languageNotes": "Gates pushes to main/dev on the [train-drone] commit tag while allowing manual workflow_dispatch runs with profile and command overrides under gpu-sim-runner concurrency."
+    },
+    {
+      "id": "step:.github/workflows/main.yml:sync-code",
+      "type": "step",
+      "name": "Sync code to Windows project folder",
+      "filePath": ".github/workflows/main.yml",
+      "lineRange": [42, 48],
+      "summary": "Synchronizes the checked-out repository to the local Windows workspace path via rsync while preserving existing runs/, stable_models/, and .git directories.",
+      "tags": [
+        "ci-cd",
+        "code-sync",
+        "rsync",
+        "deployment"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:.github/workflows/main.yml:run-simulation",
+      "type": "step",
+      "name": "Run simulation",
+      "filePath": ".github/workflows/main.yml",
+      "lineRange": [51, 54],
+      "summary": "Invokes app/workflow/workflow.py in the synced workspace with the selected training profile (acro or angle) and optional custom command override.",
+      "tags": [
+        "ci-cd",
+        "simulation",
+        "training-runner",
+        "workflow-execution"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "step:.github/workflows/main.yml:collect-training-results",
+      "type": "step",
+      "name": "Collect training results",
+      "filePath": ".github/workflows/main.yml",
+      "lineRange": [57, 60],
+      "summary": "Resolves the latest run directory via workflow.py --print-run-dir and aggregates outputs using app/workflow/collect_results.py before artifact upload.",
+      "tags": [
+        "ci-cd",
+        "artifact-collection",
+        "training-results",
+        "post-processing"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "pipeline:.github/workflows/main.yml",
+      "target": "step:.github/workflows/main.yml:sync-code",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "pipeline:.github/workflows/main.yml",
+      "target": "step:.github/workflows/main.yml:run-simulation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "pipeline:.github/workflows/main.yml",
+      "target": "step:.github/workflows/main.yml:collect-training-results",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "pipeline:.github/workflows/main.yml",
+      "target": "file:app/workflow/workflow.py",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "pipeline:.github/workflows/main.yml",
+      "target": "file:app/workflow/collect_results.py",
+      "type": "triggers",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "step:.github/workflows/main.yml:run-simulation",
+      "target": "step:.github/workflows/main.yml:sync-code",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "step:.github/workflows/main.yml:collect-training-results",
+      "target": "step:.github/workflows/main.yml:run-simulation",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    }
+  ]
+}

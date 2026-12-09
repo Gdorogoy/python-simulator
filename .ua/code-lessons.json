@@ -1,0 +1,1856 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-09T19:54:32.556Z",
+  "files": {
+    "README.md": {
+      "overview": "Entry guide for python-simulator outlining the two-phase and single-pass quadcopter interception architectures, released checkpoints, dual Python environments, and core test/training commands.",
+      "sections": [
+        {
+          "title": "Two-Phase Guidance & Core Highlights",
+          "lineRange": [
+            1,
+            39
+          ],
+          "explanation": "Introduces the 1 m target interception task and the two-phase deployment flow: a PID/carrot midcourse controller cruises to a handoff distance (3-50 m), where an RL policy takes over for terminal braking, aiming, and recovery. Highlights the shared NumPy/PyTorch physics engine, closed-form PID tuning, DAgger imitation, GPU-parallel Isaac Lab PPO trainers, and the web viewer."
+        },
+        {
+          "title": "Released Checkpoints & Benchmark Results",
+          "lineRange": [
+            40,
+            59
+          ],
+          "explanation": "Tabulates released checkpoints in stable_models/ across two-phase handoff, single-pass acro (1000-1500 m at 0.966 hit rate), and angle evader/non-evader tasks. Notes that hit rates come from deterministic in-Isaac evaluations (BEST.json) and explains how observation modes (full vs. height) are tied to run_config.json."
+        },
+        {
+          "title": "Repository Layout & Dual Python Environments",
+          "lineRange": [
+            60,
+            111
+          ],
+          "explanation": "Maps the app/ modules (dynamics, environmental, control, reward_functions, guidance, training, navigation, test) and distinguishes the two required environments: a Python 3.12 uv venv for local tests, BC, and the viewer, and a Python 3.11 Isaac Lab venv for GPU simulation and training."
+        },
+        {
+          "title": "Web Viewer, MLflow & Training Pipeline",
+          "lineRange": [
+            112,
+            210
+          ],
+          "explanation": "Documents launching the deterministic NumPy web viewer (Two-phase and Acro eval tabs), inspecting Isaac runs in MLflow (mlflow_isaac.db), running the 4-stage imitation-to-RTL pipeline, and configuring single-pass acro stages with rewards v1-v4 and --buckets."
+        },
+        {
+          "title": "Verification Tests & Known Limitations",
+          "lineRange": [
+            211,
+            229
+          ],
+          "explanation": "Lists physics sanity checks, pytest unit suites, and NumPy-vs-Torch/PhysX differential tests, followed by current limitations including exact target observations, path-independent handoff rewards, sub-limit acro cruise speeds, and disabled wind/mass randomization."
+        }
+      ],
+      "tourOrder": 1
+    },
+    "app/dynamics/drone.py": {
+      "overview": "Defines the quadcopter geometry, rotor configuration, and per-tick state dataclasses along with factory helpers shared as the structural contract for the simulator.",
+      "sections": [
+        {
+          "title": "Geometry, Rotor & State Dataclasses",
+          "lineRange": [
+            7,
+            48
+          ],
+          "explanation": "Defines Vector3D, Quaternion, RotorConfig (relative position, spin direction, thrust/torque constants k_f/k_m, max_rpm, and motor_tau), QuadConfig (mass, inertia tuple, arm length, drag coefficient, and 4 rotors), and QuadState holding dynamic pose, linear/body-angular velocities, and per-rotor RPMs."
+        },
+        {
+          "title": "X-Layout Rotor & Config Factories",
+          "lineRange": [
+            52,
+            119
+          ],
+          "explanation": "create_quad_rotors places four rotors at 45, 135, 225, and 315 degrees with alternating [1, -1, 1, -1] spin directions to cancel hover yaw torque, and solves k_f so hover_rpm_fraction * max_rpm balances gravity. create_quad_config combines those rotors with airframe inertia and drag into a QuadConfig."
+        },
+        {
+          "title": "Initial State Constructor",
+          "lineRange": [
+            123,
+            135
+          ],
+          "explanation": "create_initial_state builds a QuadState at the requested position with default zero linear and angular velocities, an identity quaternion (0, 0, 0, 1), and zeroed rotor RPMs."
+        }
+      ],
+      "tourOrder": 2
+    },
+    "app/dynamics/drone_params.py": {
+      "overview": "Centralizes physical airframe constants, aerodynamic drag properties, and action space bounds so the NumPy oracle, Isaac Lab environment, controllers, and viewer stay synchronized.",
+      "sections": [
+        {
+          "title": "Airframe & Aerodynamic Constants",
+          "lineRange": [
+            11,
+            25
+          ],
+          "explanation": "Pins the 1.5 kg X-quad parameters (MASS, INERTIA, ARM_LENGTH, MAX_RPM, MOTOR_TAU, GRAVITY) and bluff-body aerodynamic constants (DRAG_COEFF = 0.5, CROSS_SEC_AREA = 0.05, AIR_DENS = 1.225) that establish realistic drag forces and terminal speed."
+        },
+        {
+          "title": "Angle & Acro Action Bounds",
+          "lineRange": [
+            26,
+            52
+          ],
+          "explanation": "Defines THRUST_UP_FACTOR (2.0, yielding 3x weight max thrust), MAX_TORQUE_ROLL_PITCH (1.5 N m), and MAX_TORQUE_YAW (0.5 N m). Exports hover_thrust(), angle_action_bounds(), and acro_thrust_bounds() so training and replay environments share identical action normalization limits."
+        }
+      ],
+      "tourOrder": 2
+    },
+    "app/dynamics/angle_style_methods.py": {
+      "overview": "Implements the NumPy reference rigid-body quadcopter physics engine, covering rotor mixing, first-order motor lag, aerodynamic drag, wind, and per-tick Euler integration.",
+      "sections": [
+        {
+          "title": "Forward & Inverse Rotor Mixers",
+          "lineRange": [
+            8,
+            46
+          ],
+          "explanation": "mixer multiplies squared rotor speeds by the 4x4 allocation matrix M to compute net [thrust, roll, pitch, yaw]. mixer_inversion inverts M on desired wrench commands, clips negative squared speeds to zero, and takes square roots to produce physically realizable target rotor speeds."
+        },
+        {
+          "title": "Motor Lag, Forces & Aerodynamics",
+          "lineRange": [
+            47,
+            123
+          ],
+          "explanation": "Implements first-order rotor spin-up/down (motor_lag), per-rotor thrust and reaction torque aggregation (net_combining_thrust, net_combining_torque), inertia-divided angular acceleration, quadratic drag_force (deadbanded below 0.01 m/s), and linear wind forces."
+        },
+        {
+          "title": "Per-Tick Rigid-Body Integrator",
+          "lineRange": [
+            128,
+            188
+          ],
+          "explanation": "timestamp_update maps an rl_action through mixer_inversion and motor_lag, transforms body-frame thrust to world frame, sums drag, wind, and gravity to integrate linear velocity and position, integrates body angular rates, and right-composes the body-frame rotation increment onto the state quaternion."
+        }
+      ],
+      "tourOrder": 2
+    },
+    "app/control/tune_pid.py": {
+      "overview": "Computes closed-form pole-placement PID gains across a ladder of target distances without search, verifies them in BaseDroneEnv, and calibrates reward milestone budgets.",
+      "sections": [
+        {
+          "title": "Loop-Shaping Constants & Distance Ladder",
+          "lineRange": [
+            14,
+            42
+          ],
+          "explanation": "Configures the target DISTANCES tuple (3 to 250 m), MAX_TILT_RAD (0.3), target settling precision (HIT_THRESHOLD = 0.05 m), near-critical damping ratios (ZETA_POS/ATT/YAW), and inner-loop bandwidth separation factors (5x for roll/pitch, 2x for yaw)."
+        },
+        {
+          "title": "Closed-Form Pole-Placement Gain Solver",
+          "lineRange": [
+            44,
+            71
+          ],
+          "explanation": "compute_gains_for_distance solves the outer-loop natural frequency wn_pos from exponential decay over half the distance's step budget, derives kp/kd for position, attitude, and yaw using airframe inertias, and computes saturation_ratio to flag initial max-tilt saturation."
+        },
+        {
+          "title": "Sim Verification & Milestone Calibration",
+          "lineRange": [
+            73,
+            143
+          ],
+          "explanation": "verify_gains runs the derived PID across 3D axes and multiple target yaws via run_eval_matrix, while calibrate_approach_milestone_budget measures the tuned PID's peak cumulative reward (with step penalties zeroed) to set rewards.APPROACH_MILESTONE_BUDGET."
+        },
+        {
+          "title": "Per-Distance & Generic Gain Export",
+          "lineRange": [
+            145,
+            169
+          ],
+          "explanation": "Iterates over DISTANCES to log wn_pos, saturation diagnostics, and worst-case hit rates, then writes best_pid_gains_per_dist.json alongside a median-distance generic best_pid_gains.json."
+        }
+      ],
+      "tourOrder": 3
+    },
+    "app/control/pid.py": {
+      "overview": "Implements the cascaded NumPy PIDController that translates drone state and target position/yaw into bounded angle-style thrust and torque commands.",
+      "sections": [
+        {
+          "title": "Angle Wrapping & Controller State",
+          "lineRange": [
+            10,
+            55
+          ],
+          "explanation": "wrap_angle normalizes yaw errors into (-pi, pi] to avoid +/-pi wraparound jumps. PIDController.__init__ and reset() configure outer/inner PID gains, anti-windup integral clamps, and action clipping bounds aligned with drone_params.angle_action_bounds()."
+        },
+        {
+          "title": "Cascaded Position & Attitude Control",
+          "lineRange": [
+            56,
+            100
+          ],
+          "explanation": "compute_action calculates desired world acceleration from position error, rotates XY acceleration by -yaw into the drone's heading frame, maps it through tilt_cone_np to bounded roll/pitch targets, computes PD/PID roll, pitch, yaw torques and vertical thrust delta, and clips to env bounds."
+        }
+      ],
+      "tourOrder": 3
+    },
+    "app/control/two_phase.py": {
+      "overview": "Provides the two-phase midcourse-to-terminal agent (TwoPhaseAgent) and CarrotController that fly long approach legs before handing control over to an RL policy at switch_dist.",
+      "sections": [
+        {
+          "title": "Gain Lookup & Handoff State Perturbation",
+          "lineRange": [
+            17,
+            62
+          ],
+          "explanation": "Loads per-distance JSON tables or solves analytic gains beyond 250 m via gains_for_distance. snap_handoff_state mirrors training handoffs by setting drone velocity to the target handoff speed plus optional random lateral velocity and roll/pitch tilt."
+        },
+        {
+          "title": "Trapezoid-Profile Midcourse CarrotController",
+          "lineRange": [
+            64,
+            133
+          ],
+          "explanation": "CarrotController plans a distance-indexed acceleration, cruise, and braking speed profile toward handoff_speed, aims via pure pursuit along the live drone-to-target vector, adds tilt-loss thrust compensation (1 / cos(roll)cos(pitch) - 1), and outputs clipped angle actions."
+        },
+        {
+          "title": "TwoPhaseAgent Lifecycle & Phase Handoff",
+          "lineRange": [
+            135,
+            216
+          ],
+          "explanation": "TwoPhaseAgent initializes PID or CarrotController on reset(), switches from PID to RL once prev_distance <= switch_dist, optionally applies snap_handoff_state and recentre_z observation shifting, and evaluates the deterministic PyTorch policy for the terminal leg."
+        }
+      ],
+      "tourOrder": 3
+    },
+    "app/environmental/base_drone_env_isaac.py": {
+      "overview": "Implements the GPU-parallel Isaac Lab DirectRLEnv (BaseDroneEnvIsaac) supporting both angle and acro flight modes, adversarial interceptor threats, and fleeing runner targets.",
+      "sections": [
+        {
+          "title": "Env Configs & Gym Registrations",
+          "lineRange": [
+            103,
+            191
+          ],
+          "explanation": "BaseDroneEnvIsaacCfg and AcroDroneEnvIsaacCfg configure 240 Hz PhysX stepping (decimation = 4 for 60 Hz control), bounded Box action spaces, 23-dim base observations, optional threat/ally/runner/timer extensions, and match gym.register calls at lines 1198-1210."
+        },
+        {
+          "title": "Scene Setup & Adversarial Threat Drones",
+          "lineRange": [
+            193,
+            722
+          ],
+          "explanation": "Initializes the batched Torch quad config, optional TorchRateController for acro mode, and PhysX threat bodies. Manages uniform, base-ring, and geometry-relative threat spawns, distance-fraction release gating, LOS pursuit with rotor physics, swept closest-approach checks (nearest_threat_rel), and v1/v2 threat/ally observation builders."
+        },
+        {
+          "title": "Moving Runner Target Simulation",
+          "lineRange": [
+            724,
+            848
+          ],
+          "explanation": "When cfg.runner is enabled, spawns a non-colliding runner drone hovering on the target until handoff, then flies it straight away from the pursuer above min_alt using the shared rotor model while updating _desired_pos_w and checking runner_escaped()."
+        },
+        {
+          "title": "Physics Stepping & Observation Vector Assembly",
+          "lineRange": [
+            851,
+            947
+          ],
+          "explanation": "_pre_physics_step and _apply_action map angle torque or acro body-rate commands through mixer_inversion and motor_lag, rotate world drag/wind into body frame, and apply PhysX wrenches. _get_observations constructs the 23-dim base vector (full or height symlog pos) and appends threat/v2/timer/runner features."
+        },
+        {
+          "title": "Rewards, Resets & Distance Curriculum",
+          "lineRange": [
+            948,
+            1181
+          ],
+          "explanation": "_compute_dones_and_reward ports rewards.reward_func to batched PyTorch tensors; _reset_idx supports target pair pools, uniform distance ranges, weighted _dist_buckets curricula, spawn speed injection, and staggered initial episode clocks."
+        }
+      ],
+      "tourOrder": 4
+    },
+    "app/reward_functions/rewards.py": {
+      "overview": "Defines the NumPy reward functions for BaseDroneEnv, spanning configurable imitation/hover curriculum stages and the flat potential-based reward_func mirrored in Isaac Lab.",
+      "sections": [
+        {
+          "title": "RewardConfig, Kinematics & Terminal Checks",
+          "lineRange": [
+            8,
+            125
+          ],
+          "explanation": "RewardConfig holds shaping weights, zone radii, and attitude/OOB caps. _kinematics extracts state vectors and target distance, _check_hit and _terminal_checks enforce hit and hard-failure boundaries, and chain_reward_fns sequences multi-stage reward functions."
+        },
+        {
+          "title": "Curriculum Base & Imitation Stage",
+          "lineRange": [
+            127,
+            233
+          ],
+          "explanation": "base_reward_fn blends outer-zone approach progress with inner-zone stability/position penalties and terminates on moving_away_streak >= streak_cap. make_reward_fn optionally prepends phase_imitation_fn to penalize normalized action deviation from env.pid_teacher."
+        },
+        {
+          "title": "Flat Potential-Based reward_func",
+          "lineRange": [
+            235,
+            348
+          ],
+          "explanation": "reward_func checks OOB/tilt failures and hit_radius, computes an un-discounted L1 potential difference (phi_now - phi_prev), subtracts a distance-budgeted step penalty calibrated via APPROACH_MILESTONE_BUDGET, awards one-time progress milestones, and penalizes high speed/tilt or exiting inner/outer zones."
+        }
+      ],
+      "tourOrder": 4
+    },
+    "app/reward_functions/acro_reward_v4.py": {
+      "overview": "Extends Acro reward v3 with swept hit detection, per-metre look-ahead cross-track penalties, and a terminal path-straightness bonus to drive fast, straight-line trajectories.",
+      "sections": [
+        {
+          "title": "V4 Configuration & Speed-Bug Fixes",
+          "lineRange": [
+            39,
+            59
+          ],
+          "explanation": "AcroRewardV4Config extends AcroRewardV3Config with hit_swept (segment-sphere intersection so high speed does not skip hits), line_path_leg, line_lead_s, r_path_bonus, and path_slack (0.10), parsed strictly via from_overrides()."
+        },
+        {
+          "title": "Look-Ahead Cross-Track & Straightness Bonus",
+          "lineRange": [
+            61,
+            105
+          ],
+          "explanation": "cross_track_lead projects position lead_s seconds ahead along velocity to penalize incipient drift. compute_line_path_term charges lateral error per metre flown rather than per step, and compute_path_bonus pays a one-off hit reward scaled down to zero at path_slack extra path length."
+        },
+        {
+          "title": "Isaac Environment Wrapper & Path Odometer",
+          "lineRange": [
+            107,
+            169
+          ],
+          "explanation": "install_acro_reward_v4 zeroes v3's per-step line_leg, wraps _reset_idx to clear the _v4_path odometer, and wraps _compute_dones_and_reward to integrate metres flown while the policy controls the drone and add line + bonus to _cached_reward and telemetry accumulators."
+        }
+      ],
+      "tourOrder": 4
+    },
+    "app/training/acro_rtl_train_isaac.py": {
+      "overview": "Trains acro-style ([thrust_delta, p, q, r]) interception policies in Isaac Lab using optional DAgger-BC from angle/acro/LOS/PID teachers followed by phased PPO, distillation guarding, and ONNX export.",
+      "sections": [
+        {
+          "title": "Teacher Adapters & Torque-to-Rate Conversion",
+          "lineRange": [
+            42,
+            225
+          ],
+          "explanation": "angle_to_acro maps angle-style torques into body-rate commands matching the first-substep torque (w + tau / (I * kp)). AngleTeacher, AcroTeacher, LosTeacher, PidAcroTeacher, and make_policy_teacher detect checkpoint bounds and supply unified DAgger/distillation labels."
+        },
+        {
+          "title": "Rollouts, Desync Resets & DAgger BC",
+          "lineRange": [
+            229,
+            395
+          ],
+          "explanation": "collect_rollout steps vectorized envs with optional DAgger beta mixing, carrot-controller handoffs, and timeout value bootstrapping. install_stagger and reset_and_desync break lock-step episode waves, while DaggerBuffer and bc_train fit MSE imitation updates."
+        },
+        {
+          "title": "Deterministic & Bucketed Evaluation",
+          "lineRange": [
+            399,
+            571
+          ],
+          "explanation": "isaac_eval scores first episodes under per-distance step budgets, breaking down hit/hover/oob/tilt/near_miss/escape rates, handoff error percentiles, speed/distance curriculum buckets, and perpendicular closest-approach miss distances."
+        },
+        {
+          "title": "Student Initialization & CLI Parser",
+          "lineRange": [
+            611,
+            827
+          ],
+          "explanation": "load_student builds RTLActorCritic, validates or adapts bounds when loading --bc-checkpoint or --teacher-checkpoint trunks (zeroing the actor head to hover on style transfers), and build_parser exposes reward versions (v1-v4), --buckets, --handoff, --runner, and PPO flags."
+        },
+        {
+          "title": "Phased Training Loop, Guard & Logging",
+          "lineRange": [
+            829,
+            1321
+          ],
+          "explanation": "run configures rewards, handoff/runner/stagger hooks, runs optional teacher checks and DAgger-BC (bc_best.pt), then steps through settle, critic_warmup, head_only, and full PPO phases with cosine LR decay, eval-driven distillation boosting, CSV/MLflow logging, ONNX export, and BEST.json/summary.png outputs."
+        }
+      ],
+      "tourOrder": 5
+    },
+    "app/training/angle_rtl_train_isaac.py": {
+      "overview": "Implements the Isaac Lab PPO trainer for angle-mode interception with teacher distillation (PID, frozen policy, or braking-limited LOS) and controller-to-policy handoff staging. Coordinates multi-phase training (`settle`, `critic_warmup`, `head_only`, `full`), DAgger-style teacher BC warmup, distance buckets, and evaluation/checkpointing.",
+      "sections": [
+        {
+          "title": "RTLActorCritic & Action Density Helpers",
+          "lineRange": [
+            37,
+            95
+          ],
+          "explanation": "`RTLActorCritic` subclasses `ActorCritic` with an independent `value_net` MLP so critic updates never interfere with the actor trunk, while `actor_state_dict()` exports plain `ActorCritic`-compatible weights. `set_initial_std()`, `log_prob_raw()`, and `gaussian_entropy()` handle bounded `tanh`-squashed Gaussian action densities and exploration tuning."
+        },
+        {
+          "title": "PidTeacher & LOS Braking Teacher",
+          "lineRange": [
+            102,
+            183
+          ],
+          "explanation": "`PidTeacher` wraps `TorchPIDController` with vectorized per-start-distance gain table lookups to query DAgger-style PID labels on student-visited states. `make_los_label()` computes straight-line-of-sight braking velocity commands (`min(max_speed, sqrt(2*accel*dist))`, target-frame-adjusted for moving runners) and converts them to normalized actions via `velocity_to_action()`."
+        },
+        {
+          "title": "Controller-to-Policy Handoff Stage",
+          "lineRange": [
+            192,
+            426
+          ],
+          "explanation": "`install_handoff_stage()` wraps `env._reset_idx`, adds `_refresh_handoff()`, `_handoff_snap_obs()`, and `_carrot_action()` so episodes start with a carrot-chase PID flying a trapezoidal speed profile to a sampled handoff distance before transferring control—with optional lateral velocity and tilt perturbations—to the RL policy."
+        },
+        {
+          "title": "Rollout Collection & PPO Distillation Update",
+          "lineRange": [
+            599,
+            763
+          ],
+          "explanation": "`collect_rollout()` steps all GPU envs in lockstep, tracks `pm` masks so controller-flown prefix steps receive zero policy gradient, and collects teacher labels and timeout bootstraps. `ppo_distill_update()` computes GAE returns and optimizes clipped PPO plus teacher MSE distillation (`distill_coef`) and value loss across minibatches with KL early stopping."
+        },
+        {
+          "title": "Environment Configuration & Training Loop",
+          "lineRange": [
+            1246,
+            1706
+          ],
+          "explanation": "`configure_env()` installs `rc` or `qv2` rewards, threat chasers, distance buckets, and the handoff stage. `run()` executes optional imitation and DAgger BC pretraining, schedules phased parameter unfreezing and learning rates, applies the eval-based teacher-anchor guard, logs metrics to CSV/JSON/MLflow, and saves `best.pt` and ONNX exports."
+        },
+        {
+          "title": "Env Config Builder & CLI Entrypoint",
+          "lineRange": [
+            1713,
+            1769
+          ],
+          "explanation": "`make_env_cfg()` builds the `Isaac-Base-Drone-Direct-v0` config with `v1` or `v2` observation layouts, threat slots, and timer observations (shared with the web viewer's Isaac worker), while `main()` parses arguments, launches `AppLauncher`, runs training, and closes the simulation cleanly."
+        }
+      ],
+      "tourOrder": 5
+    },
+    "app/guidance/train.py": {
+      "overview": "Provides the shared PyTorch `ActorCritic` policy/value architecture, GAE advantage estimation, and PPO training loops used across single-env NumPy, vectorized NumPy, and Isaac Lab GPU environments. Also handles BC checkpoint loading with observation widening and critic-only warm-up routines.",
+      "sections": [
+        {
+          "title": "ActorCritic Network & BC Checkpoint Loader",
+          "lineRange": [
+            21,
+            112
+          ],
+          "explanation": "`ActorCritic` combines a shared `Tanh` MLP trunk (with ReLU output activation), Gaussian `actor_mean`/`actor_log_std` head with `tanh` + affine action rescaling, and `critic_head`. `load_bc_checkpoint()` remaps `shared.*` linear indices across optional dropout layers and zero-pads input weights when loading narrower checkpoints."
+        },
+        {
+          "title": "RolloutBuffer, GAE & Core PPO Update",
+          "lineRange": [
+            115,
+            232
+          ],
+          "explanation": "`RolloutBuffer` stores transitions for single-env rollouts, `compute_gae()` computes generalized advantage estimates across `(steps,)` or `(steps, num_envs)` tensors, and `ppo_update()` runs minibatch PPO epochs with optional value clipping, teacher action distillation, gradient norm clipping, and `target_kl` early stopping."
+        },
+        {
+          "title": "NumPy Single-Env & Vectorized PPO Loops",
+          "lineRange": [
+            235,
+            410
+          ],
+          "explanation": "`ppo_train()` and `vec_ppo_train()` execute on-policy rollouts against NumPy/Gymnasium environments, bootstrap future values on truncated time-limit episodes from `terminal_observation`, track completed episode rewards, and invoke `ppo_update()`."
+        },
+        {
+          "title": "Critic Warm-Up & Deterministic Evaluation",
+          "lineRange": [
+            413,
+            484
+          ],
+          "explanation": "`warmup_critic()` freezes the actor and trains `critic_head` over cosine-decayed learning rate rounds to stabilize value predictions before joint PPO updates. `evaluate()` rolls out deterministic `scale_action(mean)` actions to measure hit success rate."
+        },
+        {
+          "title": "Isaac-Native GPU PPO & Critic Warm-Up",
+          "lineRange": [
+            489,
+            679
+          ],
+          "explanation": "`isaac_ppo_train()` adapts vectorized PPO for Isaac `DirectRLEnv` GPU tensors with optional `adaptive_kl_lr_step()` and on-the-fly `distill_teacher_fn` querying, while `isaac_warmup_critic()` mirrors critic-only warm-up directly on GPU rollout tensors."
+        }
+      ],
+      "tourOrder": 5
+    },
+    "app/workflow/workflow.py": {
+      "overview": "Builds and executes headless Isaac Lab training commands from named CI profiles in `app/workflow/profiles.py` or pasted runner command strings. Supports `--set` overrides, `--dry-run` inspection, `--print-run-dir` queries for CI artifact collection, and automatic `--headless` injection.",
+      "sections": [
+        {
+          "title": "Profile Flag Formatting & Command Builder",
+          "lineRange": [
+            32,
+            62
+          ],
+          "explanation": "`normalize_flag()`, `parse_value()`, and `build_cmd()` resolve a profile from `app.workflow.profiles`, apply `--set` JSON/string overrides, and serialize booleans, dicts, lists, and scalars into a full `isaac_python -u <script>` argv list."
+        },
+        {
+          "title": "Pasted Command Parsing & Headless Guard",
+          "lineRange": [
+            65,
+            104
+          ],
+          "explanation": "`command_argv()` normalizes multi-line pasted runner commands (stripping `cd ... &&` prefixes and `uv run`, prepending `isaac_python` when omitted), `command_run_dir()` extracts `--checkpoint-dir` or falls back to the profile directory, and `ensure_headless()` appends `--headless` for display-free runners."
+        },
+        {
+          "title": "CLI Argument Handling & Subprocess Execution",
+          "lineRange": [
+            107,
+            159
+          ],
+          "explanation": "`main()` handles `--list`, `--set` override parsing, mutual-exclusion checks between `--set` and `--command`, `--print-run-dir`, `--dry-run`, and finally launches the training subprocess and returns its exit code."
+        }
+      ],
+      "tourOrder": 5
+    },
+    "app/datagen/config.py": {
+      "overview": "Serves as the single source of truth for synthetic EO/IR dataset generation constants and `DatagenConfig` defaults. Pins sensor tier frame rates, contiguous range buckets, native sensor resolutions, center training crops, and split EO/IR AOV contracts.",
+      "sections": [
+        {
+          "title": "Sensor Tiers, Range Buckets & AOV Contracts",
+          "lineRange": [
+            10,
+            65
+          ],
+          "explanation": "Defines `FPS_BY_TIER` (`tier1` 60 fps, `tier2` 30 fps), contiguous `RANGE_BUCKETS_M` from 300 m to 5000 m with `BUCKET_WEIGHTS`, `CLASS_IDS`, `NATIVE_RES` vs. `TRAIN_CROP_PX` (keeping mrad/px without upscaling), and `EO_AOVS`/`IR_AOVS` to avoid costly readbacks."
+        },
+        {
+          "title": "DatagenConfig Fields & Validation",
+          "lineRange": [
+            67,
+            121
+          ],
+          "explanation": "The `DatagenConfig` dataclass holds terrain bounds, clip duration, sensor tier and range caps, background mix probabilities, visibility, NETD noise, shutter bounds, and output flags, with `__post_init__()` validating `sensor_tier` and positive ordered `shutter_s`."
+        },
+        {
+          "title": "Derived Sensor & Frame-Rate Properties",
+          "lineRange": [
+            123,
+            151
+          ],
+          "explanation": "Properties and helpers compute `fps`, `shutter_max_s` (`1.0 / fps`), `frames_per_clip`, tier-specific `range_m`, `native_res()`, `train_crop_px()`, and `effective_shutter_s()` clamped to one frame period."
+        }
+      ],
+      "tourOrder": 6
+    },
+    "app/datagen/rig.py": {
+      "overview": "Implements the dual-camera EO/IR rig optics, frustum target spawning, rate-limited PTZ gimbal tracking, and both local (`SyntheticRigBackend`) and GPU (`IsaacReplicatorBackend`) rendering backends. Projects 3D thermal hotspots into 2D and passes split AOVs through `compose_ir()` to produce synchronized EO, raw RGB, and IR frames.",
+      "sections": [
+        {
+          "title": "Sector Optics Constants & Rig Dataclasses",
+          "lineRange": [
+            42,
+            230
+          ],
+          "explanation": "Defines `sector_focal_mm()` for 1x `tier1` wide surveillance vs. 25x `tier2` confirmation zoom, tactical palettes, and core immutable dataclasses (`Optics`, `PTZState`, `SpawnPoint`, `ForestLayout`, `MountainLayout`, `RigActor`, `RigFrame`) plus the `RigBackend` protocol."
+        },
+        {
+          "title": "Optics Geometry & Frustum Spawning",
+          "lineRange": [
+            287,
+            392
+          ],
+          "explanation": "`camera_optics()` derives horizontal/vertical FOVs, `focal_px`, `ifov_mrad`, and training crop geometry, while `spawn_in_frustum()` places targets within a distance bucket and crop cone with background-mode pitch biases and AGL clamping."
+        },
+        {
+          "title": "PTZ Slewing & Dual-Pass Rig Rendering",
+          "lineRange": [
+            657,
+            828
+          ],
+          "explanation": "`step_ptz()` slews pan/tilt toward the target under `max_rate_rad_s` and `tau_lag_s` lag. `render_rig_frame()` reads EO RGB (adding Beer-Lambert haze) and IR AOVs, projects each actor's 3D hotspots via `project_world_to_pixel()`, runs `compose_ir()`, and checks crop containment."
+        },
+        {
+          "title": "Software SyntheticRigBackend Rasterizer",
+          "lineRange": [
+            840,
+            1196
+          ],
+          "explanation": "`SyntheticRigBackend` implements `RigBackend` in pure NumPy/software over `GroundZ` (including synthetic mountain crags, forests, and actor silhouettes) so unit tests and previews run without Isaac Sim."
+        },
+        {
+          "title": "IsaacReplicatorBackend GPU Stage & Render Products",
+          "lineRange": [
+            1201,
+            2446
+          ],
+          "explanation": "`IsaacReplicatorBackend` constructs the USD terrain stage, daytime sky dome/sun lighting, body materials, and dual `EOCamera`/`IRCamera` render products attached to Replicator RGB, depth, normals, and instance ID annotators."
+        },
+        {
+          "title": "Smoke Demo CLI",
+          "lineRange": [
+            2451,
+            2504
+          ],
+          "explanation": "`main()` runs a 10-frame local smoke demo using `SyntheticRigBackend` and `step_ptz()`, writing the final IR frame to `--out` and printing crop containment and peak temperature diagnostics."
+        }
+      ],
+      "tourOrder": 6
+    },
+    "app/datagen/generate.py": {
+      "overview": "Orchestrates stratified synthetic EO/IR dataset generation across range buckets, target classes, backgrounds, and multi-GPU shards. Plans target/PTZ trajectories, streams video bundles and YOLO/NPZ labels to disk with bounded memory, and provides D1/D2 throughput benchmarks and pilot audits.",
+      "sections": [
+        {
+          "title": "Isaac Bootstrapping, ClipSpec & ClipResult",
+          "lineRange": [
+            27,
+            162
+          ],
+          "explanation": "Handles early `AppLauncher` initialization when running with `--backend isaac`/`auto` and defines `ClipSpec` (stratified bucket, asset, flock size, movement profile, lighting, sector split) and `ClipResult` output summaries."
+        },
+        {
+          "title": "Stratified Spec Sampling & Flock/Velocity Helpers",
+          "lineRange": [
+            201,
+            348
+          ],
+          "explanation": "`sample_clip_spec()` balances range buckets, samples `quad` vs. `bird` classes, movement plans, sun state, and deterministic sector splits (`_sector_split()`), while `_sample_flock_offsets()` and `_class_velocity_mps()` build V/cluster formations and class speed bands."
+        },
+        {
+          "title": "In-Memory Clip Simulation & Track Features",
+          "lineRange": [
+            351,
+            558
+          ],
+          "explanation": "`simulate_clip_frames()` mounts the camera on elevated terrain, retries trajectories up to `max_attempts` with tighter spawn margins to satisfy `MIN_CROP_CONTAINMENT`, and `compute_track_features()` extracts speed, curvature, vertical bob, aspect variance, and thermal metadata."
+        },
+        {
+          "title": "Clip Bundle & Low-RAM Streaming Writer",
+          "lineRange": [
+            581,
+            694
+          ],
+          "explanation": "`write_clip_bundle()` saves `regular_full.mp4`, `eo_full.mp4`, center-cropped `ir.mp4`, `labels.npz`, YOLO `.txt` labels, and `metadata.json` from buffered frames."
+        },
+        {
+          "title": "Streaming Disk Pipeline",
+          "lineRange": [
+            1032,
+            1188
+          ],
+          "explanation": "`stream_clip_to_disk()` plans the trajectory, configures near-ground, forest, and mountain backdrops on the backend, locks a static target-centered tile crop, and streams `regular_full.mp4`, `eo_full.mp4`, and cropped `ir.mp4` frame-by-frame at flat RAM."
+        },
+        {
+          "title": "Dataset Runner, Benchmarks & CLI",
+          "lineRange": [
+            1466,
+            1831
+          ],
+          "explanation": "`generate_dataset()` loops over sharded clip indices, `benchmark_throughput()` and `audit_bucket_spans()`/`pilot_report()` validate D1 GPU-hour projections and D2 pixel-scale/crop gates, and `main()` exposes generation, `--benchmark`, `--verify-inbound`, and `--inspect` modes."
+        }
+      ],
+      "tourOrder": 6
+    },
+    "app/vision/config.py": {
+      "overview": "Centralizes shared hyperparameters and preprocessing utilities for the IR-only 1024x1024 YOLO, motion, tracking, and Stage 4 identification pipeline. Guarantees identical 3-channel temporal frame packing and polarity inversion between offline dataset export and live inference.",
+      "sections": [
+        {
+          "title": "Class Schema & VisionConfig Hyperparameters",
+          "lineRange": [
+            17,
+            119
+          ],
+          "explanation": "Maps active and reserved `CLASS_IDS` into `VISION_CLASS_NAMES` (`nc=4`), defines `VisionConfig` thresholds for temporal encoding, YOLO/motion fusion, tracking hysteresis, and Stage 4 ID windows, and enforces invariants in `__post_init__()` alongside `lag_frames()` and `stride_frames()`."
+        },
+        {
+          "title": "Grayscale Resizing & 3-Channel Temporal Packing",
+          "lineRange": [
+            121,
+            170
+          ],
+          "explanation": "`to_ir_gray_1024()` normalizes frames to contiguous 1024x1024 `uint8` grayscale, and `build_ir_3ch_frame()` encodes `[I_{t-2dt}, I_{t-dt}, I_t]` (`ir_triplet`), raw+absdiff (`ir_diff`), or static (`ir_single`) 3-channel tensors."
+        },
+        {
+          "title": "IR Polarity Inversion Augmentation",
+          "lineRange": [
+            172,
+            192
+          ],
+          "explanation": "`invert_ir_frame()` flips White-Hot <-> Black-Hot polarity (`255 - img`) across all channels for `ir_triplet`/`ir_single`, or only channel 0 for `ir_diff` so absolute frame-difference channels remain unchanged."
+        }
+      ],
+      "tourOrder": 7
+    },
+    "app/vision/dataset.py": {
+      "overview": "Exports `app/datagen` IR clips (`ir.mp4`, labels, and `metadata.json`) into a leakage-free 1024x1024 Ultralytics YOLO dataset grouped by terrain `sector_id`. Supports timestamp-normalized temporal channel stacking (`ir_triplet`, `ir_diff`, `ir_single`), range filtering, and White-Hot/Black-Hot polarity doubling.",
+      "sections": [
+        {
+          "title": "Clip Discovery & Sector-Grouped Split Assignment",
+          "lineRange": [
+            55,
+            142
+          ],
+          "explanation": "`discover_ir_clips()` recursively locates clip folders containing `ir.mp4`, while `_assign_clip_splits()` groups clips by `sector_id` (falling back to deterministic MD5 hashing and ensuring a validation group on small datasets) to prevent terrain leakage."
+        },
+        {
+          "title": "YOLO Dataset Export Pipeline",
+          "lineRange": [
+            168,
+            336
+          ],
+          "explanation": "`export_yolo_dataset()` filters clips above `cfg.max_range_m`, maintains a `2*lag + 1` frame ring buffer per clip sampled at `stride_frames(fps)`, delegates sample writing, and outputs `data.yaml` and `dataset_manifest.json`."
+        },
+        {
+          "title": "Sample Writing & In-Place Polarity Inversion",
+          "lineRange": [
+            338,
+            478
+          ],
+          "explanation": "`_write_sample()` packs 3-channel temporal PNGs and active-class YOLO `.txt` labels (plus optional `_inv` copies), while `invert_existing_dataset()` idempotently doubles an already-exported dataset with polarity-inverted images and matching labels."
+        },
+        {
+          "title": "Dataset Exporter CLI",
+          "lineRange": [
+            481,
+            530
+          ],
+          "explanation": "`main()` parses `--clips`, `--out`, temporal mode/stride flags, `--invert`/`--invert-all`, and `--invert-only` to run exports or in-place polarity augmentation from the command line."
+        }
+      ],
+      "tourOrder": 7
+    },
+    "app/vision/train_yolo.py": {
+      "overview": "Trains Ultralytics YOLO models on 1024x1024 temporal IR datasets exported by `app.vision.dataset`. Disables hue/saturation and mosaic augmentations to protect temporal channel order and tiny sub-10 px targets, then saves `run_config.json`, optional ONNX exports, and MLflow metrics.",
+      "sections": [
+        {
+          "title": "Manifest Config Loading & IR-Safe Train Kwargs",
+          "lineRange": [
+            31,
+            98
+          ],
+          "explanation": "`load_dataset_vision_config()` reads the sibling `dataset_manifest.json` so training inherits export settings, and `build_train_kwargs()` locks `hsv_h=0.0`, `hsv_s=0.0`, and `mosaic=0.0` so neither temporal channel order nor tiny targets are corrupted."
+        },
+        {
+          "title": "Run Config Persistence & MLflow Logging",
+          "lineRange": [
+            100,
+            172
+          ],
+          "explanation": "`save_run_config()` writes `run_config.json` alongside weights so `YoloIRDetector` reproduces exact preprocessing at inference, while `_extract_metrics()` and `_log_mlflow()` record training parameters, metrics, and artifacts to MLflow."
+        },
+        {
+          "title": "YOLO IR Training Routine & CLI",
+          "lineRange": [
+            174,
+            296
+          ],
+          "explanation": "`train_yolo_ir()` runs `YOLO.train()`, resolves `best.pt`/`last.pt`, writes `run_config.json`, optionally exports ONNX, and logs to MLflow; `main()` exposes all training hyperparameters via CLI flags."
+        }
+      ],
+      "tourOrder": 7
+    },
+    "app/vision/detector.py": {
+      "overview": "Wraps Ultralytics YOLO for stateful IR-1024 inference with zero train/serve preprocessing skew. Loads `VisionConfig` from `run_config.json`, maintains a timestamp-normalized frame ring buffer, and outputs normalized active-class `BBox` predictions.",
+      "sections": [
+        {
+          "title": "Run Config Loader",
+          "lineRange": [
+            22,
+            62
+          ],
+          "explanation": "`load_run_config()` searches `<run>/weights/run_config.json` and `<run>/run_config.json` to reconstruct the exact `VisionConfig` used during training, falling back to defaults if absent or malformed."
+        },
+        {
+          "title": "YoloIRDetector Setup & Temporal Ring Buffer",
+          "lineRange": [
+            64,
+            123
+          ],
+          "explanation": "`YoloIRDetector` lazily initializes the Ultralytics model via `_ensure_model()`, resets history via `reset()`, and uses `encode_step()` with a `2*lag + 1` deque to build 3-channel inputs via `build_ir_3ch_frame()`."
+        },
+        {
+          "title": "Frame & Video Inference",
+          "lineRange": [
+            124,
+            204
+          ],
+          "explanation": "`predict_frame()` encodes an incoming frame, runs `model.predict()`, filters to `active_class_ids`, and converts pixel boxes into normalized `BBox` objects; `predict_video()` iterates sequentially over an entire `ir.mp4` clip."
+        }
+      ],
+      "tourOrder": 7
+    },
+    "app/vision/motion.py": {
+      "overview": "Extracts moving IR blob candidates using smoothed frame differencing with optional ORB + RANSAC homography ego-motion compensation. Supplies class-agnostic motion `BBox` proposals so weak YOLO detections can be rescued and distant moving targets can still initialize tentative tracks.",
+      "sections": [
+        {
+          "title": "Ego-Motion Homography Alignment",
+          "lineRange": [
+            16,
+            38
+          ],
+          "explanation": "`align_prev_frame()` extracts ORB keypoints, matches top Hamming-distance pairs, estimates a RANSAC homography, and warps `prev_gray` into `cur_gray`'s frame when at least 8 inliers are found."
+        },
+        {
+          "title": "IRMotionDetector State Initialization & Reset",
+          "lineRange": [
+            40,
+            53
+          ],
+          "explanation": "`IRMotionDetector` stores `VisionConfig`, maintains `_prev_gray` and `_prev2_gray` history buffers, creates a `3x3` elliptical dilation kernel, and exposes `reset()` for clearing state between clips."
+        },
+        {
+          "title": "Frame Differencing & Connected-Component Proposals",
+          "lineRange": [
+            54,
+            115
+          ],
+          "explanation": "`update()` converts and blurs incoming IR frames, computes the minimum absolute difference against 1- and 2-step aligned frames, thresholds and dilates the mask, filters connected components by area, scores them by peak diff intensity, and returns the top `motion_max_boxes` `BBox` detections."
+        }
+      ],
+      "tourOrder": 8
+    },
+    "app/vision/fusion.py": {
+      "overview": "Fuses low-threshold YOLO predictions with IR motion blobs using weighted confidence blending, wake suppression, and motion-only tentative fallback.",
+      "sections": [
+        {
+          "title": "Wake Suppression & Threshold Filtering",
+          "lineRange": [
+            21,
+            44
+          ],
+          "explanation": "Sorts YOLO boxes descending by confidence, skips predictions below `cfg.yolo_conf_low`, and defines `_claim_wake()` to mark nearby motion blobs within `max(1.6 * max(w, h), 0.035)` or nonzero IoU so trailing diff wakes do not spawn duplicate tracks."
+        },
+        {
+          "title": "Greedy IoU/Distance Association",
+          "lineRange": [
+            46,
+            63
+          ],
+          "explanation": "Pairs each YOLO box with the best unused motion blob meeting `cfg.iou_thresh` or `cfg.track_match_dist_norm`, then computes the linear blend `(1 - fusion_alpha) * p_Y + fusion_alpha * p_M`."
+        },
+        {
+          "title": "Confidence Blending & Motion Proposals",
+          "lineRange": [
+            65,
+            109
+          ],
+          "explanation": "High-confidence YOLO detections (`>= yolo_conf_high`) pass immediately (preserving hovering drones with zero motion), mid-confidence detections pass only when the blended score clears `confirm_thresh`, and remaining strong motion blobs (`>= confirm_thresh`) emit as unlabeled `source=\"motion\"` proposals."
+        }
+      ],
+      "tourOrder": 8
+    },
+    "app/vision/tracker.py": {
+      "overview": "Implements an alpha-beta constant-velocity Kalman/IoU tracker with cascaded Hungarian matching, occlusion coasting, and EMA-hysteresis class stabilization.",
+      "sections": [
+        {
+          "title": "ClassStabilizer EMA & Hysteresis Lock",
+          "lineRange": [
+            20,
+            72
+          ],
+          "explanation": "Maintains exponential moving average scores per class ID and requires a challenger class to lead the locked class by `switch_margin` for `switch_streak_k` consecutive frames before flipping, eliminating 1-3 frame `quad`/`bird` flicker."
+        },
+        {
+          "title": "TrackState & Internal Track Buffers",
+          "lineRange": [
+            75,
+            147
+          ],
+          "explanation": "Defines the immutable `TrackState` snapshot (including `.to_bbox()` conversion) alongside mutable `_Track` records and `KalmanTrackManager` lifecycle/reset helpers."
+        },
+        {
+          "title": "Constant-Velocity Prediction & Cascaded Hungarian Matching",
+          "lineRange": [
+            149,
+            193
+          ],
+          "explanation": "Propagates track centers by `vx * dt`, builds IoU+distance cost matrices solved with `scipy.optimize.linear_sum_assignment`, and runs two-stage matching—semantic (`yolo`/`fused`) detections first, then unlabeled `motion` blobs—so wakes cannot hijack active tracks."
+        },
+        {
+          "title": "Alpha-Beta State Update, Coasting & Track Spawning",
+          "lineRange": [
+            195,
+            287
+          ],
+          "explanation": "Updates matched positions, velocities, sizes, and stabilized classes via fixed alpha-beta gains; coasts confirmed tracks up to `cfg.coast_max_s` (and tentative tracks up to `0.35 s`); and spawns new tracks from leftover detections."
+        }
+      ],
+      "tourOrder": 8
+    },
+    "app/vision/identifier.py": {
+      "overview": "Implements Stage 4 track-level `quad` vs `bird` classification over 2-5 s rolling windows using 12 polarity-safe kinematic, thermal, flock, and size-weighted YOLO features.",
+      "sections": [
+        {
+          "title": "Polarity-Safe Local Thermal Contrast",
+          "lineRange": [
+            56,
+            95
+          ],
+          "explanation": "Computes `_compute_thermal_contrast()` by comparing the target ROI's 5th and 95th intensity percentiles against a surrounding ring's median and MAD/std spread, remaining invariant to white-hot vs black-hot IR polarity."
+        },
+        {
+          "title": "Rolling Feature Buffer & 12 Behavioral Signals",
+          "lineRange": [
+            112,
+            279
+          ],
+          "explanation": "`TrackFeatureExtractor` buffers per-track observations up to `id_max_window_s` (skipping coasting samples) and extracts `IDENTIFIER_FEATURE_NAMES`: speed median/CV, path straightness, detrended vertical bobbing, turn-rate RMS, aspect-ratio CV, thermal contrast median/CV, flock neighbor count, median pixel size, and size-weighted YOLO class votes."
+        },
+        {
+          "title": "Logistic Classifier & Physics Fallback",
+          "lineRange": [
+            282,
+            447
+          ],
+          "explanation": "`TrackIdentifier` trains a class-balanced L2-regularized logistic regression model with `L-BFGS-B` on standardized features, falls back to `_physics_proba_quad()` heuristics when unfitted, and serializes weights/metrics to JSON."
+        },
+        {
+          "title": "Feature Caching & Clip Track Sampling",
+          "lineRange": [
+            481,
+            607
+          ],
+          "explanation": "Saves and validates compressed `.npz` feature matrices for sub-second hyperparameter sweeps, and runs `VisionPipeline` with Stage 4 disabled across labeled clips to harvest GT-matched track vectors at target durations."
+        },
+        {
+          "title": "Training Pipeline & CLI Entrypoint",
+          "lineRange": [
+            631,
+            811
+          ],
+          "explanation": "Orchestrates sector-based train/val splitting, feature extraction or cache loading, model fitting, confusion matrix scoring, optional MLflow logging, and CLI execution via `python -m app.vision.identifier`."
+        }
+      ],
+      "tourOrder": 8
+    },
+    "app/vision/pipeline.py": {
+      "overview": "Orchestrates the full multi-stage IR perception loop—motion extraction, YOLO-1024 inference, detection fusion, Kalman tracking, and Stage 4 track refinement.",
+      "sections": [
+        {
+          "title": "Pipeline Initialization & Stage 4 Model Resolution",
+          "lineRange": [
+            20,
+            80
+          ],
+          "explanation": "`VisionPipeline.__init__` resolves the active `VisionConfig` (from explicit config, detector, or `run_config.json`), wires up all stage modules, auto-discovers a sibling `identifier.json` (falling back to physics mode), and provides `reset()` for clip boundaries."
+        },
+        {
+          "title": "Per-Frame Execution & Stage 4 Refinement",
+          "lineRange": [
+            82,
+            135
+          ],
+          "explanation": "`step()` runs `IRMotionDetector`, `YoloIRDetector`, `fuse_detections()`, `KalmanTrackManager`, and `TrackFeatureExtractor.observe()` sequentially, then applies `TrackIdentifier` plus per-track `ClassStabilizer` hysteresis once a track reaches `id_min_window_s`."
+        },
+        {
+          "title": "Video Track & BBox Inference Wrappers",
+          "lineRange": [
+            137,
+            185
+          ],
+          "explanation": "`predict_video_tracks()` and `predict_video()` reset state, stream frames from an MP4 file, filter tracks by confirmation status (`include_tentative`), and return per-frame `TrackState` or `BBox` dictionaries."
+        }
+      ],
+      "tourOrder": 8
+    },
+    "app/vision/eval_buckets.py": {
+      "overview": "Benchmarks vision pipelines and raw YOLO models across range buckets and sensor tiers using a per-clip `>= 75%` active-frame classification pass gate.",
+      "sections": [
+        {
+          "title": "Evaluation Dataclasses & Per-Frame Greedy Matching",
+          "lineRange": [
+            27,
+            114
+          ],
+          "explanation": "Defines `ClipEvalResult` and `BucketEvalSummary`, and implements `_match_frame_predictions()` to greedily pair predictions sorted by score against GT boxes using IoU and normalized center distance."
+        },
+        {
+          "title": "Per-Clip Pass Gating (>= 75% Frame Accuracy)",
+          "lineRange": [
+            117,
+            202
+          ],
+          "explanation": "`score_predictions_vs_truth()` counts active GT frames where at least half of targets are localized and correctly classified, computes false positives per minute, and sets `passed` when `frame_acc >= cfg.clip_pass_frame_frac`."
+        },
+        {
+          "title": "Pipeline vs Raw-YOLO Clip Evaluators",
+          "lineRange": [
+            205,
+            284
+          ],
+          "explanation": "`evaluate_clip()` scores full `VisionPipeline` runs and sums per-track `class_switches`, while `evaluate_clip_yolo()` evaluates raw `YoloIRDetector` outputs and counts frame-to-frame top-box class flips."
+        },
+        {
+          "title": "Bucket, Tier & Confusion Aggregation",
+          "lineRange": [
+            287,
+            371
+          ],
+          "explanation": "`aggregate_clip_results()` groups clip outcomes into overall, numerically sorted range-bucket, and sensor-tier summaries plus a `quad`/`bird`/`missed` confusion matrix, formatted by `format_eval_report()`."
+        },
+        {
+          "title": "Batch Evaluation Runner & CLI",
+          "lineRange": [
+            374,
+            505
+          ],
+          "explanation": "`evaluate_clips_by_bucket()` filters clips by `max_range_m` and split (`test`/`val`/`train`/`all`), runs inference with progress callbacks, writes JSON reports, logs MLflow metrics, and exposes the CLI."
+        }
+      ],
+      "tourOrder": 9
+    },
+    "app/vision/clip_service.py": {
+      "overview": "Backend service layer supporting Web UI clip discovery, Truth-vs-Policy overlay generation, annotated MP4 export, and background datagen and bucket-eval jobs.",
+      "sections": [
+        {
+          "title": "Workspace Security, Clip Discovery & Model Listing",
+          "lineRange": [
+            48,
+            216
+          ],
+          "explanation": "Enforces workspace-confined path resolution (`resolve_workspace_path()`), recursively discovers clip folders with metadata summaries, performs stratified sampling, and lists available YOLO `.pt` weights, Stage 4 `.json` models, and Isaac Lab Python executables."
+        },
+        {
+          "title": "Truth-vs-Policy Overlay Payload & MP4 Export",
+          "lineRange": [
+            219,
+            406
+          ],
+          "explanation": "`build_clip_overlay_payload()` runs `saved`, `motion`, `yolo`, or `pipeline` policies on demand, surfaces Stage 4 activation/status metadata alongside IoU and 75%-gate metrics, and `export_annotated_clip()` renders downloadable overlay MP4s."
+        },
+        {
+          "title": "Background DatagenJobManager",
+          "lineRange": [
+            412,
+            615
+          ],
+          "explanation": "Spawns `python -u -m app.datagen.generate` in daemon threads with bounded ring-buffer log capture (`deque(maxlen=250)`), status polling, and process termination for cancellation."
+        },
+        {
+          "title": "EvalBucketJobManager: Generation & Scoring",
+          "lineRange": [
+            624,
+            912
+          ],
+          "explanation": "Generates fresh per-bucket clips under `app/temp/eval_runs/<eval_id>` for `tier1`, `tier2`, or `both`, then runs `evaluate_clips_by_bucket()` with per-clip progress logs and persists `eval_report.json` and `eval_meta.json`."
+        },
+        {
+          "title": "Persisted Run Loading, Cancellation & Clip Cleanup",
+          "lineRange": [
+            914,
+            1012
+          ],
+          "explanation": "Merges in-memory jobs with historical runs loaded from disk, supports cancelling running evaluations, and safely deletes heavy clip directories while optionally preserving the evaluation scorecard."
+        }
+      ],
+      "tourOrder": 9
+    },
+    "app/vision/bbox_drawer.py": {
+      "overview": "Core bounding-box geometry, truth/policy loader, baseline runner, IoU evaluator, and OpenCV/imageio MP4 overlay renderer used by both CLI audits and the Web UI.",
+      "sections": [
+        {
+          "title": "Normalised BBox Geometry & IoU",
+          "lineRange": [
+            31,
+            97
+          ],
+          "explanation": "Defines the frozen `BBox` dataclass in normalized `[0, 1]` coordinates with pixel conversion, serialization, `box_iou()`, and `video_uses_crop()` to distinguish `*_full.mp4` from cropped `ir.mp4`."
+        },
+        {
+          "title": "Ground-Truth & Saved Policy Loaders",
+          "lineRange": [
+            100,
+            277
+          ],
+          "explanation": "`load_truth_boxes()` prioritizes exact per-frame `.txt` labels, remaps 5:4 IR boxes to 16:9 EO vertically when `labels_eo_full/` is missing, or crops `labels.npz` via `metadata.json` windows; `load_saved_policy_boxes()` reads `predictions*.json` or `pred_labels*`."
+        },
+        {
+          "title": "Built-in Motion & YOLO Baseline Policies",
+          "lineRange": [
+            280,
+            410
+          ],
+          "explanation": "`run_motion_policy()` provides a zero-weight frame-differencing connected-components detector, while `run_yolo_policy()` routes IR runs to `YoloIRDetector` or falls back to standard single-frame Ultralytics YOLO inference."
+        },
+        {
+          "title": "Frame-Level IoU Evaluation Metrics",
+          "lineRange": [
+            413,
+            504
+          ],
+          "explanation": "`evaluate_policy_vs_truth()` greedily matches policy boxes to truth boxes by IoU per frame, returning per-frame TP/FP/FN/IoU alongside clip-level recall, precision, mean IoU, and median target pixel dimensions."
+        },
+        {
+          "title": "OpenCV Overlay Rendering, Stratified Sampling & CLI",
+          "lineRange": [
+            507,
+            708
+          ],
+          "explanation": "Draws padded GT (green) and Policy (amber) boxes with a translucent HUD, exports H.264/mp4v videos (optionally side-by-side), provides `stratified_sample_clips()` across range buckets, and runs standalone audits via `main()`."
+        }
+      ],
+      "tourOrder": 9
+    },
+    "app/guidance/serve_run.py": {
+      "overview": "FastAPI application serving both the 3D NumPy guidance policy evaluator and the Vision Video Viewer / bucket-eval API alongside the static React frontend.",
+      "sections": [
+        {
+          "title": "App Setup, Checkpoint Helpers & Upload Handling",
+          "lineRange": [
+            50,
+            108
+          ],
+          "explanation": "Configures `recordings/` and `uploaded_weights/`, instantiates `DatagenJobManager` and `EvalBucketJobManager`, and provides checkpoint listing (prioritizing `best.pt` and excluding `latest_full.pt`), upload saving, and `run_config.json` loading."
+        },
+        {
+          "title": "Validated Form Dependencies for Angle, Threats & Acro",
+          "lineRange": [
+            114,
+            302
+          ],
+          "explanation": "Defines FastAPI `Depends()` classes (`CheckpointChoice`, `TwoPhaseSettings`, `ThreatSettings`, `AcroSettings`) that validate form inputs and convert UI toggles—such as disabling handoff or mapping `--threat-release-after`—into `record_run.py` arguments."
+        },
+        {
+          "title": "Guidance Simulation & Batch Evaluation Endpoints",
+          "lineRange": [
+            305,
+            450
+          ],
+          "explanation": "Exposes `/api/checkpoints`, `/api/checkpoint_info` (inspecting training `run_config.json` and RC reward metadata), and synchronous `/api/two_phase/*` and `/api/acro/*` trajectory, evaluation, and video recording endpoints."
+        },
+        {
+          "title": "Vision Clip, Overlay, Datagen & Bucket-Eval Endpoints",
+          "lineRange": [
+            453,
+            677
+          ],
+          "explanation": "Delegates `/api/vision/*` routes to `clip_service.py` for clip listing, stratified sampling, HTTP-Range MP4 streaming, Truth-vs-Policy overlays, annotated MP4 export, and async datagen/eval job lifecycle management."
+        },
+        {
+          "title": "No-Cache Middleware & Static Frontend Mount",
+          "lineRange": [
+            685,
+            693
+          ],
+          "explanation": "Injects `Cache-Control: no-store` so ES module edits apply on refresh and mounts `app/guidance/web` at `/` after all API routes."
+        }
+      ],
+      "tourOrder": 10
+    },
+    "app/guidance/web/js/App.js": {
+      "overview": "Top-level buildless React/HTM shell that coordinates navigation between the Home launcher, Drone Policy Viewer, and Vision Video Viewer.",
+      "sections": [
+        {
+          "title": "Persistent Workspace State & Initial Clip Count",
+          "lineRange": [
+            20,
+            35
+          ],
+          "explanation": "Persists the active workspace view and policy sub-tab via `useStoredState`, lazily marks `visionMounted` on first visit, and fetches checkpoints plus the initial `/api/vision/clips` count for the Home screen."
+        },
+        {
+          "title": "Top Bar & Multi-Workspace Persistent Mounting",
+          "lineRange": [
+            37,
+            79
+          ],
+          "explanation": "Renders the top navigation bar and toggles panels with `hidden` rather than unmounting, keeping 3D flight replays, Angle/Acro tabs, and running vision/datagen jobs intact across view switches."
+        }
+      ],
+      "tourOrder": 10
+    },
+    "app/guidance/web/js/tabs/VisionTab.js": {
+      "overview": "Implements the Vision Video Viewer & Datagen workspace, pairing clip browsing, faceted filtering, and live BBox overlay playback with custom clip generation and bucket evaluation.",
+      "sections": [
+        {
+          "title": "Workspace State, Defaults & Clip Scanning",
+          "lineRange": [
+            13,
+            123
+          ],
+          "explanation": "Auto-selects preferred `ir_500`/`best.pt` weights and `identifier.json` models, manages persisted filter/overlay/datagen states, scans workspace clip roots via `/api/vision/clips`, and triggers Random-10 stratified sampling."
+        },
+        {
+          "title": "Faceted Clip Filtering & Overlay Fetching",
+          "lineRange": [
+            126,
+            219
+          ],
+          "explanation": "Computes tier, terrain, range-bucket, and class filters dynamically via `useMemo`, keeps a valid clip and video stream selected, and fetches `/api/vision/overlay` with race-safe cancellation whenever settings change."
+        },
+        {
+          "title": "Background Datagen Polling & Eval-to-Viewer Handoff",
+          "lineRange": [
+            221,
+            316
+          ],
+          "explanation": "Submits `/api/vision/generate` jobs with 1.5 s polling and cancellation, handles `onInspectEvalClip` handoffs from `VisionEvalPanel` by loading the eval folder and settings into `ir.mp4` playback, and builds a live CLI preview."
+        },
+        {
+          "title": "Sub-Tab Routing, Custom Generator Form & Clip Browser UI",
+          "lineRange": [
+            318,
+            501
+          ],
+          "explanation": "Switches between `View Policy` and `Eval Policy` (`VisionEvalPanel`), renders the collapsible custom clip generator with live log tailing, policy selector controls, scrollable clip list, and `VideoBBoxPlayer`."
+        }
+      ],
+      "tourOrder": 10
+    },
+    "app/guidance/web/js/components/VisionEvalPanel.js": {
+      "overview": "React panel for launching, monitoring, inspecting, and cleaning up stratified per-bucket vision policy evaluations against the `>= 75%` frame-accuracy gate.",
+      "sections": [
+        {
+          "title": "Eval Configuration State & Run Polling",
+          "lineRange": [
+            17,
+            116
+          ],
+          "explanation": "Persists sensor tier, clips-per-bucket, backend, policy mode, weights, Stage 4 identifier, and thresholds; computes planned clip counts; and polls `/api/vision/eval/runs/<id>` every 1.5 s when resuming an active run."
+        },
+        {
+          "title": "Starting, Cancelling & Cleaning Up Eval Jobs",
+          "lineRange": [
+            118,
+            210
+          ],
+          "explanation": "Posts `/api/vision/eval/start` with live generation/evaluation progress updates, cancels in-flight jobs, and invokes `delete_clips` either to free disk space while preserving scorecards or delete an entire run."
+        },
+        {
+          "title": "Eval Launch Form & Saved Runs List",
+          "lineRange": [
+            218,
+            318
+          ],
+          "explanation": "Renders the parameter form with live planned-clip summary and lists historical/active eval runs with pass-rate badges, disk footprint, and status indicators."
+        },
+        {
+          "title": "Scorecard KPIs, Bucket Table, Confusion Matrix & Clip Breakdown",
+          "lineRange": [
+            320,
+            419
+          ],
+          "explanation": "Displays overall pass/accuracy/FP-per-min/switch KPIs, per-range-bucket breakdown, GT-vs-Pred confusion matrix, per-clip table with `Inspect` buttons that jump straight into `VisionTab`, and collapsible run logs."
+        }
+      ],
+      "tourOrder": 10
+    },
+    "app/datagen/assets.py": {
+      "overview": "Manages 3D target asset thermal configurations, 3D-to-2D +K hotspot projection onto IR frames, and Sketchfab mesh/tree downloading.",
+      "sections": []
+    },
+    "app/datagen/export_yolo.py": {
+      "overview": "Remaps native-raster bounding boxes into centered square training crops and exports per-frame YOLO text label files with drop-reason tracking.",
+      "sections": []
+    },
+    "app/datagen/inbound.py": {
+      "overview": "Generates close-range inbound drone-toward-camera trajectories and enforces six strict per-frame geometric verification gates.",
+      "sections": []
+    },
+    "app/datagen/ir_composite.py": {
+      "overview": "Synthesizes physically grounded LWIR thermal frames from geometry AOVs using solar heating, +K hotspots, Beer-Lambert extinction, NETD/FPN noise, and white-hot mapping.",
+      "sections": []
+    },
+    "app/datagen/movements.py": {
+      "overview": "Loads declarative JSON drone flight profiles and evaluates bounded basis trajectories with Gaussian bumps, axis locking, and terrain AGL clamping.",
+      "sections": []
+    },
+    "app/datagen/terrain_builder.py": {
+      "overview": "Procedurally builds the 10 km x 10 km limestone heightmap with wadis and terracing, provides O(1) bilinear AGL lookups, and exports USD terrain meshes.",
+      "sections": []
+    },
+    "app/datagen/tree_verify.py": {
+      "overview": "Audits forest USD hierarchies and analytical layouts for ground contact, canopy-trunk gaps, uniform scaling, and multi-view rendered shadows.",
+      "sections": []
+    },
+    "app/test/test_assets.py": {
+      "overview": "Tests the 15-model asset thermal catalog, class thermal hierarchy, hotspot mesh masking, and distance-scaled 2D hotspot projection.",
+      "sections": []
+    },
+    "app/test/test_datagen_config.py": {
+      "overview": "Verifies pinned DatagenConfig invariants including tier frame rates, range buckets, shutter limits, crop bounds, and AOV separation.",
+      "sections": []
+    },
+    "app/test/test_export_yolo.py": {
+      "overview": "Tests YOLO crop origin tables, native-to-crop box remapping, edge clipping, drop reason accounting, and deterministic file output.",
+      "sections": []
+    },
+    "app/test/test_forest.py": {
+      "overview": "Tests the 20% forest background share, behind/emerge tree placement patterns, canopy thermal contrast, and streamed forest metadata.",
+      "sections": []
+    },
+    "app/test/test_generate.py": {
+      "overview": "Tests stratified clip sampling, 95% crop containment simulation, track feature extraction, clip bundle writing, sharding, and pilot audits.",
+      "sections": []
+    },
+    "app/test/test_inbound.py": {
+      "overview": "Tests inbound drone approach trajectory gates, failure rejection on flyby/misalignment, IR canopy/ground texturing, and tree grounding verification.",
+      "sections": []
+    },
+    "app/test/test_ir_composite.py": {
+      "overview": "Tests core LWIR compositor claims including thermal contrast, dawn crossover, NETD/FPN noise, fixed-gain white-hot mapping, shimmer, and visibility extinction.",
+      "sections": []
+    },
+    "app/test/test_mountains.py": {
+      "overview": "Tests the 20% mountain background share, behind-target crag placement, valley-to-peak crop containment, and mountain clip metadata.",
+      "sections": []
+    },
+    "app/test/test_movements.py": {
+      "overview": "Tests bounded movement basis functions, profile loading, axis-locked trajectories, 30 fps crop containment, and inbound line-of-sight angles.",
+      "sections": []
+    },
+    "app/test/test_rig.py": {
+      "overview": "Tests camera optics FOV/iFOV scaling, frustum spawning above AGL, PTZ slew rate limits, and dual-pass hotspot rendering.",
+      "sections": []
+    },
+    "app/test/test_sector_camera.py": {
+      "overview": "Tests Tier 1 wide sector vs. Tier 2 25x zoomed optics, off-center ceiling spawning, and dual full/cropped clip streaming.",
+      "sections": []
+    },
+    "app/test/test_terrain_builder.py": {
+      "overview": "Tests heightmap determinism, relief bounds, bilinear GroundZ queries, wadi carving, terracing, biome classification, and USD mesh export.",
+      "sections": []
+    },
+    "app/guidance/web/js/api.js": {
+      "overview": "Provides lightweight fetch wrappers (`getJson` and `postForm`) for querying and submitting form data to the guidance web backend API.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/ChasersCard.js": {
+      "overview": "Manages pursuer/chaser threat configuration state, FormData serialization, and form UI controls for guidance evaluation runs.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/CheckpointCard.js": {
+      "overview": "UI card component for selecting a trained policy checkpoint from a list or specifying a custom checkpoint path.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/EvalResults.js": {
+      "overview": "Displays single-flight evaluation telemetry with an embedded 3D Player and aggregated multi-scenario batch evaluation metrics.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/ForcePanel.js": {
+      "overview": "Displays real-time quadrotor dynamics telemetry including per-rotor forces, net thrust/torque, and attitude rate limit checks.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/HandoffFields.js": {
+      "overview": "Provides toggle and parameter input components for configuring two-phase guidance handoff thresholds and flight limits.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/HomeScreen.js": {
+      "overview": "Landing screen component presenting workspace cards to navigate to Policy Evaluation or Vision Detection views.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/Player.js": {
+      "overview": "Interactive 3D trajectory player wrapping PlayerScene with transport controls, keyboard shortcuts, camera presets, timeline scrubbing, and HUD overlays.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/VideoBBoxPlayer.js": {
+      "overview": "Frame-synchronized HTML5 video player with canvas bounding-box overlays comparing ground-truth and policy detections, plus clip export controls.",
+      "sections": []
+    },
+    "app/guidance/web/js/components/ui.js": {
+      "overview": "Shared library of reusable React/HTM UI primitives including cards, form inputs, KPI tiles, status banners, key-value lists, and data tables.",
+      "sections": []
+    },
+    "app/guidance/web/js/format.js": {
+      "overview": "Numeric formatting utilities for rendering fixed-precision numbers and percentage strings in the UI.",
+      "sections": []
+    },
+    "app/guidance/web/js/hooks.js": {
+      "overview": "Custom React hooks and FormData builders for persisted form state, async job execution, checkpoint loading, and handoff settings.",
+      "sections": []
+    },
+    "app/guidance/web/js/html.js": {
+      "overview": "Binds the `htm` tagged template library to `React.createElement` to enable buildless JSX-like templates across web components.",
+      "sections": []
+    },
+    "app/guidance/web/js/main.js": {
+      "overview": "Frontend browser entry point that mounts the root `App` component into the DOM `#root` container.",
+      "sections": []
+    },
+    "app/guidance/web/js/player/PlayerScene.js": {
+      "overview": "Three.js 3D scene renderer and 2D telemetry chart drawer visualizing drone flights, rotor forces, targets, and chasers.",
+      "sections": []
+    },
+    "app/guidance/web/js/storage.js": {
+      "overview": "Safe JSON wrapper around browser `localStorage` with key prefixing (`dpv.`) and fallback handling for restricted storage.",
+      "sections": []
+    },
+    "app/guidance/web/js/tabs/AcroTab.js": {
+      "overview": "Workspace tab for configuring and executing single-flight and batch evaluations of Acro-mode RL guidance policies.",
+      "sections": []
+    },
+    "app/guidance/web/js/tabs/AngleTab.js": {
+      "overview": "Workspace tab for configuring and evaluating Angle-mode guidance policies, recentering options, chasers, and handoff scenarios.",
+      "sections": []
+    },
+    "app/control/__init__.py": {
+      "overview": "Marks app/control as a Python package housing quadrotor controllers, demonstration collectors, and DAgger pipelines.",
+      "sections": []
+    },
+    "app/control/collect_demo_isaac.py": {
+      "overview": "CLI launcher that boots Isaac Lab and runs batched GPU PID demonstration collection into an NPZ dataset.",
+      "sections": []
+    },
+    "app/control/collect_demonstrations.py": {
+      "overview": "Collects PID state-action demonstration datasets for behavior cloning across axis-aligned, omnidirectional, and batched Isaac environments.",
+      "sections": []
+    },
+    "app/control/dagger.py": {
+      "overview": "Implements Dataset Aggregation (DAgger) loops with recency-weighted buffer eviction to refine behavior-cloned policies using PID teacher labels.",
+      "sections": []
+    },
+    "app/control/dagger_isaac.py": {
+      "overview": "CLI launcher that initializes Isaac Lab and runs batched on-policy DAgger training on BaseDroneEnvIsaac.",
+      "sections": []
+    },
+    "app/control/los.py": {
+      "overview": "Batched PyTorch line-of-sight velocity controller shared by the LOS teacher and Isaac drone threats.",
+      "sections": []
+    },
+    "app/control/los_np.py": {
+      "overview": "NumPy mirror of the batched LOS velocity controller used by CPU simulations and the web viewer without PyTorch.",
+      "sections": []
+    },
+    "app/control/tilt.py": {
+      "overview": "Defines isotropic tilt-cone clamping helpers in both NumPy and PyTorch shared across all angle-mode controllers.",
+      "sections": []
+    },
+    "app/control/torch_pid.py": {
+      "overview": "Batched PyTorch mirror of PIDController supporting per-environment gains and distance-based gain assignment.",
+      "sections": []
+    },
+    "app/control/verify_pid.py": {
+      "overview": "Standalone verification script that evaluates saved per-distance PID gains across the full distance ladder and generates evaluation plots.",
+      "sections": []
+    },
+    "app/dynamics/__init__.py": {
+      "overview": "Marks app/dynamics as a Python package encapsulating drone airframe models and NumPy/PyTorch physics integrators.",
+      "sections": []
+    },
+    "app/dynamics/acro_style_methods.py": {
+      "overview": "Implements the NumPy acro-style body-rate controller and plant step function mapping thrust and rate setpoints to physics updates.",
+      "sections": []
+    },
+    "app/dynamics/acro_style_torch_methods.py": {
+      "overview": "Batched PyTorch mirror of the acro-style body-rate controller and hover torque authority calculation.",
+      "sections": []
+    },
+    "app/dynamics/angle_style_torch_methods.py": {
+      "overview": "Batched PyTorch mirror of the NumPy quadrotor physics helpers for GPU-parallel simulation without Isaac Lab dependencies.",
+      "sections": []
+    },
+    "app/environmental/base_drone_env.py": {
+      "overview": "Gymnasium quadrotor environment (base_drone_env_v0) supporting angle and acro flight styles, symlog observations, and PID teacher integration.",
+      "sections": []
+    },
+    "app/environmental/enviorment.py": {
+      "overview": "Provides ambient wind vector and mass-scale randomization for the NumPy quadrotor environment.",
+      "sections": []
+    },
+    "app/environmental/perception.py": {
+      "overview": "Defines placeholder perception interfaces and v2 observation feature constants for opponent estimation, target jump detection, and link mode flags.",
+      "sections": []
+    },
+    "app/environmental/threats.py": {
+      "overview": "Implements NumPy chasing threat drones, fleeing runner targets, and ThreatDroneEnv matching the Isaac Lab multi-agent simulator.",
+      "sections": []
+    },
+    "app/guidance/dyn_track.py": {
+      "overview": "Records per-step rotor speeds, actions, and kinematics during NumPy episodes and computes vectorized physics diagnostics for the 3D viewer.",
+      "sections": []
+    },
+    "app/guidance/plotting.py": {
+      "overview": "Generates training curves, gradient-norm surfaces, PID baselines, DAgger histories, and evaluation-matrix comparison plots.",
+      "sections": []
+    },
+    "app/guidance/record_run.py": {
+      "overview": "Replays and evaluates two-phase angle and acro ActorCritic checkpoints in the NumPy simulator, rendering MP4 videos, plots, and 3D tracks.",
+      "sections": []
+    },
+    "app/test/test_carrot_pursuit.py": {
+      "overview": "Unit tests verifying CarrotController flies straight along the target line and steers back toward it when offset.",
+      "sections": []
+    },
+    "app/test/test_config.py": {
+      "overview": "Physics and QuadConfig validation suite checking mixer invertibility, hover equilibrium, step response, and rotor saturation.",
+      "sections": []
+    },
+    "app/test/test_los_np.py": {
+      "overview": "Differential tests verifying the NumPy LOS controller matches the PyTorch LOS controller and enforces isotropic tilt clamping.",
+      "sections": []
+    },
+    "app/test/test_sim_compare_angle_acro.py": {
+      "overview": "Simulation comparison suite and CLI benchmark comparing angle and acro quadrotors flown by the NumPy LOS teacher.",
+      "sections": []
+    },
+    "app/test/test_threats_layout.py": {
+      "overview": "Unit tests verifying threat observation layout inference, sphere spawn geometry, base clearance, and handoff release latching.",
+      "sections": []
+    },
+    "app/test/test_tilt_cone.py": {
+      "overview": "Unit tests confirming isotropic tilt-cone clamping agreement between NumPy, PyTorch, and both PID controllers.",
+      "sections": []
+    },
+    "app/training/eval_matrix.py": {
+      "overview": "Provides deterministic and omnidirectional start-target evaluation pair builders and policy/PID rollout scoring.",
+      "sections": []
+    },
+    "scripts/isaac_lab/diff_test_acro.py": {
+      "overview": "Differential test script comparing TorchRateController against NumPy RateController and verifying a closed-loop flip maneuver.",
+      "sections": []
+    },
+    "scripts/isaac_lab/diff_test_physics.py": {
+      "overview": "Differential test script comparing PyTorch quadrotor physics methods against the NumPy oracle across randomized inputs.",
+      "sections": []
+    },
+    "scripts/isaac_lab/diff_test_pid.py": {
+      "overview": "Differential test script verifying TorchPIDController outputs match the NumPy PIDController across randomized states.",
+      "sections": []
+    },
+    "scripts/isaac_lab/diff_test_trajectory.py": {
+      "overview": "Trajectory parity script running identical actions through the NumPy oracle and Isaac Lab BaseDroneEnvIsaac to measure state divergence.",
+      "sections": []
+    },
+    "app/test/test_vision_dataset.py": {
+      "overview": "Unit tests verifying VisionConfig schemas, 3-channel IR temporal frame construction, polarity inversion, and YOLO dataset export.",
+      "sections": []
+    },
+    "app/test/test_vision_detector.py": {
+      "overview": "Unit tests verifying IR-safe YOLO training arguments, run_config serialization, and YoloIRDetector ring-buffer inference.",
+      "sections": []
+    },
+    "app/test/test_vision_identifier.py": {
+      "overview": "Unit tests verifying thermal contrast polarity invariance, TrackFeatureExtractor kinematics, TrackIdentifier fitting, and bucket evaluation.",
+      "sections": []
+    },
+    "app/test/test_vision_pipeline.py": {
+      "overview": "Unit tests verifying detection fusion, Kalman tracking, ClassStabilizer hysteresis, feature caching, and full VisionPipeline execution.",
+      "sections": []
+    },
+    "app/test/test_vision_viewer.py": {
+      "overview": "Unit tests verifying bounding-box IoU metrics, motion policy evaluation, MP4 overlay rendering, workspace path safety, and eval job management.",
+      "sections": []
+    },
+    "app/vision/__init__.py": {
+      "overview": "Package entry point for the IR-only 1024x1024 YOLO, motion detection, tracking, and track identification system with lazy exports.",
+      "sections": []
+    },
+    "app/control/pretrain_bc.py": {
+      "overview": "Trains an ActorCritic policy via behavior cloning on recorded or aggregated (obs, action) demonstrations using pre-tanh Gaussian NLL loss.",
+      "sections": []
+    },
+    "app/guidance/export_onnx.py": {
+      "overview": "Infers ActorCritic network dimensions from a saved state dict and exports trained checkpoints or live models to ONNX.",
+      "sections": []
+    },
+    "app/guidance/mlflow_utils.py": {
+      "overview": "Provides thin MLflow wrappers for initializing experiment runs and safely logging parameters and numeric metrics.",
+      "sections": []
+    },
+    "app/guidance/utils.py": {
+      "overview": "Computes scalar checkpoint grading metrics and averages recent drone telemetry states for evaluation reporting.",
+      "sections": []
+    },
+    "app/test/test_acro_teacher_flags.py": {
+      "overview": "Tests the acro trainer's unified --teacher CLI choices, checkpoint-bound style detection, PID teacher presence, and early argument validation.",
+      "sections": []
+    },
+    "app/test/test_angle_hit_radius.py": {
+      "overview": "Tests the angle trainer's --hit-radius CLI flag mapping to reward-specific config keys, override precedence, and non-positive radius rejection.",
+      "sections": []
+    },
+    "app/test/test_distance_buckets.py": {
+      "overview": "Tests parsing, weight normalization, validation, and per-episode time-bonus budget calculation for distance curriculum buckets.",
+      "sections": []
+    },
+    "app/test/test_widen_checkpoint.py": {
+      "overview": "Tests loading narrower-observation ActorCritic checkpoints into wider-observation models while rejecting checkpoints wider than the target model.",
+      "sections": []
+    },
+    "app/training/__init__.py": {
+      "overview": "Package marker initializing the app.training module namespace.",
+      "sections": []
+    },
+    "app/training/base_training_isaac.py": {
+      "overview": "Orchestrates fixed-range Isaac Lab training stages combining PID imitation, critic warmup, PPO updates, soft checkpoint resets, diagnostics, and ONNX/MLflow export.",
+      "sections": []
+    },
+    "app/training/config.py": {
+      "overview": "Centralizes shared PPO, imitation learning, schedule, and architecture hyperparameters for Isaac Lab trainers.",
+      "sections": []
+    },
+    "app/training/diagnostics.py": {
+      "overview": "Runs deterministic rollout diagnostics in the numpy drone environment to count episode outcomes and timing for trained models and PID teachers.",
+      "sections": []
+    },
+    "app/training/distance_buckets.py": {
+      "overview": "Parses weighted --buckets curriculum strings, formats bucket summaries, and computes distance-scaled time-bonus budgets.",
+      "sections": []
+    },
+    "app/control/step_budget.py": {
+      "overview": "Computes distance-scaled physics episode step budgets for settling-time PID tuning and step-penalty scaling.",
+      "sections": []
+    },
+    "app/reward_functions/acro_reward_v1.py": {
+      "overview": "Implements the v1 Isaac acro-drone reward with quaternion tilt limits, braking zone penalties, swept hit detection, and GPU stat accumulation.",
+      "sections": []
+    },
+    "app/reward_functions/acro_reward_v2.py": {
+      "overview": "Extends acro reward v1 with line-of-sight velocity penalties, closing/per-axis log progress, missed-pass detection, and near-miss termination.",
+      "sections": []
+    },
+    "app/reward_functions/acro_reward_v3.py": {
+      "overview": "Extends acro reward v2 with brake-limited target speed tracking, cross-track line penalties, and a soft attitude ramp.",
+      "sections": []
+    },
+    "app/reward_functions/angle_reward_qv2.py": {
+      "overview": "Implements the qv2 angle-mode Isaac reward combining log-potential progress, attitude cliffs, stall-hover termination, and chaser-bucket stats.",
+      "sections": []
+    },
+    "app/reward_functions/angle_reward_rc.py": {
+      "overview": "Implements the RC angle-mode reward with zone dwell timing, post-hit flight windows, threat interception penalties, and smoothstep LOS shaping.",
+      "sections": []
+    },
+    "app/reward_functions/proportion.py": {
+      "overview": "Provides per-leg reward normalization so per-step accruals and terminal penalties stay invariant across curriculum distances.",
+      "sections": []
+    },
+    "app/test/test_acro_reward.py": {
+      "overview": "Unit tests for acro_reward_v1 verifying quaternion tilt zones, braking penalties, away grace periods, and consecutive zone dwell.",
+      "sections": []
+    },
+    "app/test/test_acro_reward_v2.py": {
+      "overview": "Unit tests for acro_reward_v2 verifying LOS penalty bands, progress/axis terms, missed-pass detection, and closing-speed shaping.",
+      "sections": []
+    },
+    "app/test/test_angle_buckets.py": {
+      "overview": "Tests distance-bucket CLI parsing, distance-scaled time-bonus clocks, and hit bonus scaling across angle_reward_rc and angle_reward_qv2.",
+      "sections": []
+    },
+    "app/test/test_rc_reward.py": {
+      "overview": "Unit tests for angle_reward_rc covering closing potential, zone dwell hits, post-hit windows, threat interception, and smoothstep LOS bands.",
+      "sections": []
+    },
+    "app/test/test_rc_terminals.py": {
+      "overview": "Verifies parity between record_run._RCTerminalChecker and angle_reward_rc/acro_reward_v1 terminal hit, dwell, tilt, hover, and OOB rules.",
+      "sections": []
+    },
+    "app/test/test_reward_proportion.py": {
+      "overview": "Verifies per-leg reward scaling invariants in proportion.py across acro and angle configs while keeping pure compute functions untouched.",
+      "sections": []
+    },
+    "app/test/test_reward_v3.py": {
+      "overview": "Unit and fake-env installer tests for acro_reward_v3 covering speed profiles, line-of-sight speed shortfall, cross-track, and attitude ramps.",
+      "sections": []
+    },
+    "app/test/test_reward_v4.py": {
+      "overview": "Unit and fake-env installer tests for acro_reward_v4 covering swept hit detection, per-metre look-ahead cross-track, and path straightness bonuses.",
+      "sections": []
+    },
+    "app/test/test_workflow_profiles.py": {
+      "overview": "Pytest suite validating that workflow training profiles match trainer CLI flags and that workflow command builders and artifact collection behave as expected.",
+      "sections": []
+    },
+    "app/workflow/__init__.py": {
+      "overview": "Empty package marker defining the app.workflow Python package for CI runner profiles and artifact collection.",
+      "sections": []
+    },
+    "app/workflow/collect_results.py": {
+      "overview": "CLI tool that copies finished training run artifacts, metrics, and newest model checkpoints from the Windows project directory into the CI workspace.",
+      "sections": []
+    },
+    "app/workflow/profiles.py": {
+      "overview": "Registry of training profiles, reward dictionaries, runner environment paths, and multi-stage ground-start curriculum definitions for acro and angle trainers.",
+      "sections": []
+    },
+    ".github/workflows/main.yml": {
+      "overview": "GitHub Actions CI/CD workflow running on a self-hosted GPU runner to sync code, execute acro/angle drone training simulations via app/workflow/workflow.py, collect run outputs, and upload artifacts.",
+      "sections": []
+    },
+    "commands.txt": {
+      "overview": "Developer command cheat sheet listing CLI invocations for launching the web viewer, MLflow UI, GitHub Actions workflows, Isaac Sim datagen, and YOLO vision training and tests.",
+      "sections": []
+    },
+    "err.txt": {
+      "overview": "Captured Windows Isaac Sim crash and error log from running app.datagen.generate, recording an h5py DLL load failure during isaaclab_tasks startup and a ValueError in sample_clip_spec.",
+      "sections": []
+    },
+    "logs_guide.md": {
+      "overview": "Reference guide explaining acro reward v3/v4 console progress lines, eval chunk summaries, metrics.csv columns, failure diagnostics, and tuning levers for high-speed interception runs.",
+      "sections": []
+    },
+    "logserr.txt": {
+      "overview": "Captured Windows Isaac Sim benchmark run log for app.datagen.generate showing an h5py DLL import error in isaaclab_tasks alongside IsaacReplicatorBackend synthetic data performance warnings.",
+      "sections": []
+    },
+    "pyproject.toml": {
+      "overview": "Python project manifest defining package metadata, Python >=3.12 runtime dependencies (PyTorch, Gymnasium, MLflow, ONNX, OpenCV, Ultralytics), and the PyTorch CUDA 13.0 uv package index.",
+      "sections": []
+    },
+    "app/control/best_pid_gains.json": {
+      "overview": "Default tuned cascaded PID gains (kp_pos, kd_pos, kp_att, kd_att, kp_yaw, kd_yaw, max_tilt_rad) for quadcopter position and attitude control.",
+      "sections": []
+    },
+    "app/control/best_pid_gains_per_dist.json": {
+      "overview": "Distance-indexed lookup table (3 m to 250 m) of closed-form PID gains for multi-range interception legs.",
+      "sections": []
+    },
+    "app/control/docs.md": {
+      "overview": "Architecture and gotchas documentation for PID control, closed-form gain tuning, LOS velocity guidance, imitation learning, DAgger, and two-phase agents.",
+      "sections": []
+    },
+    "app/control/pid_and_reward_math.md": {
+      "overview": "Mathematical derivation of pole-placement PID gains and approach milestone reward budgets with worked examples.",
+      "sections": []
+    },
+    "app/datagen/docs.md": {
+      "overview": "Milestone-by-milestone implementation notes for the synthetic EO/IR Counter-UAS datagen pipeline, covering thermal IR compositing, terrain USD export, Sketchfab hotspots, PTZ camera rigs, clip generation, benchmarking, declarative movements, and forest/mountain backgrounds.",
+      "sections": []
+    },
+    "app/datagen/implementation_guide.md": {
+      "overview": "Physics, optical, and mathematical foundations guide defining the formulas, dependency map, build order, and CLI commands for the core datagen modules from terrain generation through YOLO export.",
+      "sections": []
+    },
+    "app/datagen/isaac_catchup.md": {
+      "overview": "Technical reference explaining how the datagen pipeline boots Omniverse Kit via AppLauncher, constructs USD stages with 10 km terrain and Sketchfab assets, captures Replicator AOVs for IR synthesis, and executes bounded movement, forest/mountain, and inbound verification modes.",
+      "sections": []
+    },
+    "app/datagen/movements.json": {
+      "overview": "Version 2 declarative flight profile configuration defining 11 weighted drone trajectory presets with bounded basis curves, axis-locking constraints, speed bands, Gaussian bumps, and non-linear maneuver activations.",
+      "sections": []
+    },
+    "app/datagen/plan.md": {
+      "overview": "Master project plan and pinned technical specification for the synthetic EO/IR Counter-UAS dataset, detailing Milestones A through E, terrain/entity specs, two-tier camera optics, IR compositing, and ground-truth label schemas.",
+      "sections": []
+    },
+    "app/datagen/sketchfab_models.md": {
+      "overview": "Curated catalog of CC-licensed Sketchfab 3D meshes for quadcopters, fixed-wing UAVs, birds, and decoys, paired with thermal segmentation rules for rotor and exhaust hotspots in IR compositing.",
+      "sections": []
+    },
+    "future/mlops_pipeline.md": {
+      "overview": "Planned MLOps architecture defining GitHub Actions CI testing, canary-gated resumable synthetic dataset generation (CT) on a self-hosted GPU runner, and a localhost FastAPI video archive viewer (CD). Covers prerequisite test fixes, MLflow lineage tracking, and secure SSH/Tailscale access.",
+      "sections": []
+    },
+    "future/plan.md": {
+      "overview": "Revised two-drone Isaac environment design introducing per-drone state objects, role-based learner/driver control, torch perception stubs, jam detection, and fixed-capacity observation layouts. Outlines a six-step implementation order from perception and jam stubs through checkpoint-pool self-play.",
+      "sections": []
+    },
+    "future/roadmap.md": {
+      "overview": "Draft pursuit-evasion roadmap targeting 300 m, 35 m/s chaser and evader policies across 1v1 and many-vs-many engagements with wind and mass randomization. Organizes chaser (C1-C4) and evader (E1-E4) workstreams into five phases (P0-P4) with dependencies, risks, and open decisions.",
+      "sections": []
+    },
+    ".DS_Store": {
+      "overview": "macOS Finder directory metadata file at the repository root, skipped as binary during structural extraction.",
+      "sections": []
+    },
+    ".claude/settings.local.json": {
+      "overview": "Local Claude Code permission configuration allowing inline Python execution via bash.",
+      "sections": []
+    },
+    ".python-version": {
+      "overview": "Pins the project Python interpreter version to 3.12 for uv and pyenv environments.",
+      "sections": []
+    },
+    "app/.DS_Store": {
+      "overview": "macOS Finder directory metadata file inside the app package, skipped as binary during structural extraction.",
+      "sections": []
+    },
+    "app/__init__.py": {
+      "overview": "Empty package marker establishing app as the root Python package for the simulator and RL suite.",
+      "sections": []
+    },
+    "app/datagen/.DS_Store": {
+      "overview": "macOS Finder directory metadata file inside app/datagen, skipped as binary during structural extraction.",
+      "sections": []
+    },
+    "app/datagen/__init__.py": {
+      "overview": "Empty package marker for the app.datagen synthetic EO/IR dataset generation subpackage.",
+      "sections": []
+    },
+    "app/docs.md": {
+      "overview": "Top-level architecture overview of the app package, summarizing its eight subpackages and the simulation-to-training data flow.",
+      "sections": []
+    },
+    "app/dynamics/docs.md": {
+      "overview": "Documents the quadrotor physics engine, detailing airframe parameters, mixer inversion, motor lag, angle vs. acro styles, and torch mirrors.",
+      "sections": []
+    },
+    "app/environmental/__init__.py": {
+      "overview": "Empty package marker for the app.environmental Gymnasium and Isaac Lab RL environments.",
+      "sections": []
+    },
+    "app/environmental/docs.md": {
+      "overview": "Documents the numpy and Isaac Lab drone RL environments, covering observation layouts, position modes, distance curricula, threats, and SubprocVecBaseDroneEnv.",
+      "sections": []
+    },
+    "app/environmental/subproc_vec_base_drone_env.py": {
+      "overview": "Spawn-based multiprocess vectorized wrapper around BaseDroneEnv with per-episode distance-matched PID teacher selection for CPU evaluation and imitation.",
+      "sections": []
+    },
+    "app/guidance/__init__.py": {
+      "overview": "Empty package marker for the app.guidance PPO training, replay, export, and web viewer subpackage.",
+      "sections": []
+    },
+    "app/guidance/docs.md": {
+      "overview": "Documents the guidance package: ActorCritic architecture, PPO loop, checkpoint replay and evaluation in record_run, FastAPI web viewer, plotting, and ONNX export.",
+      "sections": []
+    },
+    "app/guidance/web/index.html": {
+      "overview": "Single-page HTML entry point for the Drone Suite Policy & Vision Viewer, configuring CDN import maps for React, htm, and Three.js with no build step.",
+      "sections": []
+    },
+    "app/guidance/web/styles.css": {
+      "overview": "Stylesheet for the Drone Suite web viewer defining light/dark CSS variables, form/table layouts, 3D player HUD, and vision bbox/evaluation panels.",
+      "sections": []
+    },
+    "app/navigation/__init__.py": {
+      "overview": "Empty package marker for the app.navigation state estimation subpackage.",
+      "sections": []
+    },
+    "app/navigation/docs.md": {
+      "overview": "Documents the standalone constant-velocity Kalman state estimator and notes that it is not yet wired into RL environment observations.",
+      "sections": []
+    },
+    "app/navigation/kalmans.py": {
+      "overview": "Implements a 6-state constant-velocity linear Kalman filter estimating 3D position and velocity from noisy position measurements, plus a standalone CLI self-test.",
+      "sections": []
+    },
+    "app/reward_functions/__init__.py": {
+      "overview": "Empty package marker for the app.reward_functions RL reward definitions and per-leg scaling subpackage.",
+      "sections": []
+    },
+    "app/reward_functions/docs.md": {
+      "overview": "Comprehensive reference for angle (qv2, rc) and acro (v1-v4) reward functions, per-leg normalization via proportion.py, and shared termination geometry.",
+      "sections": []
+    },
+    "app/test/__init__.py": {
+      "overview": "Empty package marker for the app.test physics validation and pytest unit test suite.",
+      "sections": []
+    },
+    "app/test/docs.md": {
+      "overview": "Documents the physics/configuration validation suite in test_config.py and the pytest unit test modules covering rewards, controls, workflows, and threats.",
+      "sections": []
+    },
+    "app/test/test_angle_teacher_flags.py": {
+      "overview": "Unit tests verifying the angle trainer's --teacher and --teacher-checkpoint CLI flags and ensuring --teacher none disables distillation.",
+      "sections": []
+    },
+    "app/training/docs.md": {
+      "overview": "Detailed training guide and method reference for angle_rtl_train_isaac.py, acro_rtl_train_isaac.py, distance buckets, handoff stages, and training log metrics.",
+      "sections": []
+    },
+    "app/training/rtl-handoff.md": {
+      "overview": "Comprehensive 20-section technical guide covering PPO training, teacher-student distillation, reward shaping, controller-to-policy handoff, Isaac evaluation, observation position modes, and the 3D web viewer.",
+      "sections": []
+    },
+    "app/workflow/docs.md": {
+      "overview": "Documentation for the GitHub Actions CI training workflow detailing how profiles, command overrides, environment paths, and artifact collection work on the self-hosted runner.",
+      "sections": []
+    },
+    "err.tx": {
+      "overview": "Captured Isaac Sim Kit startup log and Python traceback showing a replicator annotator attachment TypeError in the synthetic data generation pipeline.",
+      "sections": []
+    },
+    "scripts/README.md": {
+      "overview": "Reference guide for the parity test scripts comparing numpy reference dynamics and PID/rate controllers against batched PyTorch and Isaac Sim implementations, plus the LOS teacher sweep.",
+      "sections": []
+    },
+    "scripts/teacher_sweep.sh": {
+      "overview": "Shell script that sweeps (cruise_gain, stop_speed) pairs by invoking the angle RTL trainer in --teacher-check-only mode with the LOS teacher through handoff.",
+      "sections": []
+    },
+    "tmp/cmd.txt": {
+      "overview": "Saved CLI training command for angle_rtl_train_isaac.py configuring a 1000-1500 m distance run with rc reward, height observation mode, policy distillation, and threat evasion flags.",
+      "sections": []
+    }
+  }
+}

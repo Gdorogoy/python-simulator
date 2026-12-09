@@ -1,0 +1,1034 @@
+{
+  "nodes": [
+    {
+      "id": "file:app/test/test_workflow_profiles.py",
+      "type": "file",
+      "name": "test_workflow_profiles.py",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "summary": "Pytest suite validating that workflow training profiles match trainer CLI flags and that workflow command builders and artifact collection behave as expected.",
+      "tags": ["test", "workflow", "cli-validation", "pytest"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:_trainer_flags",
+      "type": "function",
+      "name": "_trainer_flags",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [14, 16],
+      "summary": "Extracts long CLI option names from a profile's target trainer script via regex for flag validation.",
+      "tags": ["test-helper", "cli-parsing", "regex"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_profile_script_exists",
+      "type": "function",
+      "name": "test_profile_script_exists",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [20, 22],
+      "summary": "Verifies every registered workflow profile references an existing trainer script file and a checkpoint directory under runs/.",
+      "tags": ["test", "profiles", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_profile_flags_exist_in_the_trainer",
+      "type": "function",
+      "name": "test_profile_flags_exist_in_the_trainer",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [26, 29],
+      "summary": "Checks that every parameter flag defined in a workflow profile exists in its trainer script parser aside from --headless.",
+      "tags": ["test", "profiles", "cli-flags"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_build_cmd_expands_every_value_type",
+      "type": "function",
+      "name": "test_build_cmd_expands_every_value_type",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [32, 41],
+      "summary": "Tests that build_cmd converts booleans, scalars, tuples, and dictionaries into the expected CLI token list.",
+      "tags": ["test", "command-builder", "cli-args"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_command_text_accepts_the_forms_copied_from_the_runner",
+      "type": "function",
+      "name": "test_command_text_accepts_the_forms_copied_from_the_runner",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [44, 57],
+      "summary": "Verifies command_argv normalizes bare scripts, -u prefixes, explicit Python executables, cd chains, and uv run commands.",
+      "tags": ["test", "command-parsing", "shell"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_command_text_tolerates_a_trailing_continuation",
+      "type": "function",
+      "name": "test_command_text_tolerates_a_trailing_continuation",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [60, 69],
+      "summary": "Ensures command_argv strips multiline backslash continuations and dangling trailing backslashes before shlex splitting.",
+      "tags": ["test", "command-parsing", "shlex"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_ensure_headless_adds_the_flag_only_when_missing",
+      "type": "function",
+      "name": "test_ensure_headless_adds_the_flag_only_when_missing",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [72, 74],
+      "summary": "Tests that ensure_headless appends --headless only when the flag is absent from the argv list.",
+      "tags": ["test", "headless", "cli-args"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_dry_run_of_a_pasted_command_is_headless_and_keeps_its_flags",
+      "type": "function",
+      "name": "test_dry_run_of_a_pasted_command_is_headless_and_keeps_its_flags",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [77, 83],
+      "summary": "Verifies workflow.main in dry-run mode preserves pasted command flags, injects --headless, and prints the run directory.",
+      "tags": ["test", "dry-run", "cli"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "type": "function",
+      "name": "test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [86, 91],
+      "summary": "Checks command_run_dir extracts --checkpoint-dir in both split and equals forms or defaults to the profile directory.",
+      "tags": ["test", "checkpoint-dir", "cli-parsing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_print_run_dir_follows_a_pasted_command",
+      "type": "function",
+      "name": "test_print_run_dir_follows_a_pasted_command",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [94, 97],
+      "summary": "Tests that workflow.main with --print-run-dir outputs the checkpoint directory extracted from a pasted --command.",
+      "tags": ["test", "checkpoint-dir", "cli"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_overrides_accept_the_flag_with_or_without_dashes",
+      "type": "function",
+      "name": "test_overrides_accept_the_flag_with_or_without_dashes",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [100, 105],
+      "summary": "Validates normalize_flag dash prefixing and parse_value JSON-first coercion for integers, booleans, and raw strings.",
+      "tags": ["test", "overrides", "value-parsing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_each_profile_has_its_own_run_dir",
+      "type": "function",
+      "name": "test_each_profile_has_its_own_run_dir",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [108, 109],
+      "summary": "Asserts that every training profile maps to a unique checkpoint directory.",
+      "tags": ["test", "profiles", "uniqueness"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_collect_results_copies_the_run_files",
+      "type": "function",
+      "name": "test_collect_results_copies_the_run_files",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [112, 126],
+      "summary": "Tests resolving a run folder and copying expected metrics, metadata, and model checkpoints to the output directory.",
+      "tags": ["test", "artifact-collection", "file-copy"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_collect_results_missing_run_dir_is_an_error",
+      "type": "function",
+      "name": "test_collect_results_missing_run_dir_is_an_error",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [129, 131],
+      "summary": "Verifies resolve_src_dir raises FileNotFoundError when the target run directory does not exist.",
+      "tags": ["test", "error-handling", "artifact-collection"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_workflow_profiles.py:test_get_profile_rejects_unknown_names",
+      "type": "function",
+      "name": "test_get_profile_rejects_unknown_names",
+      "filePath": "app/test/test_workflow_profiles.py",
+      "lineRange": [134, 136],
+      "summary": "Confirms get_profile raises KeyError when queried with an unregistered profile name.",
+      "tags": ["test", "profiles", "error-handling"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/workflow/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/workflow/__init__.py",
+      "summary": "Empty package marker defining the app.workflow Python package for CI runner profiles and artifact collection.",
+      "tags": ["package-marker", "workflow", "python-package"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/workflow/collect_results.py",
+      "type": "file",
+      "name": "collect_results.py",
+      "filePath": "app/workflow/collect_results.py",
+      "summary": "CLI tool that copies finished training run artifacts, metrics, and newest model checkpoints from the Windows project directory into the CI workspace.",
+      "tags": ["cli", "artifact-collection", "ci-cd", "workflow"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/workflow/collect_results.py:newest_files",
+      "type": "function",
+      "name": "newest_files",
+      "filePath": "app/workflow/collect_results.py",
+      "lineRange": [70, 78],
+      "summary": "Returns up to count most recently modified files matching a given extension in a folder while excluding specified filenames.",
+      "tags": ["utility", "file-search", "checkpoints"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/collect_results.py:resolve_src_dir",
+      "type": "function",
+      "name": "resolve_src_dir",
+      "filePath": "app/workflow/collect_results.py",
+      "lineRange": [81, 94],
+      "summary": "Resolves the source run directory under the Windows project root, falling back to the newest timestamped subfolder if run files are nested.",
+      "tags": ["path-resolution", "utility", "workflow"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/collect_results.py:collect",
+      "type": "function",
+      "name": "collect",
+      "filePath": "app/workflow/collect_results.py",
+      "lineRange": [97, 116],
+      "summary": "Gathers canonical run summary files plus the two newest .pt and .onnx checkpoints and copies them to dst_dir unless dry_run is set.",
+      "tags": ["artifact-collection", "file-copy", "checkpoints"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/collect_results.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/workflow/collect_results.py",
+      "lineRange": [119, 165],
+      "summary": "CLI entry point that parses profile or run-dir options, resolves the source folder, and copies or previews collected run artifacts.",
+      "tags": ["entry-point", "cli", "artifact-collection"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/workflow/profiles.py",
+      "type": "file",
+      "name": "profiles.py",
+      "filePath": "app/workflow/profiles.py",
+      "summary": "Registry of training profiles, reward dictionaries, runner environment paths, and multi-stage ground-start curriculum definitions for acro and angle trainers.",
+      "tags": ["config", "training-profiles", "curriculum", "workflow"],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/workflow/profiles.py:_angle_ground_profile",
+      "type": "function",
+      "name": "_angle_ground_profile",
+      "filePath": "app/workflow/profiles.py",
+      "lineRange": [142, 228],
+      "summary": "Constructs a full angle-mode ground-start curriculum stage profile combining distance/speed targets, RC2 reward overrides, PPO hyperparameters, and distillation settings.",
+      "tags": ["factory", "training-profiles", "curriculum", "ppo"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/workflow/profiles.py:profile_names",
+      "type": "function",
+      "name": "profile_names",
+      "filePath": "app/workflow/profiles.py",
+      "lineRange": [321, 322],
+      "summary": "Returns a sorted list of all registered training profile names.",
+      "tags": ["profiles", "lookup", "utility"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/profiles.py:get_profile",
+      "type": "function",
+      "name": "get_profile",
+      "filePath": "app/workflow/profiles.py",
+      "lineRange": [325, 328],
+      "summary": "Looks up a training profile configuration dictionary by name, raising KeyError with valid options if unknown.",
+      "tags": ["profiles", "lookup", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/workflow/workflow.py",
+      "type": "file",
+      "name": "workflow.py",
+      "filePath": "app/workflow/workflow.py",
+      "summary": "CLI launcher invoked by CI workflows to build trainer commands from profiles with --set overrides or normalize pasted runner commands with --headless enforcement.",
+      "tags": ["entry-point", "cli", "ci-cd", "runner"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:normalize_flag",
+      "type": "function",
+      "name": "normalize_flag",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [32, 33],
+      "summary": "Prepends double dashes to a CLI flag name when not already present.",
+      "tags": ["utility", "cli-flags", "string-formatting"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:parse_value",
+      "type": "function",
+      "name": "parse_value",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [36, 40],
+      "summary": "Parses an override value string as JSON when valid, falling back to the raw string otherwise.",
+      "tags": ["utility", "json", "value-parsing"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:build_cmd",
+      "type": "function",
+      "name": "build_cmd",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [43, 62],
+      "summary": "Builds the full Isaac Python trainer argv list for a profile while applying overrides and serializing booleans, dicts, and sequences.",
+      "tags": ["command-builder", "cli", "profiles"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:command_argv",
+      "type": "function",
+      "name": "command_argv",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [65, 88],
+      "summary": "Parses a pasted single-string trainer command into argv tokens, handling line continuations, chained cd prefixes, uv run wrappers, and optional interpreter prefixes.",
+      "tags": ["command-parsing", "shlex", "cli"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:command_run_dir",
+      "type": "function",
+      "name": "command_run_dir",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [91, 98],
+      "summary": "Extracts the --checkpoint-dir value from a command argv list or falls back to the selected profile's checkpoint_dir.",
+      "tags": ["checkpoint-dir", "cli-parsing", "profiles"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:ensure_headless",
+      "type": "function",
+      "name": "ensure_headless",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [101, 104],
+      "summary": "Appends --headless to a command argv list when missing so Isaac Sim runs without a display.",
+      "tags": ["headless", "cli-args", "utility"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/workflow/workflow.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/workflow/workflow.py",
+      "lineRange": [107, 159],
+      "summary": "CLI entry point supporting profile listing, --set overrides, pasted --command execution, --print-run-dir, and --dry-run previewing.",
+      "tags": ["entry-point", "cli", "runner"],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "file:app/workflow/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "file:app/workflow/collect_results.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "file:app/workflow/profiles.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "file:app/workflow/workflow.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "file:app/workflow/profiles.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "file:app/workflow/profiles.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "file:app/test/test_workflow_profiles.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/workflow/profiles.py",
+      "target": "file:app/test/test_workflow_profiles.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "file:app/test/test_workflow_profiles.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:_trainer_flags",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_profile_script_exists",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_profile_flags_exist_in_the_trainer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_build_cmd_expands_every_value_type",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_command_text_accepts_the_forms_copied_from_the_runner",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_command_text_tolerates_a_trailing_continuation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_ensure_headless_adds_the_flag_only_when_missing",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_dry_run_of_a_pasted_command_is_headless_and_keeps_its_flags",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_print_run_dir_follows_a_pasted_command",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_overrides_accept_the_flag_with_or_without_dashes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_each_profile_has_its_own_run_dir",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_collect_results_copies_the_run_files",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_collect_results_missing_run_dir_is_an_error",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_get_profile_rejects_unknown_names",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_profile_script_exists",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_profile_flags_exist_in_the_trainer",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_build_cmd_expands_every_value_type",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_command_text_accepts_the_forms_copied_from_the_runner",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_command_text_tolerates_a_trailing_continuation",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_ensure_headless_adds_the_flag_only_when_missing",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_dry_run_of_a_pasted_command_is_headless_and_keeps_its_flags",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_print_run_dir_follows_a_pasted_command",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_overrides_accept_the_flag_with_or_without_dashes",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_each_profile_has_its_own_run_dir",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_collect_results_copies_the_run_files",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_collect_results_missing_run_dir_is_an_error",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_workflow_profiles.py",
+      "target": "function:app/test/test_workflow_profiles.py:test_get_profile_rejects_unknown_names",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:newest_files",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:resolve_src_dir",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:collect",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:newest_files",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:resolve_src_dir",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:collect",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/collect_results.py",
+      "target": "function:app/workflow/collect_results.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/profiles.py",
+      "target": "function:app/workflow/profiles.py:_angle_ground_profile",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/profiles.py",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/profiles.py",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/profiles.py",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/profiles.py",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:normalize_flag",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:parse_value",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:build_cmd",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:command_argv",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:command_run_dir",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:ensure_headless",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:normalize_flag",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:parse_value",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:build_cmd",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:command_argv",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:command_run_dir",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:ensure_headless",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/workflow/workflow.py",
+      "target": "function:app/workflow/workflow.py:main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_profile_script_exists",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_profile_flags_exist_in_the_trainer",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_profile_flags_exist_in_the_trainer",
+      "target": "function:app/test/test_workflow_profiles.py:_trainer_flags",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_build_cmd_expands_every_value_type",
+      "target": "function:app/workflow/workflow.py:build_cmd",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_command_text_accepts_the_forms_copied_from_the_runner",
+      "target": "function:app/workflow/workflow.py:command_argv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_command_text_tolerates_a_trailing_continuation",
+      "target": "function:app/workflow/workflow.py:command_argv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_ensure_headless_adds_the_flag_only_when_missing",
+      "target": "function:app/workflow/workflow.py:ensure_headless",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_dry_run_of_a_pasted_command_is_headless_and_keeps_its_flags",
+      "target": "function:app/workflow/workflow.py:main",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "target": "function:app/workflow/workflow.py:command_run_dir",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_print_run_dir_follows_a_pasted_command",
+      "target": "function:app/workflow/workflow.py:main",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_overrides_accept_the_flag_with_or_without_dashes",
+      "target": "function:app/workflow/workflow.py:normalize_flag",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_overrides_accept_the_flag_with_or_without_dashes",
+      "target": "function:app/workflow/workflow.py:parse_value",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_collect_results_copies_the_run_files",
+      "target": "function:app/workflow/collect_results.py:resolve_src_dir",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_collect_results_copies_the_run_files",
+      "target": "function:app/workflow/collect_results.py:collect",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_collect_results_missing_run_dir_is_an_error",
+      "target": "function:app/workflow/collect_results.py:resolve_src_dir",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_workflow_profiles.py:test_get_profile_rejects_unknown_names",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/collect_results.py:collect",
+      "target": "function:app/workflow/collect_results.py:newest_files",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/collect_results.py:main",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/collect_results.py:main",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/collect_results.py:main",
+      "target": "function:app/workflow/collect_results.py:resolve_src_dir",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/collect_results.py:main",
+      "target": "function:app/workflow/collect_results.py:collect",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/profiles.py:get_profile",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:build_cmd",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:build_cmd",
+      "target": "function:app/workflow/workflow.py:normalize_flag",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:command_run_dir",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/profiles.py:profile_names",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/profiles.py:get_profile",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/workflow.py:normalize_flag",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/workflow.py:parse_value",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/workflow.py:command_argv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/workflow.py:command_run_dir",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/workflow.py:ensure_headless",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/workflow/workflow.py:main",
+      "target": "function:app/workflow/workflow.py:build_cmd",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    }
+  ]
+}

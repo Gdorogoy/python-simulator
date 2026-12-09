@@ -1,0 +1,1046 @@
+{
+  "nodes": [
+    {
+      "id": "file:.DS_Store",
+      "type": "file",
+      "name": ".DS_Store",
+      "filePath": ".DS_Store",
+      "summary": "macOS Finder directory metadata file at the repository root, skipped as binary during structural extraction.",
+      "tags": ["metadata", "macos", "filesystem"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:.claude/settings.local.json",
+      "type": "config",
+      "name": "settings.local.json",
+      "filePath": ".claude/settings.local.json",
+      "summary": "Local Claude Code permission configuration allowing inline Python execution via bash.",
+      "tags": ["configuration", "permissions", "tooling"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:.python-version",
+      "type": "file",
+      "name": ".python-version",
+      "filePath": ".python-version",
+      "summary": "Pins the project Python interpreter version to 3.12 for uv and pyenv environments.",
+      "tags": ["configuration", "python-version", "toolchain"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/.DS_Store",
+      "type": "file",
+      "name": ".DS_Store",
+      "filePath": "app/.DS_Store",
+      "summary": "macOS Finder directory metadata file inside the app package, skipped as binary during structural extraction.",
+      "tags": ["metadata", "macos", "filesystem"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/__init__.py",
+      "summary": "Empty package marker establishing app as the root Python package for the simulator and RL suite.",
+      "tags": ["entry-point", "package-marker", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/datagen/.DS_Store",
+      "type": "file",
+      "name": ".DS_Store",
+      "filePath": "app/datagen/.DS_Store",
+      "summary": "macOS Finder directory metadata file inside app/datagen, skipped as binary during structural extraction.",
+      "tags": ["metadata", "macos", "filesystem"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/datagen/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/datagen/__init__.py",
+      "summary": "Empty package marker for the app.datagen synthetic EO/IR dataset generation subpackage.",
+      "tags": ["package-marker", "datagen", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/docs.md",
+      "summary": "Top-level architecture overview of the app package, summarizing its eight subpackages and the simulation-to-training data flow.",
+      "tags": ["documentation", "architecture", "overview"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/dynamics/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/dynamics/docs.md",
+      "summary": "Documents the quadrotor physics engine, detailing airframe parameters, mixer inversion, motor lag, angle vs. acro styles, and torch mirrors.",
+      "tags": ["documentation", "dynamics", "physics"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/environmental/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/environmental/__init__.py",
+      "summary": "Empty package marker for the app.environmental Gymnasium and Isaac Lab RL environments.",
+      "tags": ["package-marker", "environments", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/environmental/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/environmental/docs.md",
+      "summary": "Documents the numpy and Isaac Lab drone RL environments, covering observation layouts, position modes, distance curricula, threats, and SubprocVecBaseDroneEnv.",
+      "tags": ["documentation", "environments", "rl"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "type": "file",
+      "name": "subproc_vec_base_drone_env.py",
+      "filePath": "app/environmental/subproc_vec_base_drone_env.py",
+      "summary": "Spawn-based multiprocess vectorized wrapper around BaseDroneEnv with per-episode distance-matched PID teacher selection for CPU evaluation and imitation.",
+      "tags": ["environments", "multiprocessing", "vectorized-env"],
+      "complexity": "moderate",
+      "languageNotes": "Uses spawn multiprocessing context to remain CUDA-safe and lazily imports env/PID modules inside worker processes."
+    },
+    {
+      "id": "function:app/environmental/subproc_vec_base_drone_env.py:_select_pid_teacher",
+      "type": "function",
+      "name": "_select_pid_teacher",
+      "filePath": "app/environmental/subproc_vec_base_drone_env.py",
+      "lineRange": [13, 19],
+      "summary": "Selects the PID gain preset closest to the episode start distance and assigns a new PIDController to env.pid_teacher.",
+      "tags": ["control", "pid", "helper"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/environmental/subproc_vec_base_drone_env.py:_worker_main",
+      "type": "function",
+      "name": "_worker_main",
+      "filePath": "app/environmental/subproc_vec_base_drone_env.py",
+      "lineRange": [22, 96],
+      "summary": "Worker process loop managing a slice of BaseDroneEnv instances over a multiprocessing pipe for reset, step, PID action rollout, target snapshot, and close commands.",
+      "tags": ["multiprocessing", "worker", "environments"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/environmental/subproc_vec_base_drone_env.py:SubprocVecBaseDroneEnv",
+      "type": "class",
+      "name": "SubprocVecBaseDroneEnv",
+      "filePath": "app/environmental/subproc_vec_base_drone_env.py",
+      "lineRange": [99, 196],
+      "summary": "Vectorized environment client that spawns worker processes and aggregates batched resets, steps, PID teacher actions, and target positions.",
+      "tags": ["environments", "multiprocessing", "class"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/guidance/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/guidance/__init__.py",
+      "summary": "Empty package marker for the app.guidance PPO training, replay, export, and web viewer subpackage.",
+      "tags": ["package-marker", "guidance", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/guidance/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/guidance/docs.md",
+      "summary": "Documents the guidance package: ActorCritic architecture, PPO loop, checkpoint replay and evaluation in record_run, FastAPI web viewer, plotting, and ONNX export.",
+      "tags": ["documentation", "guidance", "ppo"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:app/guidance/web/index.html",
+      "type": "file",
+      "name": "index.html",
+      "filePath": "app/guidance/web/index.html",
+      "summary": "Single-page HTML entry point for the Drone Suite Policy & Vision Viewer, configuring CDN import maps for React, htm, and Three.js with no build step.",
+      "tags": ["html", "entry-point", "web-viewer"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/guidance/web/styles.css",
+      "type": "file",
+      "name": "styles.css",
+      "filePath": "app/guidance/web/styles.css",
+      "summary": "Stylesheet for the Drone Suite web viewer defining light/dark CSS variables, form/table layouts, 3D player HUD, and vision bbox/evaluation panels.",
+      "tags": ["css", "styling", "web-viewer"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:app/navigation/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/navigation/__init__.py",
+      "summary": "Empty package marker for the app.navigation state estimation subpackage.",
+      "tags": ["package-marker", "navigation", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/navigation/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/navigation/docs.md",
+      "summary": "Documents the standalone constant-velocity Kalman state estimator and notes that it is not yet wired into RL environment observations.",
+      "tags": ["documentation", "navigation", "kalman-filter"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/navigation/kalmans.py",
+      "type": "file",
+      "name": "kalmans.py",
+      "filePath": "app/navigation/kalmans.py",
+      "summary": "Implements a 6-state constant-velocity linear Kalman filter estimating 3D position and velocity from noisy position measurements, plus a standalone CLI self-test.",
+      "tags": ["navigation", "kalman-filter", "state-estimation"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/navigation/kalmans.py:Kalman",
+      "type": "class",
+      "name": "Kalman",
+      "filePath": "app/navigation/kalmans.py",
+      "lineRange": [7, 119],
+      "summary": "Linear Kalman filter tracking 3D position and velocity state vectors under a constant-velocity motion model with position-only observations.",
+      "tags": ["kalman-filter", "state-estimation", "class"],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/navigation/kalmans.py:test",
+      "type": "function",
+      "name": "test",
+      "filePath": "app/navigation/kalmans.py",
+      "lineRange": [122, 142],
+      "summary": "Runs a 20-step synthetic constant-velocity simulation with Gaussian position noise and prints Kalman filter estimation errors.",
+      "tags": ["test", "kalman-filter", "simulation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/navigation/kalmans.py:calc_diff",
+      "type": "function",
+      "name": "calc_diff",
+      "filePath": "app/navigation/kalmans.py",
+      "lineRange": [148, 162],
+      "summary": "Computes per-component relative error, accuracy ratio, and absolute error between expected and estimated 6D state vectors.",
+      "tags": ["utility", "metrics", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/reward_functions/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/reward_functions/__init__.py",
+      "summary": "Empty package marker for the app.reward_functions RL reward definitions and per-leg scaling subpackage.",
+      "tags": ["package-marker", "reward-functions", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/reward_functions/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/reward_functions/docs.md",
+      "summary": "Comprehensive reference for angle (qv2, rc) and acro (v1-v4) reward functions, per-leg normalization via proportion.py, and shared termination geometry.",
+      "tags": ["documentation", "reward-functions", "rl"],
+      "complexity": "complex"
+    },
+    {
+      "id": "file:app/test/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/test/__init__.py",
+      "summary": "Empty package marker for the app.test physics validation and pytest unit test suite.",
+      "tags": ["package-marker", "test", "python"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/test/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/test/docs.md",
+      "summary": "Documents the physics/configuration validation suite in test_config.py and the pytest unit test modules covering rewards, controls, workflows, and threats.",
+      "tags": ["documentation", "testing", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_angle_teacher_flags.py",
+      "type": "file",
+      "name": "test_angle_teacher_flags.py",
+      "filePath": "app/test/test_angle_teacher_flags.py",
+      "summary": "Unit tests verifying the angle trainer's --teacher and --teacher-checkpoint CLI flags and ensuring --teacher none disables distillation.",
+      "tags": ["test", "cli-flags", "distillation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_teacher_flags.py:test_teacher_choices_are_none_policy_los_pid",
+      "type": "function",
+      "name": "test_teacher_choices_are_none_policy_los_pid",
+      "filePath": "app/test/test_angle_teacher_flags.py",
+      "lineRange": [15, 18],
+      "summary": "Asserts that --teacher in angle_rtl_train_isaac.py accepts exactly none, policy, los, and pid.",
+      "tags": ["test", "cli-flags", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_teacher_flags.py:test_teacher_checkpoint_replaced_anchor_checkpoint",
+      "type": "function",
+      "name": "test_teacher_checkpoint_replaced_anchor_checkpoint",
+      "filePath": "app/test/test_angle_teacher_flags.py",
+      "lineRange": [21, 24],
+      "summary": "Asserts that --teacher-checkpoint is present and legacy anchor_checkpoint flag names are absent from angle_rtl_train_isaac.py.",
+      "tags": ["test", "cli-flags", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_teacher_flags.py:test_none_teacher_really_disables_distillation",
+      "type": "function",
+      "name": "test_none_teacher_really_disables_distillation",
+      "filePath": "app/test/test_angle_teacher_flags.py",
+      "lineRange": [27, 33],
+      "summary": "Verifies that --teacher none short-circuits anchor loading and zeroes out distillation and PID-imitation coefficients.",
+      "tags": ["test", "distillation", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_teacher_flags.py:test_policy_teacher_reads_the_teacher_checkpoint",
+      "type": "function",
+      "name": "test_policy_teacher_reads_the_teacher_checkpoint",
+      "filePath": "app/test/test_angle_teacher_flags.py",
+      "lineRange": [36, 37],
+      "summary": "Asserts that policy teacher mode falls back cleanly from teacher_checkpoint to bc_checkpoint_path.",
+      "tags": ["test", "cli-flags", "validation"],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:app/training/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/training/docs.md",
+      "summary": "Detailed training guide and method reference for angle_rtl_train_isaac.py, acro_rtl_train_isaac.py, distance buckets, handoff stages, and training log metrics.",
+      "tags": ["documentation", "training", "rl"],
+      "complexity": "complex"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:.python-version",
+      "target": "file:app/__init__.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/dynamics/angle_style_methods.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/control/pid.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/guidance/record_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/docs.md",
+      "target": "file:app/guidance/serve_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:app/dynamics/drone_params.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:app/dynamics/drone.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:app/dynamics/angle_style_methods.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:app/dynamics/angle_style_torch_methods.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:app/dynamics/acro_style_methods.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:app/dynamics/acro_style_torch_methods.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:scripts/isaac_lab/diff_test_physics.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:scripts/isaac_lab/diff_test_acro.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/dynamics/docs.md",
+      "target": "file:scripts/isaac_lab/diff_test_trajectory.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/environmental/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/environmental/base_drone_env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/environmental/base_drone_env_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/environmental/enviorment.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/environmental/threats.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/environmental/docs.md",
+      "target": "file:app/control/los_np.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "function:app/environmental/subproc_vec_base_drone_env.py:_select_pid_teacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "function:app/environmental/subproc_vec_base_drone_env.py:_worker_main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "class:app/environmental/subproc_vec_base_drone_env.py:SubprocVecBaseDroneEnv",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "function:app/environmental/subproc_vec_base_drone_env.py:_select_pid_teacher",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "function:app/environmental/subproc_vec_base_drone_env.py:_worker_main",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "class:app/environmental/subproc_vec_base_drone_env.py:SubprocVecBaseDroneEnv",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "file:app/control/pid.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:app/environmental/subproc_vec_base_drone_env.py",
+      "target": "file:app/environmental/base_drone_env.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "function:app/environmental/subproc_vec_base_drone_env.py:_select_pid_teacher",
+      "target": "class:app/control/pid.py:PIDController",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/environmental/subproc_vec_base_drone_env.py:_worker_main",
+      "target": "class:app/environmental/base_drone_env.py:BaseDroneEnv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/environmental/subproc_vec_base_drone_env.py:_worker_main",
+      "target": "function:app/environmental/subproc_vec_base_drone_env.py:_select_pid_teacher",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/environmental/subproc_vec_base_drone_env.py:SubprocVecBaseDroneEnv",
+      "target": "class:app/environmental/base_drone_env.py:BaseDroneEnv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/train.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/record_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/serve_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/dyn_track.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/plotting.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/export_onnx.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/mlflow_utils.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/utils.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/guidance/web/index.html",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/guidance/docs.md",
+      "target": "file:app/control/two_phase.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/guidance/web/index.html",
+      "target": "file:app/guidance/web/styles.css",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:app/guidance/web/index.html",
+      "target": "file:app/guidance/web/js/main.js",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "file:app/guidance/web/styles.css",
+      "target": "file:app/guidance/web/index.html",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/navigation/docs.md",
+      "target": "file:app/navigation/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/navigation/docs.md",
+      "target": "file:app/navigation/kalmans.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/navigation/kalmans.py",
+      "target": "class:app/navigation/kalmans.py:Kalman",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/navigation/kalmans.py",
+      "target": "function:app/navigation/kalmans.py:test",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/navigation/kalmans.py",
+      "target": "function:app/navigation/kalmans.py:calc_diff",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/navigation/kalmans.py",
+      "target": "class:app/navigation/kalmans.py:Kalman",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/navigation/kalmans.py",
+      "target": "function:app/navigation/kalmans.py:test",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/navigation/kalmans.py",
+      "target": "function:app/navigation/kalmans.py:calc_diff",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/navigation/kalmans.py:test",
+      "target": "class:app/navigation/kalmans.py:Kalman",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/navigation/kalmans.py:test",
+      "target": "function:app/navigation/kalmans.py:calc_diff",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/angle_reward_qv2.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/angle_reward_rc.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/acro_reward_v1.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/acro_reward_v2.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/acro_reward_v3.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/acro_reward_v4.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/proportion.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/reward_functions/docs.md",
+      "target": "file:app/reward_functions/rewards.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_rc_terminals.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_tilt_cone.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_workflow_profiles.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_rc_reward.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_acro_reward.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_acro_reward_v2.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_reward_v3.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_reward_v4.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_reward_proportion.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_distance_buckets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_threats_layout.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_carrot_pursuit.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/test/docs.md",
+      "target": "file:app/test/test_widen_checkpoint.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_teacher_choices_are_none_policy_los_pid",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_teacher_checkpoint_replaced_anchor_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_none_teacher_really_disables_distillation",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_policy_teacher_reads_the_teacher_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_teacher_choices_are_none_policy_los_pid",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_teacher_checkpoint_replaced_anchor_checkpoint",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_none_teacher_really_disables_distillation",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "function:app/test/test_angle_teacher_flags.py:test_policy_teacher_reads_the_teacher_checkpoint",
+      "type": "exports",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/test/test_angle_teacher_flags.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/test/test_angle_teacher_flags.py",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/__init__.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/distance_buckets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/base_training_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/diagnostics.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/docs.md",
+      "target": "file:app/training/eval_matrix.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

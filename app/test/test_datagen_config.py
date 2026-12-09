@@ -25,6 +25,11 @@ def test_frames_per_clip_follow_tier_fps():
     assert DatagenConfig(sensor_tier="tier2").frames_per_clip == (150, 300)
 
 
+def test_tier_range_bounds():
+    assert DatagenConfig(sensor_tier="tier1").range_m == (300.0, 2000.0)
+    assert DatagenConfig(sensor_tier="tier2").range_m == (300.0, 3500.0)
+
+
 def test_buckets_contiguous_and_cover_the_band():
     assert RANGE_BUCKETS_M[0][0] == 300.0
     assert RANGE_BUCKETS_M[-1][1] == 5000.0

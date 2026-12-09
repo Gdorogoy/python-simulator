@@ -1,0 +1,3873 @@
+{
+  "nodes": [
+    {
+      "id": "file:app/control/pretrain_bc.py",
+      "type": "file",
+      "name": "pretrain_bc.py",
+      "filePath": "app/control/pretrain_bc.py",
+      "summary": "Trains an ActorCritic policy via behavior cloning on recorded or aggregated (obs, action) demonstrations using pre-tanh Gaussian NLL loss.",
+      "tags": [
+        "behavior-cloning",
+        "imitation-learning",
+        "pretraining",
+        "pytorch"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/control/pretrain_bc.py:pretrain_behavior_cloning",
+      "type": "function",
+      "name": "pretrain_behavior_cloning",
+      "filePath": "app/control/pretrain_bc.py",
+      "lineRange": [
+        8,
+        61
+      ],
+      "summary": "Optimizes an ActorCritic policy with AdamW using optional per-sample weights and Gaussian NLL in pre-tanh action space.",
+      "tags": [
+        "behavior-cloning",
+        "gaussian-nll",
+        "optimization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/guidance/export_onnx.py",
+      "type": "file",
+      "name": "export_onnx.py",
+      "filePath": "app/guidance/export_onnx.py",
+      "summary": "Infers ActorCritic network dimensions from a saved state dict and exports trained checkpoints or live models to ONNX.",
+      "tags": [
+        "onnx-export",
+        "inference",
+        "model-serialization",
+        "deployment"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/export_onnx.py:infer_architecture",
+      "type": "function",
+      "name": "infer_architecture",
+      "filePath": "app/guidance/export_onnx.py",
+      "lineRange": [
+        13,
+        24
+      ],
+      "summary": "Reads shared linear layer and actor head weights from a state dict to infer obs_dim, hidden width, layer count, and action_dim.",
+      "tags": [
+        "model-inspection",
+        "onnx-export",
+        "checkpoint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/export_onnx.py:build_model_from_state_dict",
+      "type": "function",
+      "name": "build_model_from_state_dict",
+      "filePath": "app/guidance/export_onnx.py",
+      "lineRange": [
+        27,
+        36
+      ],
+      "summary": "Constructs an ActorCritic model matching an inferred checkpoint architecture, loads weights, and switches it to eval mode.",
+      "tags": [
+        "model-loader",
+        "actor-critic",
+        "onnx-export"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/export_onnx.py:export_onnx_model",
+      "type": "function",
+      "name": "export_onnx_model",
+      "filePath": "app/guidance/export_onnx.py",
+      "lineRange": [
+        39,
+        55
+      ],
+      "summary": "Exports an in-memory ActorCritic model with dynamic batch axes to an ONNX file using a dummy zero observation.",
+      "tags": [
+        "onnx-export",
+        "inference",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/export_onnx.py:export_onnx_checkpoint",
+      "type": "function",
+      "name": "export_onnx_checkpoint",
+      "filePath": "app/guidance/export_onnx.py",
+      "lineRange": [
+        58,
+        68
+      ],
+      "summary": "Loads a PyTorch checkpoint on CPU and exports it to an ONNX file alongside the checkpoint or at a specified output path.",
+      "tags": [
+        "onnx-export",
+        "checkpoint",
+        "cli-helper"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/guidance/mlflow_utils.py",
+      "type": "file",
+      "name": "mlflow_utils.py",
+      "filePath": "app/guidance/mlflow_utils.py",
+      "summary": "Provides thin MLflow wrappers for initializing experiment runs and safely logging parameters and numeric metrics.",
+      "tags": [
+        "mlflow",
+        "experiment-tracking",
+        "logging",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/mlflow_utils.py:start_run",
+      "type": "function",
+      "name": "start_run",
+      "filePath": "app/guidance/mlflow_utils.py",
+      "lineRange": [
+        5,
+        7
+      ],
+      "summary": "Selects the target MLflow experiment and starts a tracked run with optional name and tags.",
+      "tags": [
+        "mlflow",
+        "experiment-tracking",
+        "run-setup"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/mlflow_utils.py:log_params_safe",
+      "type": "function",
+      "name": "log_params_safe",
+      "filePath": "app/guidance/mlflow_utils.py",
+      "lineRange": [
+        10,
+        13
+      ],
+      "summary": "Stringifies and truncates parameter values to 250 characters before logging them to MLflow.",
+      "tags": [
+        "mlflow",
+        "parameter-logging",
+        "serialization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/mlflow_utils.py:log_metrics_safe",
+      "type": "function",
+      "name": "log_metrics_safe",
+      "filePath": "app/guidance/mlflow_utils.py",
+      "lineRange": [
+        16,
+        21
+      ],
+      "summary": "Filters a metrics dictionary to numeric non-null values, casts them to float, and logs them to MLflow at a given step.",
+      "tags": [
+        "mlflow",
+        "metric-logging",
+        "sanitization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/guidance/train.py",
+      "type": "file",
+      "name": "train.py",
+      "filePath": "app/guidance/train.py",
+      "summary": "Defines the core ActorCritic policy/value network, checkpoint widening loader, GAE computation, and PPO training and critic warmup loops for single, vectorized, and Isaac environments.",
+      "tags": [
+        "ppo",
+        "actor-critic",
+        "reinforcement-learning",
+        "training-loop"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/guidance/train.py:cosine_lr",
+      "type": "function",
+      "name": "cosine_lr",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        16,
+        19
+      ],
+      "summary": "Computes a cosine-decayed learning rate between base_lr and base_lr * min_ratio over normalized progress.",
+      "tags": [
+        "learning-rate",
+        "scheduler",
+        "cosine-decay"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "function",
+      "name": "load_bc_checkpoint",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        86,
+        112
+      ],
+      "summary": "Loads a BC or DAgger checkpoint by positionally remapping shared linear layers and zero-padding extra observation input columns when widening.",
+      "tags": [
+        "checkpoint-loading",
+        "model-widening",
+        "transfer-learning"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/train.py:compute_gae",
+      "type": "function",
+      "name": "compute_gae",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        136,
+        150
+      ],
+      "summary": "Computes Generalized Advantage Estimation (GAE) backward across rollout steps for 1D or batched 2D environment tensors.",
+      "tags": [
+        "gae",
+        "advantage-estimation",
+        "ppo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/train.py:ppo_update",
+      "type": "function",
+      "name": "ppo_update",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        153,
+        232
+      ],
+      "summary": "Performs multi-epoch minibatch PPO actor-critic updates with optional value clipping, KL early stopping, and teacher action distillation.",
+      "tags": [
+        "ppo",
+        "policy-gradient",
+        "distillation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/train.py:ppo_train",
+      "type": "function",
+      "name": "ppo_train",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        235,
+        315
+      ],
+      "summary": "Runs single-environment PPO rollout collection and policy updates for a given timestep budget.",
+      "tags": [
+        "ppo",
+        "training-loop",
+        "single-env"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/train.py:vec_ppo_train",
+      "type": "function",
+      "name": "vec_ppo_train",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        318,
+        410
+      ],
+      "summary": "Runs lockstep PPO training across a vectorized numpy environment using batched forward passes.",
+      "tags": [
+        "ppo",
+        "training-loop",
+        "vectorized-env"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/train.py:warmup_critic",
+      "type": "function",
+      "name": "warmup_critic",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        413,
+        465
+      ],
+      "summary": "Freezes actor parameters and trains only the value head over rollout chunks with a cosine-decayed learning rate.",
+      "tags": [
+        "critic-warmup",
+        "value-function",
+        "training-stage"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/train.py:evaluate",
+      "type": "function",
+      "name": "evaluate",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        468,
+        484
+      ],
+      "summary": "Evaluates an ActorCritic policy deterministically across n_episodes and returns mean episode reward and length.",
+      "tags": [
+        "evaluation",
+        "deterministic-policy",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/train.py:adaptive_kl_lr_step",
+      "type": "function",
+      "name": "adaptive_kl_lr_step",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        489,
+        498
+      ],
+      "summary": "Adjusts optimizer learning rate multiplicatively when approximate KL diverges above 2x or falls below 0.5x target_kl.",
+      "tags": [
+        "adaptive-lr",
+        "kl-divergence",
+        "optimizer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/train.py:isaac_ppo_train",
+      "type": "function",
+      "name": "isaac_ppo_train",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        501,
+        610
+      ],
+      "summary": "Executes vectorized PPO rollout collection and updates directly on an Isaac DirectRLEnv with optional teacher distillation and adaptive KL learning rate.",
+      "tags": [
+        "ppo",
+        "isaac-lab",
+        "training-loop"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/train.py:isaac_warmup_critic",
+      "type": "function",
+      "name": "isaac_warmup_critic",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        613,
+        679
+      ],
+      "summary": "Performs critic-only value-head warmup on an Isaac DirectRLEnv while keeping actor weights frozen.",
+      "tags": [
+        "critic-warmup",
+        "isaac-lab",
+        "value-function"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/guidance/train.py:ActorCritic",
+      "type": "class",
+      "name": "ActorCritic",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        21,
+        83
+      ],
+      "summary": "PyTorch actor-critic network with a shared MLP trunk, Gaussian action head rescaled via tanh to env bounds, and a linear state-value head.",
+      "tags": [
+        "actor-critic",
+        "neural-network",
+        "policy-model"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "class:app/guidance/train.py:RolloutBuffer",
+      "type": "class",
+      "name": "RolloutBuffer",
+      "filePath": "app/guidance/train.py",
+      "lineRange": [
+        115,
+        133
+      ],
+      "summary": "Pre-allocated GPU/CPU tensor buffer storing single-environment rollout observations, actions, log probabilities, rewards, values, and done flags.",
+      "tags": [
+        "rollout-buffer",
+        "data-structure",
+        "ppo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/guidance/utils.py",
+      "type": "file",
+      "name": "utils.py",
+      "filePath": "app/guidance/utils.py",
+      "summary": "Computes scalar checkpoint grading metrics and averages recent drone telemetry states for evaluation reporting.",
+      "tags": [
+        "evaluation",
+        "grading",
+        "telemetry",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/guidance/utils.py:compute_grade",
+      "type": "function",
+      "name": "compute_grade",
+      "filePath": "app/guidance/utils.py",
+      "lineRange": [
+        4,
+        23
+      ],
+      "summary": "Combines success rate with normalized final distance, hit time, and gradient-norm penalties into a scalar checkpoint grade.",
+      "tags": [
+        "grading",
+        "evaluation",
+        "scoring"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/guidance/utils.py:calc_drone_state",
+      "type": "function",
+      "name": "calc_drone_state",
+      "filePath": "app/guidance/utils.py",
+      "lineRange": [
+        26,
+        98
+      ],
+      "summary": "Averages position, velocity, orientation quaternion, and rotor RPMs across the most recent n drone state snapshots.",
+      "tags": [
+        "telemetry",
+        "averaging",
+        "state-summary"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "file:app/test/test_acro_teacher_flags.py",
+      "type": "file",
+      "name": "test_acro_teacher_flags.py",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "summary": "Tests the acro trainer's unified --teacher CLI choices, checkpoint-bound style detection, PID teacher presence, and early argument validation.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "acro-trainer",
+        "teacher-policy"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:_choices",
+      "type": "function",
+      "name": "_choices",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        24,
+        27
+      ],
+      "summary": "Extracts the --teacher CLI option tuple from acro_rtl_train_isaac.py source text for flag assertions.",
+      "tags": [
+        "test-helper",
+        "cli-parsing",
+        "regex"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_teacher_choices_are_none_policy_los_pid",
+      "type": "function",
+      "name": "test_teacher_choices_are_none_policy_los_pid",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        30,
+        31
+      ],
+      "summary": "Verifies that --teacher accepts exactly the four modes none, policy, los, and pid.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "teacher-policy"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_auto_checkpoint_and_acro_modes_are_gone",
+      "type": "function",
+      "name": "test_auto_checkpoint_and_acro_modes_are_gone",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        34,
+        37
+      ],
+      "summary": "Asserts that legacy auto, checkpoint, and acro teacher mode strings were removed from the acro trainer.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "regression"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_policy_mode_detects_the_style_from_the_checkpoint_bounds",
+      "type": "function",
+      "name": "test_policy_mode_detects_the_style_from_the_checkpoint_bounds",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        40,
+        44
+      ],
+      "summary": "Checks that teacher_style and make_policy_teacher detect acro vs angle actors from checkpoint bounds.",
+      "tags": [
+        "test",
+        "teacher-policy",
+        "checkpoint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_policy_mode_needs_a_checkpoint",
+      "type": "function",
+      "name": "test_policy_mode_needs_a_checkpoint",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        47,
+        49
+      ],
+      "summary": "Checks that validate_teacher_args enforces providing --teacher-checkpoint when --teacher policy is selected.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_pid_teacher_exists_and_converts_to_acro_units",
+      "type": "function",
+      "name": "test_pid_teacher_exists_and_converts_to_acro_units",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        52,
+        56
+      ],
+      "summary": "Verifies PidAcroTeacher converts angle torques to acro units and resets integrators across episode boundaries.",
+      "tags": [
+        "test",
+        "pid-teacher",
+        "acro-control"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_acro_profile_uses_the_unified_policy_mode",
+      "type": "function",
+      "name": "test_acro_profile_uses_the_unified_policy_mode",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        59,
+        61
+      ],
+      "summary": "Asserts workflow profiles reference the unified --teacher policy flag instead of the removed acro mode.",
+      "tags": [
+        "test",
+        "workflow-profiles",
+        "cli-validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:_env",
+      "type": "function",
+      "name": "_env",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        71,
+        72
+      ],
+      "summary": "Constructs a minimal mock environment namespace exposing acro single_action_space bounds for unit tests.",
+      "tags": [
+        "test-fixture",
+        "mock-env",
+        "unit-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_teacher_style_reads_the_checkpoint_bounds",
+      "type": "function",
+      "name": "test_teacher_style_reads_the_checkpoint_bounds",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        79,
+        82
+      ],
+      "summary": "Parametrized test confirming teacher_style classifies acro and angle checkpoints from saved action bounds.",
+      "tags": [
+        "test",
+        "teacher-policy",
+        "checkpoint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_teacher_style_assumes_angle_when_the_file_stores_no_bounds",
+      "type": "function",
+      "name": "test_teacher_style_assumes_angle_when_the_file_stores_no_bounds",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        85,
+        88
+      ],
+      "summary": "Verifies teacher_style defaults to angle when a checkpoint lacks complete action_low and action_high bounds.",
+      "tags": [
+        "test",
+        "teacher-policy",
+        "fallback"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_acro_teacher_flags.py:test_validate_teacher_args_rejects_policy_without_checkpoint",
+      "type": "function",
+      "name": "test_validate_teacher_args_rejects_policy_without_checkpoint",
+      "filePath": "app/test/test_acro_teacher_flags.py",
+      "lineRange": [
+        91,
+        96
+      ],
+      "summary": "Asserts validate_teacher_args raises SystemExit when policy mode lacks a checkpoint while permitting other modes.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_angle_hit_radius.py",
+      "type": "file",
+      "name": "test_angle_hit_radius.py",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "summary": "Tests the angle trainer's --hit-radius CLI flag mapping to reward-specific config keys, override precedence, and non-positive radius rejection.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "angle-trainer",
+        "reward-config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:_args",
+      "type": "function",
+      "name": "_args",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        18,
+        19
+      ],
+      "summary": "Builds a minimal SimpleNamespace carrying reward and hit_radius fields for angle trainer tests.",
+      "tags": [
+        "test-helper",
+        "cli-args",
+        "unit-test"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_flag_exists_and_defaults_to_none",
+      "type": "function",
+      "name": "test_flag_exists_and_defaults_to_none",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        22,
+        26
+      ],
+      "summary": "Verifies build_parser accepts --hit-radius and its --hit-zone alias and defaults to None.",
+      "tags": [
+        "test",
+        "cli-validation",
+        "argument-parser"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_maps_to_each_rewards_own_key",
+      "type": "function",
+      "name": "test_maps_to_each_rewards_own_key",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        29,
+        31
+      ],
+      "summary": "Asserts apply_hit_radius maps --hit-radius to hit_radius for rc and hit_threshold for qv2.",
+      "tags": [
+        "test",
+        "reward-config",
+        "angle-trainer"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_reward_json_wins_over_the_flag",
+      "type": "function",
+      "name": "test_reward_json_wins_over_the_flag",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        34,
+        36
+      ],
+      "summary": "Verifies explicit hit radius keys in --reward-json take precedence over the --hit-radius CLI flag.",
+      "tags": [
+        "test",
+        "reward-config",
+        "override-precedence"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_other_json_keys_are_kept",
+      "type": "function",
+      "name": "test_other_json_keys_are_kept",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        39,
+        40
+      ],
+      "summary": "Verifies apply_hit_radius preserves unrelated keys already present in reward overrides.",
+      "tags": [
+        "test",
+        "reward-config",
+        "dict-merge"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_non_positive_radius_is_rejected",
+      "type": "function",
+      "name": "test_non_positive_radius_is_rejected",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        43,
+        47
+      ],
+      "summary": "Asserts apply_hit_radius exits with SystemExit when given zero or negative radius values.",
+      "tags": [
+        "test",
+        "validation",
+        "error-handling"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_the_mapped_keys_are_real_config_fields",
+      "type": "function",
+      "name": "test_the_mapped_keys_are_real_config_fields",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        50,
+        56
+      ],
+      "summary": "Checks that HIT_RADIUS_KEY entries match real fields on RewardRCConfig and RewardQV2Config.",
+      "tags": [
+        "test",
+        "reward-config",
+        "schema-check"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_angle_hit_radius.py:test_legacy_plot_no_longer_requires_hit_threshold",
+      "type": "function",
+      "name": "test_legacy_plot_no_longer_requires_hit_threshold",
+      "filePath": "app/test/test_angle_hit_radius.py",
+      "lineRange": [
+        59,
+        61
+      ],
+      "summary": "Verifies angle_rtl_train_isaac.py safely reads hit_threshold via getattr so rc rewards do not crash plotting.",
+      "tags": [
+        "test",
+        "plotting",
+        "regression"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_distance_buckets.py",
+      "type": "file",
+      "name": "test_distance_buckets.py",
+      "filePath": "app/test/test_distance_buckets.py",
+      "summary": "Tests parsing, weight normalization, validation, and per-episode time-bonus budget calculation for distance curriculum buckets.",
+      "tags": [
+        "test",
+        "curriculum",
+        "distance-buckets",
+        "time-budget"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_distance_buckets.py:test_default_buckets_parse_to_three_ranges",
+      "type": "function",
+      "name": "test_default_buckets_parse_to_three_ranges",
+      "filePath": "app/test/test_distance_buckets.py",
+      "lineRange": [
+        11,
+        16
+      ],
+      "summary": "Verifies DEFAULT_BUCKETS parses into the three expected distance ranges and sampling weights.",
+      "tags": [
+        "test",
+        "distance-buckets",
+        "curriculum"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_distance_buckets.py:test_parse_buckets_accepts_optional_weights_and_whitespace",
+      "type": "function",
+      "name": "test_parse_buckets_accepts_optional_weights_and_whitespace",
+      "filePath": "app/test/test_distance_buckets.py",
+      "lineRange": [
+        19,
+        23
+      ],
+      "summary": "Verifies parse_buckets handles whitespace, omitted weights defaulting to 1.0, and disabled specifications.",
+      "tags": [
+        "test",
+        "distance-buckets",
+        "parsing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_distance_buckets.py:test_parse_buckets_rejects_bad_items",
+      "type": "function",
+      "name": "test_parse_buckets_rejects_bad_items",
+      "filePath": "app/test/test_distance_buckets.py",
+      "lineRange": [
+        26,
+        32
+      ],
+      "summary": "Asserts parse_buckets raises ValueError on invalid ranges, non-positive weights, and malformed tokens.",
+      "tags": [
+        "test",
+        "distance-buckets",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_distance_buckets.py:test_describe_buckets_normalises_weights",
+      "type": "function",
+      "name": "test_describe_buckets_normalises_weights",
+      "filePath": "app/test/test_distance_buckets.py",
+      "lineRange": [
+        35,
+        36
+      ],
+      "summary": "Verifies describe_buckets formats human-readable percentage summaries from unnormalized weights.",
+      "tags": [
+        "test",
+        "distance-buckets",
+        "formatting"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_distance_buckets.py:test_time_bonus_budget_follows_distance_and_clamps",
+      "type": "function",
+      "name": "test_time_bonus_budget_follows_distance_and_clamps",
+      "filePath": "app/test/test_distance_buckets.py",
+      "lineRange": [
+        39,
+        43
+      ],
+      "summary": "Checks time_bonus_budget_s scales distance by speed, clamps to [min_s, max_s], and returns None when speed <= 0.",
+      "tags": [
+        "test",
+        "time-budget",
+        "clamping"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/test/test_widen_checkpoint.py",
+      "type": "file",
+      "name": "test_widen_checkpoint.py",
+      "filePath": "app/test/test_widen_checkpoint.py",
+      "summary": "Tests loading narrower-observation ActorCritic checkpoints into wider-observation models while rejecting checkpoints wider than the target model.",
+      "tags": [
+        "test",
+        "checkpoint-loading",
+        "actor-critic",
+        "regression"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_widen_checkpoint.py:test_narrow_checkpoint_loads_into_wider_model",
+      "type": "function",
+      "name": "test_narrow_checkpoint_loads_into_wider_model",
+      "filePath": "app/test/test_widen_checkpoint.py",
+      "lineRange": [
+        8,
+        19
+      ],
+      "summary": "Verifies load_bc_checkpoint preserves identical outputs when widening an ActorCritic checkpoint with extra zero-initialized inputs.",
+      "tags": [
+        "test",
+        "checkpoint-loading",
+        "model-widening"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/test/test_widen_checkpoint.py:test_wider_checkpoint_into_narrower_model_is_refused",
+      "type": "function",
+      "name": "test_wider_checkpoint_into_narrower_model_is_refused",
+      "filePath": "app/test/test_widen_checkpoint.py",
+      "lineRange": [
+        22,
+        30
+      ],
+      "summary": "Asserts load_bc_checkpoint raises ValueError when loading a wider checkpoint into a narrower ActorCritic model.",
+      "tags": [
+        "test",
+        "checkpoint-loading",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/__init__.py",
+      "type": "file",
+      "name": "__init__.py",
+      "filePath": "app/training/__init__.py",
+      "summary": "Package marker initializing the app.training module namespace.",
+      "tags": [
+        "package-init",
+        "barrel",
+        "training"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "file",
+      "name": "acro_rtl_train_isaac.py",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "summary": "Trains an acro-rate drone policy in Isaac Lab using DAgger behavior cloning and PPO with distillation from policy, LOS, or PID teachers.",
+      "tags": [
+        "acro-control",
+        "dagger",
+        "ppo",
+        "isaac-lab"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:angle_to_acro",
+      "type": "function",
+      "name": "angle_to_acro",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        145,
+        150
+      ],
+      "summary": "Converts angle-style torque actions to clamped acro body-rate commands matching the first-substep rate-loop torque.",
+      "tags": [
+        "action-conversion",
+        "acro-control",
+        "physics-bridge"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:teacher_style",
+      "type": "function",
+      "name": "teacher_style",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        181,
+        194
+      ],
+      "summary": "Inspects saved checkpoint action_low/action_high tensors to classify a frozen policy checkpoint as acro or angle.",
+      "tags": [
+        "checkpoint-inspection",
+        "teacher-policy",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:make_policy_teacher",
+      "type": "function",
+      "name": "make_policy_teacher",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        197,
+        203
+      ],
+      "summary": "Instantiates either AcroTeacher or AngleTeacher based on the checkpoint bounds detected by teacher_style.",
+      "tags": [
+        "factory",
+        "teacher-policy",
+        "acro-control"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:validate_teacher_args",
+      "type": "function",
+      "name": "validate_teacher_args",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        206,
+        211
+      ],
+      "summary": "Rejects --teacher policy without --teacher-checkpoint before Isaac Lab initialization.",
+      "tags": [
+        "cli-validation",
+        "error-handling",
+        "startup-check"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:reset_teacher",
+      "type": "function",
+      "name": "reset_teacher",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        214,
+        217
+      ],
+      "summary": "Resets per-episode integrator state on stateful PID teachers for terminated environment IDs.",
+      "tags": [
+        "teacher-reset",
+        "pid-teacher",
+        "episode-lifecycle"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:controller_action",
+      "type": "function",
+      "name": "controller_action",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        220,
+        224
+      ],
+      "summary": "Computes the handoff carrot-chase scripted controller action converted into clamped acro rate commands.",
+      "tags": [
+        "handoff-stage",
+        "carrot-controller",
+        "acro-control"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:collect_rollout",
+      "type": "function",
+      "name": "collect_rollout",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        230,
+        291
+      ],
+      "summary": "Collects an on-policy Isaac rollout chunk with optional DAgger teacher action mixing and returns PPO batch tensors and episode stats.",
+      "tags": [
+        "rollout-collection",
+        "dagger",
+        "isaac-lab"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:install_stagger",
+      "type": "function",
+      "name": "install_stagger",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        294,
+        318
+      ],
+      "summary": "Wraps environment resets to stagger initial episode lengths across environments and desynchronize episode terminations.",
+      "tags": [
+        "env-wrapper",
+        "episode-staggering",
+        "reset-hook"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:reset_and_desync",
+      "type": "function",
+      "name": "reset_and_desync",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        321,
+        350
+      ],
+      "summary": "Performs a full post-eval environment reset while preserving staggered episode clocks and resetting teacher/handoff state.",
+      "tags": [
+        "reset-hook",
+        "desynchronization",
+        "isaac-lab"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:bc_train",
+      "type": "function",
+      "name": "bc_train",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        379,
+        394
+      ],
+      "summary": "Trains an actor policy for a fixed number of minibatches on MSE between tanh(mean) and aggregated DaggerBuffer labels.",
+      "tags": [
+        "behavior-cloning",
+        "dagger",
+        "optimization"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:isaac_eval",
+      "type": "function",
+      "name": "isaac_eval",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        400,
+        570
+      ],
+      "summary": "Evaluates the acro policy or teacher deterministically or noisily across parallel Isaac environments and distance buckets.",
+      "tags": [
+        "evaluation",
+        "isaac-lab",
+        "distance-buckets"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:plot_summary",
+      "type": "function",
+      "name": "plot_summary",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        575,
+        606
+      ],
+      "summary": "Generates a multi-panel PNG training summary showing eval outcomes, tilt-failure rate, return, and policy std over chunks.",
+      "tags": [
+        "plotting",
+        "visualization",
+        "training-metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:load_student",
+      "type": "function",
+      "name": "load_student",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        611,
+        672
+      ],
+      "summary": "Initializes an RTLActorCritic or ActorCritic student policy from a BC/PPO checkpoint or teacher architecture and widens inputs if needed.",
+      "tags": [
+        "model-loader",
+        "student-policy",
+        "checkpoint"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:build_parser",
+      "type": "function",
+      "name": "build_parser",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        677,
+        826
+      ],
+      "summary": "Builds the argparse CLI parser configuring acro training rewards, curriculum buckets, teacher distillation, and runner options.",
+      "tags": [
+        "cli-parser",
+        "configuration",
+        "acro-trainer"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:run",
+      "type": "function",
+      "name": "run",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        829,
+        1281
+      ],
+      "summary": "Executes the full acro DAgger-BC and PPO+distillation training loop with evaluation, checkpointing, and summary plotting.",
+      "tags": [
+        "training-loop",
+        "dagger",
+        "ppo"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/acro_rtl_train_isaac.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        1284,
+        1317
+      ],
+      "summary": "CLI entry point parsing arguments, launching Isaac Lab SimulationApp, configuring the acro environment, and invoking run().",
+      "tags": [
+        "entry-point",
+        "isaac-lab",
+        "cli-runner"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/acro_rtl_train_isaac.py:AngleTeacher",
+      "type": "class",
+      "name": "AngleTeacher",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        42,
+        82
+      ],
+      "summary": "Wraps a frozen angle-style ActorCritic policy and converts its torque commands into equivalent first-substep acro body-rate labels.",
+      "tags": [
+        "teacher-policy",
+        "angle-to-acro",
+        "dagger"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/acro_rtl_train_isaac.py:AcroTeacher",
+      "type": "class",
+      "name": "AcroTeacher",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        85,
+        116
+      ],
+      "summary": "Wraps a frozen acro-style ActorCritic policy matching environment rate bounds to supply direct DAgger supervision labels.",
+      "tags": [
+        "teacher-policy",
+        "acro-control",
+        "dagger"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/acro_rtl_train_isaac.py:LosTeacher",
+      "type": "class",
+      "name": "LosTeacher",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        119,
+        142
+      ],
+      "summary": "Adapts the angle trainer's line-of-sight braking controller into an acro-rate teacher via angle_to_acro.",
+      "tags": [
+        "teacher-policy",
+        "line-of-sight",
+        "acro-control"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/acro_rtl_train_isaac.py:PidAcroTeacher",
+      "type": "class",
+      "name": "PidAcroTeacher",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        153,
+        178
+      ],
+      "summary": "Wraps the batched per-distance PID teacher and converts its angle-style outputs into clamped acro body-rate labels.",
+      "tags": [
+        "pid-teacher",
+        "acro-control",
+        "dagger"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/acro_rtl_train_isaac.py:DaggerBuffer",
+      "type": "class",
+      "name": "DaggerBuffer",
+      "filePath": "app/training/acro_rtl_train_isaac.py",
+      "lineRange": [
+        353,
+        376
+      ],
+      "summary": "Reservoir-capped replay buffer aggregating (observation, teacher_label) pairs across DAgger behavior cloning rounds.",
+      "tags": [
+        "dagger",
+        "replay-buffer",
+        "data-structure"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "file",
+      "name": "angle_rtl_train_isaac.py",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "summary": "Trains an angle-style RTL handoff policy in Isaac Lab using PPO, teacher distillation, curriculum distance buckets, and controller-to-policy handoff staging.",
+      "tags": [
+        "angle-control",
+        "rtl-handoff",
+        "ppo",
+        "isaac-lab"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:set_initial_std",
+      "type": "function",
+      "name": "set_initial_std",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        75,
+        82
+      ],
+      "summary": "Sets actor_log_std parameter values to match a requested initial action standard deviation clamped within model bounds.",
+      "tags": [
+        "initialization",
+        "exploration",
+        "policy-std"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:log_prob_raw",
+      "type": "function",
+      "name": "log_prob_raw",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        85,
+        91
+      ],
+      "summary": "Computes Gaussian log-probability with tanh and affine rescaling Jacobian correction matching ActorCritic.get_action_and_value.",
+      "tags": [
+        "probability-density",
+        "tanh-squash",
+        "ppo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:gaussian_entropy",
+      "type": "function",
+      "name": "gaussian_entropy",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        94,
+        95
+      ],
+      "summary": "Computes differential entropy of a diagonal Gaussian policy from its standard deviation tensor.",
+      "tags": [
+        "entropy",
+        "regularization",
+        "ppo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:make_los_label",
+      "type": "function",
+      "name": "make_los_label",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        142,
+        183
+      ],
+      "summary": "Creates a braking-limited line-of-sight velocity-tracking teacher callable returning normalized angle-style action labels.",
+      "tags": [
+        "line-of-sight",
+        "teacher-policy",
+        "velocity-control"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:install_handoff_stage",
+      "type": "function",
+      "name": "install_handoff_stage",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        192,
+        426
+      ],
+      "summary": "Wraps environment resets and steps to simulate a mid-flight controller-to-policy handoff with carrot-chase prefixes and spawn staging.",
+      "tags": [
+        "handoff-stage",
+        "env-wrapper",
+        "curriculum"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:isaac_eval",
+      "type": "function",
+      "name": "isaac_eval",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        435,
+        594
+      ],
+      "summary": "Runs deterministic evaluation of a policy, custom actor callable, or PID baseline across parallel Isaac environments.",
+      "tags": [
+        "evaluation",
+        "isaac-lab",
+        "pid-baseline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:collect_rollout",
+      "type": "function",
+      "name": "collect_rollout",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        600,
+        679
+      ],
+      "summary": "Collects an on-policy Isaac rollout chunk with optional anchor-teacher action mixing and per-step distillation targets.",
+      "tags": [
+        "rollout-collection",
+        "isaac-lab",
+        "distillation"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:explained_variance",
+      "type": "function",
+      "name": "explained_variance",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        682,
+        684
+      ],
+      "summary": "Computes explained variance R^2 between value predictions and empirical returns for critic diagnostics.",
+      "tags": [
+        "diagnostics",
+        "value-function",
+        "metric"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:ppo_distill_update",
+      "type": "function",
+      "name": "ppo_distill_update",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        687,
+        763
+      ],
+      "summary": "Updates actor and critic networks using clipped PPO, GAE, KL early stopping, and speed-weighted teacher distillation loss.",
+      "tags": [
+        "ppo",
+        "distillation",
+        "optimization"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:teacher_weight",
+      "type": "function",
+      "name": "teacher_weight",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        766,
+        772
+      ],
+      "summary": "Computes speed-dependent distillation weights in [0, 1] that fade teacher supervision as drone velocity approaches fade_speed.",
+      "tags": [
+        "distillation",
+        "weighting",
+        "curriculum"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:teacher_agreement",
+      "type": "function",
+      "name": "teacher_agreement",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        776,
+        793
+      ],
+      "summary": "Measures mean-squared error and mean absolute error between deterministic student outputs and teacher labels.",
+      "tags": [
+        "diagnostics",
+        "distillation",
+        "agreement-metric"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:phase_of",
+      "type": "function",
+      "name": "phase_of",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        798,
+        805
+      ],
+      "summary": "Maps the current training chunk index to the active schedule phase (settle, critic_warmup, head_only, or full).",
+      "tags": [
+        "training-schedule",
+        "phase-machine",
+        "state-helper"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:apply_phase",
+      "type": "function",
+      "name": "apply_phase",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        808,
+        818
+      ],
+      "summary": "Enables or freezes actor and critic parameter gradients on an RTLActorCritic model according to the active training phase.",
+      "tags": [
+        "gradient-control",
+        "training-schedule",
+        "freezing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:cosine_factor",
+      "type": "function",
+      "name": "cosine_factor",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        821,
+        822
+      ],
+      "summary": "Computes a cosine decay multiplier from 1.0 down to min_ratio over progress in [0, 1].",
+      "tags": [
+        "scheduler",
+        "cosine-decay",
+        "math-helper"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:distill_scheduled",
+      "type": "function",
+      "name": "distill_scheduled",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        825,
+        826
+      ],
+      "summary": "Linearly anneals the distillation coefficient from start to end across decay_chunks iterations.",
+      "tags": [
+        "scheduler",
+        "distillation",
+        "annealing"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:_py",
+      "type": "function",
+      "name": "_py",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        831,
+        836
+      ],
+      "summary": "Converts numpy or torch scalars into native Python primitives for CSV and JSON serialization.",
+      "tags": [
+        "serialization",
+        "type-conversion",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:plot_summary",
+      "type": "function",
+      "name": "plot_summary",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        875,
+        927
+      ],
+      "summary": "Plots eval success, distance, critic explained variance, PPO losses, and std trajectories to a multi-panel PNG.",
+      "tags": [
+        "plotting",
+        "visualization",
+        "training-metrics"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:build_parser",
+      "type": "function",
+      "name": "build_parser",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        932,
+        1138
+      ],
+      "summary": "Builds the CLI argument parser for angle RTL training, reward overrides, handoff staging, distillation, and threat modeling.",
+      "tags": [
+        "cli-parser",
+        "configuration",
+        "angle-trainer"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:resolve_teacher",
+      "type": "function",
+      "name": "resolve_teacher",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1141,
+        1143
+      ],
+      "summary": "Returns the explicitly configured teacher mode without implicit fallbacks.",
+      "tags": [
+        "configuration",
+        "teacher-policy",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:load_anchor",
+      "type": "function",
+      "name": "load_anchor",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1146,
+        1183
+      ],
+      "summary": "Loads a frozen checkpoint or LOS teacher callable returning normalized labels in [-1, 1] for distillation.",
+      "tags": [
+        "teacher-policy",
+        "distillation",
+        "model-loader"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:load_student",
+      "type": "function",
+      "name": "load_student",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1186,
+        1209
+      ],
+      "summary": "Builds the RTLActorCritic student network and optionally initializes actor weights from a BC or PPO checkpoint.",
+      "tags": [
+        "model-loader",
+        "student-policy",
+        "checkpoint"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:apply_bucket_clock",
+      "type": "function",
+      "name": "apply_bucket_clock",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1220,
+        1230
+      ],
+      "summary": "Enables per-episode distance-scaled time-bonus budgets in reward overrides when distance buckets are active.",
+      "tags": [
+        "curriculum",
+        "time-budget",
+        "reward-config"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:apply_hit_radius",
+      "type": "function",
+      "name": "apply_hit_radius",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1233,
+        1243
+      ],
+      "summary": "Maps the --hit-radius CLI argument to the active reward's native threshold field while respecting explicit --reward-json values.",
+      "tags": [
+        "reward-config",
+        "cli-override",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:configure_env",
+      "type": "function",
+      "name": "configure_env",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1246,
+        1336
+      ],
+      "summary": "Applies reward selection, threat setup, observation mode, curriculum buckets, and handoff wrappers to an Isaac environment.",
+      "tags": [
+        "env-setup",
+        "isaac-lab",
+        "configuration"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:run",
+      "type": "function",
+      "name": "run",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1339,
+        1706
+      ],
+      "summary": "Executes phased angle-control PPO and distillation training with periodic evals, checkpointing, and summary plotting.",
+      "tags": [
+        "training-loop",
+        "ppo",
+        "distillation"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:steps_str",
+      "type": "function",
+      "name": "steps_str",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1709,
+        1710
+      ],
+      "summary": "Formats throughput in steps per second as a compact k/M human-readable string.",
+      "tags": [
+        "formatting",
+        "logging",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:make_env_cfg",
+      "type": "function",
+      "name": "make_env_cfg",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1713,
+        1730
+      ],
+      "summary": "Constructs the Isaac environment configuration with threat slots, observation layout, and zone timers shared by training and evaluation.",
+      "tags": [
+        "env-config",
+        "isaac-lab",
+        "factory"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/angle_rtl_train_isaac.py:main",
+      "type": "function",
+      "name": "main",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        1733,
+        1769
+      ],
+      "summary": "CLI entry point parsing arguments, booting Isaac Lab SimulationApp, building and configuring the angle environment, and running training.",
+      "tags": [
+        "entry-point",
+        "isaac-lab",
+        "cli-runner"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/angle_rtl_train_isaac.py:RTLActorCritic",
+      "type": "class",
+      "name": "RTLActorCritic",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        37,
+        72
+      ],
+      "summary": "Extends ActorCritic with a dedicated critic MLP so value updates do not perturb shared actor trunk features.",
+      "tags": [
+        "actor-critic",
+        "neural-network",
+        "separate-critic"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/angle_rtl_train_isaac.py:PidTeacher",
+      "type": "class",
+      "name": "PidTeacher",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        102,
+        139
+      ],
+      "summary": "Batched stateful PID teacher selecting per-distance gains via vectorized table lookup to generate normalized DAgger action labels.",
+      "tags": [
+        "pid-teacher",
+        "vectorized-control",
+        "dagger"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "class:app/training/angle_rtl_train_isaac.py:RunLog",
+      "type": "class",
+      "name": "RunLog",
+      "filePath": "app/training/angle_rtl_train_isaac.py",
+      "lineRange": [
+        839,
+        872
+      ],
+      "summary": "Accumulates training metrics in memory and rewrites a CSV log dynamically expanding columns for phase-specific metrics.",
+      "tags": [
+        "logging",
+        "csv-writer",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/base_training_isaac.py",
+      "type": "file",
+      "name": "base_training_isaac.py",
+      "filePath": "app/training/base_training_isaac.py",
+      "summary": "Orchestrates fixed-range Isaac Lab training stages combining PID imitation, critic warmup, PPO updates, soft checkpoint resets, diagnostics, and ONNX/MLflow export.",
+      "tags": [
+        "isaac-lab",
+        "ppo",
+        "imitation-learning",
+        "training-pipeline"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:training_progress_at",
+      "type": "function",
+      "name": "training_progress_at",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        71,
+        73
+      ],
+      "summary": "Computes normalized [0, 1] progress across the post-warmup PPO stage.",
+      "tags": [
+        "scheduler",
+        "progress-tracking",
+        "ppo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:scheduled_lr",
+      "type": "function",
+      "name": "scheduled_lr",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        76,
+        81
+      ],
+      "summary": "Maintains a flat base learning rate during critic warmup and decays via cosine_lr afterward.",
+      "tags": [
+        "learning-rate",
+        "scheduler",
+        "cosine-decay"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:entropy_coef_at",
+      "type": "function",
+      "name": "entropy_coef_at",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        84,
+        88
+      ],
+      "summary": "Linearly anneals the PPO entropy bonus coefficient from start to end after critic warmup.",
+      "tags": [
+        "entropy",
+        "scheduler",
+        "ppo"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:_select_pid_teacher_isaac",
+      "type": "function",
+      "name": "_select_pid_teacher_isaac",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        91,
+        92
+      ],
+      "summary": "Assigns distance-appropriate PID gains to a batched TorchPIDController for specified Isaac env IDs.",
+      "tags": [
+        "pid-teacher",
+        "gain-scheduling",
+        "isaac-lab"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:_read_kinematics",
+      "type": "function",
+      "name": "_read_kinematics",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        95,
+        103
+      ],
+      "summary": "Extracts local position, linear velocity, body angular velocity, Euler angles, and target position tensors from an Isaac environment.",
+      "tags": [
+        "kinematics",
+        "state-extraction",
+        "isaac-lab"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:_run_imitation_stage_isaac",
+      "type": "function",
+      "name": "_run_imitation_stage_isaac",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        144,
+        213
+      ],
+      "summary": "Collects on-policy student rollouts labeled by TorchPIDController and periodically retrains the policy with recency-weighted behavior cloning.",
+      "tags": [
+        "imitation-learning",
+        "dagger",
+        "behavior-cloning"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:_soft_reset_toward_checkpoint",
+      "type": "function",
+      "name": "_soft_reset_toward_checkpoint",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        216,
+        224
+      ],
+      "summary": "Blends model parameters toward a saved best checkpoint and resets optimizer state to recover from training collapse.",
+      "tags": [
+        "checkpoint-recovery",
+        "soft-reset",
+        "stability"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:_append_csv_row",
+      "type": "function",
+      "name": "_append_csv_row",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        227,
+        234
+      ],
+      "summary": "Appends a dictionary row to a CSV file, writing the header row automatically on creation.",
+      "tags": [
+        "logging",
+        "csv-writer",
+        "utility"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:_append_json_row",
+      "type": "function",
+      "name": "_append_json_row",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        240,
+        254
+      ],
+      "summary": "Appends metric values per run key into a shared JSON history file.",
+      "tags": [
+        "logging",
+        "json-writer",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/base_training_isaac.py:train",
+      "type": "function",
+      "name": "train",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        257,
+        600
+      ],
+      "summary": "Runs a full fixed-range Isaac training stage with PID imitation, PPO chunks, deterministic diagnostics, soft resets, ONNX export, and MLflow logging.",
+      "tags": [
+        "training-loop",
+        "isaac-lab",
+        "mlflow"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "class:app/training/base_training_isaac.py:PidResidualEnv",
+      "type": "class",
+      "name": "PidResidualEnv",
+      "filePath": "app/training/base_training_isaac.py",
+      "lineRange": [
+        106,
+        141
+      ],
+      "summary": "Environment wrapper that adds scaled policy residual actions on top of a live per-distance TorchPIDController baseline.",
+      "tags": [
+        "env-wrapper",
+        "residual-rl",
+        "pid-controller"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/config.py",
+      "type": "file",
+      "name": "config.py",
+      "filePath": "app/training/config.py",
+      "summary": "Centralizes shared PPO, imitation learning, schedule, and architecture hyperparameters for Isaac Lab trainers.",
+      "tags": [
+        "configuration",
+        "hyperparameters",
+        "ppo",
+        "imitation-learning"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/diagnostics.py",
+      "type": "file",
+      "name": "diagnostics.py",
+      "filePath": "app/training/diagnostics.py",
+      "summary": "Runs deterministic rollout diagnostics in the numpy drone environment to count episode outcomes and timing for trained models and PID teachers.",
+      "tags": [
+        "diagnostics",
+        "evaluation",
+        "rollout",
+        "pid-baseline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/diagnostics.py:_run_diagnostic_episodes",
+      "type": "function",
+      "name": "_run_diagnostic_episodes",
+      "filePath": "app/training/diagnostics.py",
+      "lineRange": [
+        8,
+        54
+      ],
+      "summary": "Executes deterministic rollout episodes on a numpy drone environment and aggregates termination counts, final distances, and hit times.",
+      "tags": [
+        "diagnostics",
+        "rollout",
+        "metrics"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/diagnostics.py:diagnose_with_model",
+      "type": "function",
+      "name": "diagnose_with_model",
+      "filePath": "app/training/diagnostics.py",
+      "lineRange": [
+        57,
+        78
+      ],
+      "summary": "Evaluates a trained ActorCritic policy (or PID+residual policy) deterministically across n_episodes diagnostic runs.",
+      "tags": [
+        "diagnostics",
+        "evaluation",
+        "actor-critic"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/diagnostics.py:diagnose_with_pid",
+      "type": "function",
+      "name": "diagnose_with_pid",
+      "filePath": "app/training/diagnostics.py",
+      "lineRange": [
+        81,
+        95
+      ],
+      "summary": "Evaluates the PID teacher baseline across diagnostic episodes to establish the reference performance ceiling.",
+      "tags": [
+        "diagnostics",
+        "pid-baseline",
+        "evaluation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:app/training/distance_buckets.py",
+      "type": "file",
+      "name": "distance_buckets.py",
+      "filePath": "app/training/distance_buckets.py",
+      "summary": "Parses weighted --buckets curriculum strings, formats bucket summaries, and computes distance-scaled time-bonus budgets.",
+      "tags": [
+        "curriculum",
+        "distance-buckets",
+        "time-budget",
+        "utility"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "function",
+      "name": "parse_buckets",
+      "filePath": "app/training/distance_buckets.py",
+      "lineRange": [
+        19,
+        49
+      ],
+      "summary": "Parses a comma-separated 'lo-hi:weight' curriculum specification into validated (lo, hi, weight) tuples or returns None when disabled.",
+      "tags": [
+        "parsing",
+        "curriculum",
+        "validation"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/distance_buckets.py:describe_buckets",
+      "type": "function",
+      "name": "describe_buckets",
+      "filePath": "app/training/distance_buckets.py",
+      "lineRange": [
+        52,
+        55
+      ],
+      "summary": "Formats parsed distance buckets into a one-line percentage breakdown string for training logs.",
+      "tags": [
+        "formatting",
+        "curriculum",
+        "logging"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "function:app/training/distance_buckets.py:time_bonus_budget_s",
+      "type": "function",
+      "name": "time_bonus_budget_s",
+      "filePath": "app/training/distance_buckets.py",
+      "lineRange": [
+        58,
+        67
+      ],
+      "summary": "Calculates a per-episode time-bonus clock as distance / speed clamped to [min_s, max_s], or None if speed <= 0.",
+      "tags": [
+        "time-budget",
+        "curriculum",
+        "reward-helper"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "file:app/control/pretrain_bc.py",
+      "target": "function:app/control/pretrain_bc.py:pretrain_behavior_cloning",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/export_onnx.py",
+      "target": "function:app/guidance/export_onnx.py:infer_architecture",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/export_onnx.py",
+      "target": "function:app/guidance/export_onnx.py:build_model_from_state_dict",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/export_onnx.py",
+      "target": "function:app/guidance/export_onnx.py:export_onnx_model",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/export_onnx.py",
+      "target": "function:app/guidance/export_onnx.py:export_onnx_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/mlflow_utils.py",
+      "target": "function:app/guidance/mlflow_utils.py:start_run",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/mlflow_utils.py",
+      "target": "function:app/guidance/mlflow_utils.py:log_params_safe",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/mlflow_utils.py",
+      "target": "function:app/guidance/mlflow_utils.py:log_metrics_safe",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:cosine_lr",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:compute_gae",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:ppo_update",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:ppo_train",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:vec_ppo_train",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:warmup_critic",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:evaluate",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:adaptive_kl_lr_step",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:isaac_ppo_train",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "function:app/guidance/train.py:isaac_warmup_critic",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "class:app/guidance/train.py:RolloutBuffer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/utils.py",
+      "target": "function:app/guidance/utils.py:compute_grade",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/guidance/utils.py",
+      "target": "function:app/guidance/utils.py:calc_drone_state",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:_choices",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_teacher_choices_are_none_policy_los_pid",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_auto_checkpoint_and_acro_modes_are_gone",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_policy_mode_detects_the_style_from_the_checkpoint_bounds",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_policy_mode_needs_a_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_pid_teacher_exists_and_converts_to_acro_units",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_acro_profile_uses_the_unified_policy_mode",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:_env",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_teacher_style_reads_the_checkpoint_bounds",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_teacher_style_assumes_angle_when_the_file_stores_no_bounds",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "function:app/test/test_acro_teacher_flags.py:test_validate_teacher_args_rejects_policy_without_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:_args",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_flag_exists_and_defaults_to_none",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_maps_to_each_rewards_own_key",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_reward_json_wins_over_the_flag",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_other_json_keys_are_kept",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_non_positive_radius_is_rejected",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_the_mapped_keys_are_real_config_fields",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "function:app/test/test_angle_hit_radius.py:test_legacy_plot_no_longer_requires_hit_threshold",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_distance_buckets.py",
+      "target": "function:app/test/test_distance_buckets.py:test_default_buckets_parse_to_three_ranges",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_distance_buckets.py",
+      "target": "function:app/test/test_distance_buckets.py:test_parse_buckets_accepts_optional_weights_and_whitespace",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_distance_buckets.py",
+      "target": "function:app/test/test_distance_buckets.py:test_parse_buckets_rejects_bad_items",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_distance_buckets.py",
+      "target": "function:app/test/test_distance_buckets.py:test_describe_buckets_normalises_weights",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_distance_buckets.py",
+      "target": "function:app/test/test_distance_buckets.py:test_time_bonus_budget_follows_distance_and_clamps",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_widen_checkpoint.py",
+      "target": "function:app/test/test_widen_checkpoint.py:test_narrow_checkpoint_loads_into_wider_model",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/test/test_widen_checkpoint.py",
+      "target": "function:app/test/test_widen_checkpoint.py:test_wider_checkpoint_into_narrower_model_is_refused",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:angle_to_acro",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:teacher_style",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:make_policy_teacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:validate_teacher_args",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:reset_teacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:controller_action",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:collect_rollout",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:install_stagger",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:reset_and_desync",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:bc_train",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:isaac_eval",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:plot_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:load_student",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:build_parser",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:run",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "function:app/training/acro_rtl_train_isaac.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "class:app/training/acro_rtl_train_isaac.py:AngleTeacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "class:app/training/acro_rtl_train_isaac.py:AcroTeacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "class:app/training/acro_rtl_train_isaac.py:LosTeacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "class:app/training/acro_rtl_train_isaac.py:PidAcroTeacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "class:app/training/acro_rtl_train_isaac.py:DaggerBuffer",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:set_initial_std",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:log_prob_raw",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:gaussian_entropy",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:make_los_label",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:install_handoff_stage",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:isaac_eval",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:collect_rollout",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:explained_variance",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:ppo_distill_update",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:teacher_weight",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:teacher_agreement",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:phase_of",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_phase",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:cosine_factor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:distill_scheduled",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:_py",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:plot_summary",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:build_parser",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:resolve_teacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:load_anchor",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:load_student",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_bucket_clock",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_hit_radius",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:configure_env",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:run",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:steps_str",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:make_env_cfg",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "function:app/training/angle_rtl_train_isaac.py:main",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "class:app/training/angle_rtl_train_isaac.py:RTLActorCritic",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "class:app/training/angle_rtl_train_isaac.py:PidTeacher",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "class:app/training/angle_rtl_train_isaac.py:RunLog",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:training_progress_at",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:scheduled_lr",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:entropy_coef_at",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:_select_pid_teacher_isaac",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:_read_kinematics",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:_run_imitation_stage_isaac",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:_soft_reset_toward_checkpoint",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:_append_csv_row",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:_append_json_row",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "function:app/training/base_training_isaac.py:train",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "class:app/training/base_training_isaac.py:PidResidualEnv",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/diagnostics.py",
+      "target": "function:app/training/diagnostics.py:_run_diagnostic_episodes",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/diagnostics.py",
+      "target": "function:app/training/diagnostics.py:diagnose_with_model",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/diagnostics.py",
+      "target": "function:app/training/diagnostics.py:diagnose_with_pid",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/distance_buckets.py",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/distance_buckets.py",
+      "target": "function:app/training/distance_buckets.py:describe_buckets",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/training/distance_buckets.py",
+      "target": "function:app/training/distance_buckets.py:time_bonus_budget_s",
+      "type": "contains",
+      "direction": "forward",
+      "weight": 1.0
+    },
+    {
+      "source": "file:app/control/pretrain_bc.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/guidance/export_onnx.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "file:app/training/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "file:app/training/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_acro_teacher_flags.py",
+      "target": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "file:app/training/__init__.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_angle_hit_radius.py",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_distance_buckets.py",
+      "target": "file:app/training/distance_buckets.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/test/test_widen_checkpoint.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "file:app/training/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "file:app/training/distance_buckets.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/control/los.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/control/tilt.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/environmental/base_drone_env.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/training/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/training/distance_buckets.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/control/pretrain_bc.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/control/step_budget.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/control/torch_pid.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/environmental/base_drone_env.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/guidance/export_onnx.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/guidance/mlflow_utils.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/guidance/plotting.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/guidance/utils.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/reward_functions/rewards.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/training/config.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/training/diagnostics.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/base_training_isaac.py",
+      "target": "file:app/training/eval_matrix.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/config.py",
+      "target": "file:app/reward_functions/rewards.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "file:app/training/diagnostics.py",
+      "target": "file:app/guidance/train.py",
+      "type": "imports",
+      "direction": "forward",
+      "weight": 0.7
+    },
+    {
+      "source": "class:app/training/angle_rtl_train_isaac.py:RTLActorCritic",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "inherits",
+      "direction": "forward",
+      "weight": 0.9
+    },
+    {
+      "source": "file:app/training/acro_rtl_train_isaac.py",
+      "target": "file:app/test/test_acro_teacher_flags.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/test/test_angle_hit_radius.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/training/distance_buckets.py",
+      "target": "file:app/test/test_distance_buckets.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/guidance/train.py",
+      "target": "file:app/test/test_widen_checkpoint.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/training/angle_rtl_train_isaac.py",
+      "target": "file:app/test/test_angle_buckets.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:app/training/distance_buckets.py",
+      "target": "file:app/test/test_angle_buckets.py",
+      "type": "tested_by",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "function:app/guidance/export_onnx.py:build_model_from_state_dict",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_acro_teacher_flags.py:test_teacher_style_reads_the_checkpoint_bounds",
+      "target": "function:app/training/acro_rtl_train_isaac.py:teacher_style",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_acro_teacher_flags.py:test_teacher_style_assumes_angle_when_the_file_stores_no_bounds",
+      "target": "function:app/training/acro_rtl_train_isaac.py:teacher_style",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_acro_teacher_flags.py:test_validate_teacher_args_rejects_policy_without_checkpoint",
+      "target": "function:app/training/acro_rtl_train_isaac.py:validate_teacher_args",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_angle_hit_radius.py:test_flag_exists_and_defaults_to_none",
+      "target": "function:app/training/angle_rtl_train_isaac.py:build_parser",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_angle_hit_radius.py:test_maps_to_each_rewards_own_key",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_hit_radius",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_angle_hit_radius.py:test_reward_json_wins_over_the_flag",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_hit_radius",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_angle_hit_radius.py:test_other_json_keys_are_kept",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_hit_radius",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_angle_hit_radius.py:test_non_positive_radius_is_rejected",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_hit_radius",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_distance_buckets.py:test_default_buckets_parse_to_three_ranges",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_distance_buckets.py:test_parse_buckets_accepts_optional_weights_and_whitespace",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_distance_buckets.py:test_parse_buckets_rejects_bad_items",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_distance_buckets.py:test_describe_buckets_normalises_weights",
+      "target": "function:app/training/distance_buckets.py:describe_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_distance_buckets.py:test_time_bonus_budget_follows_distance_and_clamps",
+      "target": "function:app/training/distance_buckets.py:time_bonus_budget_s",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_widen_checkpoint.py:test_narrow_checkpoint_loads_into_wider_model",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_widen_checkpoint.py:test_narrow_checkpoint_loads_into_wider_model",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_widen_checkpoint.py:test_wider_checkpoint_into_narrower_model_is_refused",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/test/test_widen_checkpoint.py:test_wider_checkpoint_into_narrower_model_is_refused",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:AngleTeacher",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:AngleTeacher",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:AcroTeacher",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:AcroTeacher",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:LosTeacher",
+      "target": "class:app/training/angle_rtl_train_isaac.py:PidTeacher",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:LosTeacher",
+      "target": "function:app/training/angle_rtl_train_isaac.py:make_los_label",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/acro_rtl_train_isaac.py:PidAcroTeacher",
+      "target": "class:app/training/angle_rtl_train_isaac.py:PidTeacher",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:collect_rollout",
+      "target": "function:app/training/angle_rtl_train_isaac.py:log_prob_raw",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:load_student",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:load_student",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:load_student",
+      "target": "class:app/training/angle_rtl_train_isaac.py:RTLActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "class:app/training/angle_rtl_train_isaac.py:RunLog",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:_py",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:apply_phase",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:cosine_factor",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:distill_scheduled",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:install_handoff_stage",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:phase_of",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:ppo_distill_update",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:set_initial_std",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:steps_str",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/angle_rtl_train_isaac.py:teacher_agreement",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:run",
+      "target": "function:app/training/distance_buckets.py:describe_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/acro_rtl_train_isaac.py:main",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:make_los_label",
+      "target": "function:app/control/los.py:velocity_to_action",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:install_handoff_stage",
+      "target": "function:app/control/tilt.py:tilt_cone_torch",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:ppo_distill_update",
+      "target": "function:app/guidance/train.py:compute_gae",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:load_anchor",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:load_anchor",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:load_student",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:load_student",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:configure_env",
+      "target": "function:app/training/distance_buckets.py:describe_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:configure_env",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:run",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/angle_rtl_train_isaac.py:main",
+      "target": "function:app/training/distance_buckets.py:parse_buckets",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:scheduled_lr",
+      "target": "function:app/guidance/train.py:cosine_lr",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:_select_pid_teacher_isaac",
+      "target": "function:app/control/torch_pid.py:assign_gains_by_distance",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "class:app/training/base_training_isaac.py:PidResidualEnv",
+      "target": "class:app/control/torch_pid.py:TorchPIDController",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:_run_imitation_stage_isaac",
+      "target": "function:app/control/pretrain_bc.py:pretrain_behavior_cloning",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:_run_imitation_stage_isaac",
+      "target": "class:app/control/torch_pid.py:TorchPIDController",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/control/step_budget.py:steps_for_dist",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "class:app/environmental/base_drone_env.py:BaseDroneEnv",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/export_onnx.py:export_onnx_model",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/mlflow_utils.py:log_metrics_safe",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/mlflow_utils.py:log_params_safe",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/mlflow_utils.py:start_run",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/plotting.py:plot_grad_norm",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/plotting.py:plot_grad_norm_3d",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/plotting.py:plot_training_run",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "class:app/guidance/train.py:ActorCritic",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/train.py:isaac_ppo_train",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/train.py:load_bc_checkpoint",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/guidance/utils.py:compute_grade",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/training/diagnostics.py:diagnose_with_model",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/training/diagnostics.py:diagnose_with_pid",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    },
+    {
+      "source": "function:app/training/base_training_isaac.py:train",
+      "target": "function:app/training/eval_matrix.py:build_uniform_omni_eval_pairs",
+      "type": "calls",
+      "direction": "forward",
+      "weight": 0.8
+    }
+  ]
+}
