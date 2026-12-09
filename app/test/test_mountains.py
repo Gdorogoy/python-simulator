@@ -10,6 +10,7 @@ from app.datagen.config import DatagenConfig
 from app.datagen.generate import (
     MIN_CROP_CONTAINMENT,
     _plan_clip_trajectory,
+    has_terrain_los,
     sample_clip_spec,
     stream_clip_to_disk,
 )
@@ -97,6 +98,9 @@ def test_mountains_valley_to_peak_crop_containment_at_30fps(terrain):
             if (ir_tile.ox <= u < ir_tile.ox + ir_tile.crop_px) and (ir_tile.oy <= v < ir_tile.oy + ir_tile.crop_px):
                 in_count += 1
     assert (in_count / n_frames) >= MIN_CROP_CONTAINMENT
+    # Camera must have unobstructed terrain line-of-sight to the drone at start, mid, and end
+    for fi in (0, n_frames // 2, n_frames - 1):
+        assert has_terrain_los(terrain, ptz.cam_xyz, xyz[fi], clearance_m=2.0)
 
 
 def test_synthetic_backend_renders_and_clears_mountains(terrain):

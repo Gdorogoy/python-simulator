@@ -39,11 +39,11 @@ def test_tier1_wide_sector_and_tier2_zoomed_optics():
     assert np.degrees(ir1.fov_x_rad) == pytest.approx(SECTOR_HFOV_DEG, abs=1e-4)
     assert 2.0 * SECTOR_DEPTH_M * np.tan(0.5 * eo1.fov_x_rad) == pytest.approx(SECTOR_WIDTH_M, rel=1e-4)
 
-    # Tier 2: 8x more zoomed in than Tier 1 for 2-5 km long-range targets (narrower FOV, longer focal)
-    assert eo2.focal_mm == pytest.approx(8.0 * eo1.focal_mm, rel=1e-4)
-    assert ir2.focal_mm == pytest.approx(8.0 * ir1.focal_mm, rel=1e-4)
+    # Tier 2: 25x more zoomed in than Tier 1 for 300-5000 m confirmation (narrow 2.29 deg HFOV)
+    assert eo2.focal_mm == pytest.approx(25.0 * eo1.focal_mm, rel=1e-4)
+    assert ir2.focal_mm == pytest.approx(25.0 * ir1.focal_mm, rel=1e-4)
     assert np.degrees(eo2.fov_x_rad) == pytest.approx(np.degrees(ir2.fov_x_rad), abs=1e-3)
-    assert np.degrees(eo2.fov_x_rad) < 10.0
+    assert np.degrees(eo2.fov_x_rad) < 3.0
 
 
 def test_fixed_sector_camera_spawns_off_center_and_respects_1000m_ceiling(terrain):
@@ -90,10 +90,12 @@ def test_stream_clip_to_disk_writes_both_full_wide_and_cropped_outputs(terrain, 
 
     assert len(list((clip_dir / "labels").glob("frame_*.txt"))) == 10
     assert len(list((clip_dir / "labels_full").glob("frame_*.txt"))) == 10
+    assert len(list((clip_dir / "labels_eo_full").glob("frame_*.txt"))) == 10
+    assert (clip_dir / "labels_eo.npz").exists()
     assert res.in_crop_ratio >= 0.75
 
     meta = json.loads((clip_dir / "metadata.json").read_text(encoding="utf-8"))
     assert meta["sector_box_m"] == [5000.0, 5000.0, 1000.0]
-    assert meta["camera_hfov_deg"] == pytest.approx(7.15, abs=0.05)
-    assert meta["bucket_m"] == [300.0, 800.0]
+    assert meta["camera_hfov_deg"] == pytest.approx(2.29, abs=0.05)
+    assert tuple(meta["bucket_m"]) == (300.0, 800.0)
     assert meta["videos"] == ["regular_full.mp4", "eo_full.mp4", "ir.mp4"]

@@ -1,0 +1,94 @@
+site:
+  name: "Alpha Sector Base"
+  origin_enu: [0.0, 0.0, 0.0]
+  defense_rings_m: [150, 350, 600]
+  terrain_size_m: 1600
+
+base:
+  id: "base-01"
+  label: "HQ Command"
+  pos: [0.0, 0.0, 0.0]
+  tower_height_m: 18.0
+
+cameras:
+  - id: "cam-t1-w"
+    label: "T1-WEST Wide"
+    tier: "tier1"
+    station: "WEST-TOWER"
+    pos: [-75.0, 110.0, 16.0]
+    yaw_deg: 90.0
+    pitch_deg: 6.0
+    fov_deg: 53.0
+    range_m: 900.0
+    sensor_type: "IR"
+    slew_mode: "manual"
+
+  - id: "cam-t1-e"
+    label: "T1-EAST Wide"
+    tier: "tier1"
+    station: "EAST-TOWER"
+    pos: [75.0, 110.0, 16.0]
+    yaw_deg: 90.0
+    pitch_deg: 6.0
+    fov_deg: 53.0
+    range_m: 900.0
+    sensor_type: "IR"
+    slew_mode: "manual"
+
+  - id: "cam-t2-w"
+    label: "T2-WEST PTZ"
+    tier: "tier2"
+    station: "WEST-TOWER"
+    pos: [-75.0, 110.0, 18.2]
+    yaw_deg: 90.0
+    pitch_deg: 6.0
+    fov_deg: 14.0
+    range_m: 1100.0
+    sensor_type: "EO"
+    slew_mode: "auto_track"
+
+  - id: "cam-t2-e"
+    label: "T2-EAST PTZ"
+    tier: "tier2"
+    station: "EAST-TOWER"
+    pos: [75.0, 110.0, 18.2]
+    yaw_deg: 90.0
+    pitch_deg: 6.0
+    fov_deg: 14.0
+    range_m: 1100.0
+    sensor_type: "EO"
+    slew_mode: "auto_track"
+
+drones:
+  - id: "drone-01"
+    label: "INTERCEPT-1"
+    role: "interceptor"
+    pad_pos: [22.0, 22.0, 0.5]
+    max_speed_mps: 38.0
+    fov_deg: 72.0
+    model: "acro_1000_1500_40ms"
+
+  - id: "drone-02"
+    label: "INTERCEPT-2"
+    role: "interceptor"
+    pad_pos: [-22.0, 22.0, 0.5]
+    max_speed_mps: 38.0
+    fov_deg: 72.0
+    model: "angle_1000_1500_non_evader"
+
+  - id: "drone-03"
+    label: "PATROL-3"
+    role: "patrol"
+    pad_pos: [0.0, -26.0, 0.5]
+    patrol_radius_m: 210.0
+    patrol_alt_m: 58.0
+    max_speed_mps: 22.0
+    fov_deg: 75.0
+    model: "handoff_v5_3_50m_18"
+
+demo:
+  auto_spawn_threats: true
+  auto_intercept: false
+  max_threats: 3
+  spawn_interval_s: 14.0
+  tick_hz: 20

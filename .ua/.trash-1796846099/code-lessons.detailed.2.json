@@ -1,0 +1,293 @@
+{
+  "app/training/angle_rtl_train_isaac.py": {
+    "overview": "Implements the Isaac Lab PPO trainer for angle-mode interception with teacher distillation (PID, frozen policy, or braking-limited LOS) and controller-to-policy handoff staging. Coordinates multi-phase training (`settle`, `critic_warmup`, `head_only`, `full`), DAgger-style teacher BC warmup, distance buckets, and evaluation/checkpointing.",
+    "tourOrder": 5,
+    "sections": [
+      {
+        "title": "RTLActorCritic & Action Density Helpers",
+        "lineRange": [37, 95],
+        "explanation": "`RTLActorCritic` subclasses `ActorCritic` with an independent `value_net` MLP so critic updates never interfere with the actor trunk, while `actor_state_dict()` exports plain `ActorCritic`-compatible weights. `set_initial_std()`, `log_prob_raw()`, and `gaussian_entropy()` handle bounded `tanh`-squashed Gaussian action densities and exploration tuning."
+      },
+      {
+        "title": "PidTeacher & LOS Braking Teacher",
+        "lineRange": [102, 183],
+        "explanation": "`PidTeacher` wraps `TorchPIDController` with vectorized per-start-distance gain table lookups to query DAgger-style PID labels on student-visited states. `make_los_label()` computes straight-line-of-sight braking velocity commands (`min(max_speed, sqrt(2*accel*dist))`, target-frame-adjusted for moving runners) and converts them to normalized actions via `velocity_to_action()`."
+      },
+      {
+        "title": "Controller-to-Policy Handoff Stage",
+        "lineRange": [192, 426],
+        "explanation": "`install_handoff_stage()` wraps `env._reset_idx`, adds `_refresh_handoff()`, `_handoff_snap_obs()`, and `_carrot_action()` so episodes start with a carrot-chase PID flying a trapezoidal speed profile to a sampled handoff distance before transferring control—with optional lateral velocity and tilt perturbations—to the RL policy."
+      },
+      {
+        "title": "Rollout Collection & PPO Distillation Update",
+        "lineRange": [599, 763],
+        "explanation": "`collect_rollout()` steps all GPU envs in lockstep, tracks `pm` masks so controller-flown prefix steps receive zero policy gradient, and collects teacher labels and timeout bootstraps. `ppo_distill_update()` computes GAE returns and optimizes clipped PPO plus teacher MSE distillation (`distill_coef`) and value loss across minibatches with KL early stopping."
+      },
+      {
+        "title": "Environment Configuration & Training Loop",
+        "lineRange": [1246, 1706],
+        "explanation": "`configure_env()` installs `rc` or `qv2` rewards, threat chasers, distance buckets, and the handoff stage. `run()` executes optional imitation and DAgger BC pretraining, schedules phased parameter unfreezing and learning rates, applies the eval-based teacher-anchor guard, logs metrics to CSV/JSON/MLflow, and saves `best.pt` and ONNX exports."
+      },
+      {
+        "title": "Env Config Builder & CLI Entrypoint",
+        "lineRange": [1713, 1769],
+        "explanation": "`make_env_cfg()` builds the `Isaac-Base-Drone-Direct-v0` config with `v1` or `v2` observation layouts, threat slots, and timer observations (shared with the web viewer's Isaac worker), while `main()` parses arguments, launches `AppLauncher`, runs training, and closes the simulation cleanly."
+      }
+    ]
+  },
+  "app/guidance/train.py": {
+    "overview": "Provides the shared PyTorch `ActorCritic` policy/value architecture, GAE advantage estimation, and PPO training loops used across single-env NumPy, vectorized NumPy, and Isaac Lab GPU environments. Also handles BC checkpoint loading with observation widening and critic-only warm-up routines.",
+    "tourOrder": 5,
+    "sections": [
+      {
+        "title": "ActorCritic Network & BC Checkpoint Loader",
+        "lineRange": [21, 112],
+        "explanation": "`ActorCritic` combines a shared `Tanh` MLP trunk (with ReLU output activation), Gaussian `actor_mean`/`actor_log_std` head with `tanh` + affine action rescaling, and `critic_head`. `load_bc_checkpoint()` remaps `shared.*` linear indices across optional dropout layers and zero-pads input weights when loading narrower checkpoints."
+      },
+      {
+        "title": "RolloutBuffer, GAE & Core PPO Update",
+        "lineRange": [115, 232],
+        "explanation": "`RolloutBuffer` stores transitions for single-env rollouts, `compute_gae()` computes generalized advantage estimates across `(steps,)` or `(steps, num_envs)` tensors, and `ppo_update()` runs minibatch PPO epochs with optional value clipping, teacher action distillation, gradient norm clipping, and `target_kl` early stopping."
+      },
+      {
+        "title": "NumPy Single-Env & Vectorized PPO Loops",
+        "lineRange": [235, 410],
+        "explanation": "`ppo_train()` and `vec_ppo_train()` execute on-policy rollouts against NumPy/Gymnasium environments, bootstrap future values on truncated time-limit episodes from `terminal_observation`, track completed episode rewards, and invoke `ppo_update()`."
+      },
+      {
+        "title": "Critic Warm-Up & Deterministic Evaluation",
+        "lineRange": [413, 484],
+        "explanation": "`warmup_critic()` freezes the actor and trains `critic_head` over cosine-decayed learning rate rounds to stabilize value predictions before joint PPO updates. `evaluate()` rolls out deterministic `scale_action(mean)` actions to measure hit success rate."
+      },
+      {
+        "title": "Isaac-Native GPU PPO & Critic Warm-Up",
+        "lineRange": [489, 679],
+        "explanation": "`isaac_ppo_train()` adapts vectorized PPO for Isaac `DirectRLEnv` GPU tensors with optional `adaptive_kl_lr_step()` and on-the-fly `distill_teacher_fn` querying, while `isaac_warmup_critic()` mirrors critic-only warm-up directly on GPU rollout tensors."
+      }
+    ]
+  },
+  "app/workflow/workflow.py": {
+    "overview": "Builds and executes headless Isaac Lab training commands from named CI profiles in `app/workflow/profiles.py` or pasted runner command strings. Supports `--set` overrides, `--dry-run` inspection, `--print-run-dir` queries for CI artifact collection, and automatic `--headless` injection.",
+    "tourOrder": 5,
+    "sections": [
+      {
+        "title": "Profile Flag Formatting & Command Builder",
+        "lineRange": [32, 62],
+        "explanation": "`normalize_flag()`, `parse_value()`, and `build_cmd()` resolve a profile from `app.workflow.profiles`, apply `--set` JSON/string overrides, and serialize booleans, dicts, lists, and scalars into a full `isaac_python -u <script>` argv list."
+      },
+      {
+        "title": "Pasted Command Parsing & Headless Guard",
+        "lineRange": [65, 104],
+        "explanation": "`command_argv()` normalizes multi-line pasted runner commands (stripping `cd ... &&` prefixes and `uv run`, prepending `isaac_python` when omitted), `command_run_dir()` extracts `--checkpoint-dir` or falls back to the profile directory, and `ensure_headless()` appends `--headless` for display-free runners."
+      },
+      {
+        "title": "CLI Argument Handling & Subprocess Execution",
+        "lineRange": [107, 159],
+        "explanation": "`main()` handles `--list`, `--set` override parsing, mutual-exclusion checks between `--set` and `--command`, `--print-run-dir`, `--dry-run`, and finally launches the training subprocess and returns its exit code."
+      }
+    ]
+  },
+  "app/datagen/config.py": {
+    "overview": "Serves as the single source of truth for synthetic EO/IR dataset generation constants and `DatagenConfig` defaults. Pins sensor tier frame rates, contiguous range buckets, native sensor resolutions, center training crops, and split EO/IR AOV contracts.",
+    "tourOrder": 6,
+    "sections": [
+      {
+        "title": "Sensor Tiers, Range Buckets & AOV Contracts",
+        "lineRange": [10, 65],
+        "explanation": "Defines `FPS_BY_TIER` (`tier1` 60 fps, `tier2` 30 fps), contiguous `RANGE_BUCKETS_M` from 300 m to 5000 m with `BUCKET_WEIGHTS`, `CLASS_IDS`, `NATIVE_RES` vs. `TRAIN_CROP_PX` (keeping mrad/px without upscaling), and `EO_AOVS`/`IR_AOVS` to avoid costly readbacks."
+      },
+      {
+        "title": "DatagenConfig Fields & Validation",
+        "lineRange": [67, 121],
+        "explanation": "The `DatagenConfig` dataclass holds terrain bounds, clip duration, sensor tier and range caps, background mix probabilities, visibility, NETD noise, shutter bounds, and output flags, with `__post_init__()` validating `sensor_tier` and positive ordered `shutter_s`."
+      },
+      {
+        "title": "Derived Sensor & Frame-Rate Properties",
+        "lineRange": [123, 151],
+        "explanation": "Properties and helpers compute `fps`, `shutter_max_s` (`1.0 / fps`), `frames_per_clip`, tier-specific `range_m`, `native_res()`, `train_crop_px()`, and `effective_shutter_s()` clamped to one frame period."
+      }
+    ]
+  },
+  "app/datagen/rig.py": {
+    "overview": "Implements the dual-camera EO/IR rig optics, frustum target spawning, rate-limited PTZ gimbal tracking, and both local (`SyntheticRigBackend`) and GPU (`IsaacReplicatorBackend`) rendering backends. Projects 3D thermal hotspots into 2D and passes split AOVs through `compose_ir()` to produce synchronized EO, raw RGB, and IR frames.",
+    "tourOrder": 6,
+    "sections": [
+      {
+        "title": "Sector Optics Constants & Rig Dataclasses",
+        "lineRange": [42, 230],
+        "explanation": "Defines `sector_focal_mm()` for 1x `tier1` wide surveillance vs. 25x `tier2` confirmation zoom, tactical palettes, and core immutable dataclasses (`Optics`, `PTZState`, `SpawnPoint`, `ForestLayout`, `MountainLayout`, `RigActor`, `RigFrame`) plus the `RigBackend` protocol."
+      },
+      {
+        "title": "Optics Geometry & Frustum Spawning",
+        "lineRange": [287, 392],
+        "explanation": "`camera_optics()` derives horizontal/vertical FOVs, `focal_px`, `ifov_mrad`, and training crop geometry, while `spawn_in_frustum()` places targets within a distance bucket and crop cone with background-mode pitch biases and AGL clamping."
+      },
+      {
+        "title": "PTZ Slewing & Dual-Pass Rig Rendering",
+        "lineRange": [657, 828],
+        "explanation": "`step_ptz()` slews pan/tilt toward the target under `max_rate_rad_s` and `tau_lag_s` lag. `render_rig_frame()` reads EO RGB (adding Beer-Lambert haze) and IR AOVs, projects each actor's 3D hotspots via `project_world_to_pixel()`, runs `compose_ir()`, and checks crop containment."
+      },
+      {
+        "title": "Software SyntheticRigBackend Rasterizer",
+        "lineRange": [840, 1196],
+        "explanation": "`SyntheticRigBackend` implements `RigBackend` in pure NumPy/software over `GroundZ` (including synthetic mountain crags, forests, and actor silhouettes) so unit tests and previews run without Isaac Sim."
+      },
+      {
+        "title": "IsaacReplicatorBackend GPU Stage & Render Products",
+        "lineRange": [1201, 2446],
+        "explanation": "`IsaacReplicatorBackend` constructs the USD terrain stage, daytime sky dome/sun lighting, body materials, and dual `EOCamera`/`IRCamera` render products attached to Replicator RGB, depth, normals, and instance ID annotators."
+      },
+      {
+        "title": "Smoke Demo CLI",
+        "lineRange": [2451, 2504],
+        "explanation": "`main()` runs a 10-frame local smoke demo using `SyntheticRigBackend` and `step_ptz()`, writing the final IR frame to `--out` and printing crop containment and peak temperature diagnostics."
+      }
+    ]
+  },
+  "app/datagen/generate.py": {
+    "overview": "Orchestrates stratified synthetic EO/IR dataset generation across range buckets, target classes, backgrounds, and multi-GPU shards. Plans target/PTZ trajectories, streams video bundles and YOLO/NPZ labels to disk with bounded memory, and provides D1/D2 throughput benchmarks and pilot audits.",
+    "tourOrder": 6,
+    "sections": [
+      {
+        "title": "Isaac Bootstrapping, ClipSpec & ClipResult",
+        "lineRange": [27, 162],
+        "explanation": "Handles early `AppLauncher` initialization when running with `--backend isaac`/`auto` and defines `ClipSpec` (stratified bucket, asset, flock size, movement profile, lighting, sector split) and `ClipResult` output summaries."
+      },
+      {
+        "title": "Stratified Spec Sampling & Flock/Velocity Helpers",
+        "lineRange": [201, 348],
+        "explanation": "`sample_clip_spec()` balances range buckets, samples `quad` vs. `bird` classes, movement plans, sun state, and deterministic sector splits (`_sector_split()`), while `_sample_flock_offsets()` and `_class_velocity_mps()` build V/cluster formations and class speed bands."
+      },
+      {
+        "title": "In-Memory Clip Simulation & Track Features",
+        "lineRange": [351, 558],
+        "explanation": "`simulate_clip_frames()` mounts the camera on elevated terrain, retries trajectories up to `max_attempts` with tighter spawn margins to satisfy `MIN_CROP_CONTAINMENT`, and `compute_track_features()` extracts speed, curvature, vertical bob, aspect variance, and thermal metadata."
+      },
+      {
+        "title": "Clip Bundle & Low-RAM Streaming Writer",
+        "lineRange": [581, 694],
+        "explanation": "`write_clip_bundle()` saves `regular_full.mp4`, `eo_full.mp4`, center-cropped `ir.mp4`, `labels.npz`, YOLO `.txt` labels, and `metadata.json` from buffered frames."
+      },
+      {
+        "title": "Streaming Disk Pipeline",
+        "lineRange": [1032, 1188],
+        "explanation": "`stream_clip_to_disk()` plans the trajectory, configures near-ground, forest, and mountain backdrops on the backend, locks a static target-centered tile crop, and streams `regular_full.mp4`, `eo_full.mp4`, and cropped `ir.mp4` frame-by-frame at flat RAM."
+      },
+      {
+        "title": "Dataset Runner, Benchmarks & CLI",
+        "lineRange": [1466, 1831],
+        "explanation": "`generate_dataset()` loops over sharded clip indices, `benchmark_throughput()` and `audit_bucket_spans()`/`pilot_report()` validate D1 GPU-hour projections and D2 pixel-scale/crop gates, and `main()` exposes generation, `--benchmark`, `--verify-inbound`, and `--inspect` modes."
+      }
+    ]
+  },
+  "app/vision/config.py": {
+    "overview": "Centralizes shared hyperparameters and preprocessing utilities for the IR-only 1024x1024 YOLO, motion, tracking, and Stage 4 identification pipeline. Guarantees identical 3-channel temporal frame packing and polarity inversion between offline dataset export and live inference.",
+    "tourOrder": 7,
+    "sections": [
+      {
+        "title": "Class Schema & VisionConfig Hyperparameters",
+        "lineRange": [17, 119],
+        "explanation": "Maps active and reserved `CLASS_IDS` into `VISION_CLASS_NAMES` (`nc=4`), defines `VisionConfig` thresholds for temporal encoding, YOLO/motion fusion, tracking hysteresis, and Stage 4 ID windows, and enforces invariants in `__post_init__()` alongside `lag_frames()` and `stride_frames()`."
+      },
+      {
+        "title": "Grayscale Resizing & 3-Channel Temporal Packing",
+        "lineRange": [121, 170],
+        "explanation": "`to_ir_gray_1024()` normalizes frames to contiguous 1024x1024 `uint8` grayscale, and `build_ir_3ch_frame()` encodes `[I_{t-2dt}, I_{t-dt}, I_t]` (`ir_triplet`), raw+absdiff (`ir_diff`), or static (`ir_single`) 3-channel tensors."
+      },
+      {
+        "title": "IR Polarity Inversion Augmentation",
+        "lineRange": [172, 192],
+        "explanation": "`invert_ir_frame()` flips White-Hot <-> Black-Hot polarity (`255 - img`) across all channels for `ir_triplet`/`ir_single`, or only channel 0 for `ir_diff` so absolute frame-difference channels remain unchanged."
+      }
+    ]
+  },
+  "app/vision/dataset.py": {
+    "overview": "Exports `app/datagen` IR clips (`ir.mp4`, labels, and `metadata.json`) into a leakage-free 1024x1024 Ultralytics YOLO dataset grouped by terrain `sector_id`. Supports timestamp-normalized temporal channel stacking (`ir_triplet`, `ir_diff`, `ir_single`), range filtering, and White-Hot/Black-Hot polarity doubling.",
+    "tourOrder": 7,
+    "sections": [
+      {
+        "title": "Clip Discovery & Sector-Grouped Split Assignment",
+        "lineRange": [55, 142],
+        "explanation": "`discover_ir_clips()` recursively locates clip folders containing `ir.mp4`, while `_assign_clip_splits()` groups clips by `sector_id` (falling back to deterministic MD5 hashing and ensuring a validation group on small datasets) to prevent terrain leakage."
+      },
+      {
+        "title": "YOLO Dataset Export Pipeline",
+        "lineRange": [168, 336],
+        "explanation": "`export_yolo_dataset()` filters clips above `cfg.max_range_m`, maintains a `2*lag + 1` frame ring buffer per clip sampled at `stride_frames(fps)`, delegates sample writing, and outputs `data.yaml` and `dataset_manifest.json`."
+      },
+      {
+        "title": "Sample Writing & In-Place Polarity Inversion",
+        "lineRange": [338, 478],
+        "explanation": "`_write_sample()` packs 3-channel temporal PNGs and active-class YOLO `.txt` labels (plus optional `_inv` copies), while `invert_existing_dataset()` idempotently doubles an already-exported dataset with polarity-inverted images and matching labels."
+      },
+      {
+        "title": "Dataset Exporter CLI",
+        "lineRange": [481, 530],
+        "explanation": "`main()` parses `--clips`, `--out`, temporal mode/stride flags, `--invert`/`--invert-all`, and `--invert-only` to run exports or in-place polarity augmentation from the command line."
+      }
+    ]
+  },
+  "app/vision/train_yolo.py": {
+    "overview": "Trains Ultralytics YOLO models on 1024x1024 temporal IR datasets exported by `app.vision.dataset`. Disables hue/saturation and mosaic augmentations to protect temporal channel order and tiny sub-10 px targets, then saves `run_config.json`, optional ONNX exports, and MLflow metrics.",
+    "tourOrder": 7,
+    "sections": [
+      {
+        "title": "Manifest Config Loading & IR-Safe Train Kwargs",
+        "lineRange": [31, 98],
+        "explanation": "`load_dataset_vision_config()` reads the sibling `dataset_manifest.json` so training inherits export settings, and `build_train_kwargs()` locks `hsv_h=0.0`, `hsv_s=0.0`, and `mosaic=0.0` so neither temporal channel order nor tiny targets are corrupted."
+      },
+      {
+        "title": "Run Config Persistence & MLflow Logging",
+        "lineRange": [100, 172],
+        "explanation": "`save_run_config()` writes `run_config.json` alongside weights so `YoloIRDetector` reproduces exact preprocessing at inference, while `_extract_metrics()` and `_log_mlflow()` record training parameters, metrics, and artifacts to MLflow."
+      },
+      {
+        "title": "YOLO IR Training Routine & CLI",
+        "lineRange": [174, 296],
+        "explanation": "`train_yolo_ir()` runs `YOLO.train()`, resolves `best.pt`/`last.pt`, writes `run_config.json`, optionally exports ONNX, and logs to MLflow; `main()` exposes all training hyperparameters via CLI flags."
+      }
+    ]
+  },
+  "app/vision/detector.py": {
+    "overview": "Wraps Ultralytics YOLO for stateful IR-1024 inference with zero train/serve preprocessing skew. Loads `VisionConfig` from `run_config.json`, maintains a timestamp-normalized frame ring buffer, and outputs normalized active-class `BBox` predictions.",
+    "tourOrder": 7,
+    "sections": [
+      {
+        "title": "Run Config Loader",
+        "lineRange": [22, 62],
+        "explanation": "`load_run_config()` searches `<run>/weights/run_config.json` and `<run>/run_config.json` to reconstruct the exact `VisionConfig` used during training, falling back to defaults if absent or malformed."
+      },
+      {
+        "title": "YoloIRDetector Setup & Temporal Ring Buffer",
+        "lineRange": [64, 123],
+        "explanation": "`YoloIRDetector` lazily initializes the Ultralytics model via `_ensure_model()`, resets history via `reset()`, and uses `encode_step()` with a `2*lag + 1` deque to build 3-channel inputs via `build_ir_3ch_frame()`."
+      },
+      {
+        "title": "Frame & Video Inference",
+        "lineRange": [124, 204],
+        "explanation": "`predict_frame()` encodes an incoming frame, runs `model.predict()`, filters to `active_class_ids`, and converts pixel boxes into normalized `BBox` objects; `predict_video()` iterates sequentially over an entire `ir.mp4` clip."
+      }
+    ]
+  },
+  "app/vision/motion.py": {
+    "overview": "Extracts moving IR blob candidates using smoothed frame differencing with optional ORB + RANSAC homography ego-motion compensation. Supplies class-agnostic motion `BBox` proposals so weak YOLO detections can be rescued and distant moving targets can still initialize tentative tracks.",
+    "tourOrder": 8,
+    "sections": [
+      {
+        "title": "Ego-Motion Homography Alignment",
+        "lineRange": [16, 38],
+        "explanation": "`align_prev_frame()` extracts ORB keypoints, matches top Hamming-distance pairs, estimates a RANSAC homography, and warps `prev_gray` into `cur_gray`'s frame when at least 8 inliers are found."
+      },
+      {
+        "title": "IRMotionDetector State Initialization & Reset",
+        "lineRange": [40, 53],
+        "explanation": "`IRMotionDetector` stores `VisionConfig`, maintains `_prev_gray` and `_prev2_gray` history buffers, creates a `3x3` elliptical dilation kernel, and exposes `reset()` for clearing state between clips."
+      },
+      {
+        "title": "Frame Differencing & Connected-Component Proposals",
+        "lineRange": [54, 115],
+        "explanation": "`update()` converts and blurs incoming IR frames, computes the minimum absolute difference against 1- and 2-step aligned frames, thresholds and dilates the mask, filters connected components by area, scores them by peak diff intensity, and returns the top `motion_max_boxes` `BBox` detections."
+      }
+    ]
+  }
+}

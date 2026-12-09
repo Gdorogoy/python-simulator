@@ -1,0 +1,468 @@
+{
+  "nodes": [
+    {
+      "id": "document:app/datagen/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/datagen/docs.md",
+      "summary": "Milestone-by-milestone implementation notes for the synthetic EO/IR Counter-UAS datagen pipeline, covering thermal IR compositing, terrain USD export, Sketchfab hotspots, PTZ camera rigs, clip generation, benchmarking, declarative movements, and forest/mountain backgrounds.",
+      "tags": [
+        "documentation",
+        "synthetic-data",
+        "implementation-notes",
+        "data-pipeline"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:app/datagen/implementation_guide.md",
+      "type": "document",
+      "name": "implementation_guide.md",
+      "filePath": "app/datagen/implementation_guide.md",
+      "summary": "Physics, optical, and mathematical foundations guide defining the formulas, dependency map, build order, and CLI commands for the core datagen modules from terrain generation through YOLO export.",
+      "tags": [
+        "documentation",
+        "architecture",
+        "physics-math",
+        "data-pipeline"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:app/datagen/isaac_catchup.md",
+      "type": "document",
+      "name": "isaac_catchup.md",
+      "filePath": "app/datagen/isaac_catchup.md",
+      "summary": "Technical reference explaining how the datagen pipeline boots Omniverse Kit via AppLauncher, constructs USD stages with 10 km terrain and Sketchfab assets, captures Replicator AOVs for IR synthesis, and executes bounded movement, forest/mountain, and inbound verification modes.",
+      "tags": [
+        "documentation",
+        "isaac-sim",
+        "replicator",
+        "rendering"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:app/datagen/movements.json",
+      "type": "config",
+      "name": "movements.json",
+      "filePath": "app/datagen/movements.json",
+      "summary": "Version 2 declarative flight profile configuration defining 11 weighted drone trajectory presets with bounded basis curves, axis-locking constraints, speed bands, Gaussian bumps, and non-linear maneuver activations.",
+      "tags": [
+        "configuration",
+        "trajectory",
+        "flight-profiles",
+        "data-pipeline"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:app/datagen/plan.md",
+      "type": "document",
+      "name": "plan.md",
+      "filePath": "app/datagen/plan.md",
+      "summary": "Master project plan and pinned technical specification for the synthetic EO/IR Counter-UAS dataset, detailing Milestones A through E, terrain/entity specs, two-tier camera optics, IR compositing, and ground-truth label schemas.",
+      "tags": [
+        "documentation",
+        "specification",
+        "milestones",
+        "data-pipeline"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:app/datagen/sketchfab_models.md",
+      "type": "document",
+      "name": "sketchfab_models.md",
+      "filePath": "app/datagen/sketchfab_models.md",
+      "summary": "Curated catalog of CC-licensed Sketchfab 3D meshes for quadcopters, fixed-wing UAVs, birds, and decoys, paired with thermal segmentation rules for rotor and exhaust hotspots in IR compositing.",
+      "tags": [
+        "documentation",
+        "assets",
+        "3d-models",
+        "thermal-ir"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:app/datagen/movements.json",
+      "target": "file:app/datagen/movements.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:app/datagen/movements.json",
+      "target": "file:app/datagen/generate.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/ir_composite.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/export_yolo.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/terrain_builder.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/assets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/rig.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/movements.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/datagen/config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_assets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_export_yolo.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_forest.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_mountains.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_movements.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_rig.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_sector_camera.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "file:app/test/test_terrain_builder.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "document:app/datagen/plan.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "document:app/datagen/implementation_guide.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/docs.md",
+      "target": "config:app/datagen/movements.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/terrain_builder.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/assets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/rig.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/ir_composite.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/export_yolo.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/datagen/config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "file:app/test/test_datagen_config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/implementation_guide.md",
+      "target": "document:app/datagen/plan.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/rig.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/terrain_builder.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/ir_composite.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/movements.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "file:app/datagen/inbound.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/isaac_catchup.md",
+      "target": "config:app/datagen/movements.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/terrain_builder.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/assets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/rig.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/ir_composite.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/datagen/export_yolo.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/test/test_datagen_config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "document:app/datagen/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "document:app/datagen/implementation_guide.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/environmental/base_drone_env_isaac.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/plan.md",
+      "target": "file:app/training/config.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/sketchfab_models.md",
+      "target": "file:app/datagen/assets.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/sketchfab_models.md",
+      "target": "file:app/datagen/ir_composite.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/datagen/sketchfab_models.md",
+      "target": "document:app/datagen/plan.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

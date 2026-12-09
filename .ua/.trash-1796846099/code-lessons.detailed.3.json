@@ -1,0 +1,293 @@
+{
+  "app/vision/fusion.py": {
+    "overview": "Fuses low-threshold YOLO predictions with IR motion blobs using weighted confidence blending, wake suppression, and motion-only tentative fallback.",
+    "tourOrder": 8,
+    "sections": [
+      {
+        "title": "Wake Suppression & Threshold Filtering",
+        "lineRange": [21, 44],
+        "explanation": "Sorts YOLO boxes descending by confidence, skips predictions below `cfg.yolo_conf_low`, and defines `_claim_wake()` to mark nearby motion blobs within `max(1.6 * max(w, h), 0.035)` or nonzero IoU so trailing diff wakes do not spawn duplicate tracks."
+      },
+      {
+        "title": "Greedy IoU/Distance Association",
+        "lineRange": [46, 63],
+        "explanation": "Pairs each YOLO box with the best unused motion blob meeting `cfg.iou_thresh` or `cfg.track_match_dist_norm`, then computes the linear blend `(1 - fusion_alpha) * p_Y + fusion_alpha * p_M`."
+      },
+      {
+        "title": "Confidence Blending & Motion Proposals",
+        "lineRange": [65, 109],
+        "explanation": "High-confidence YOLO detections (`>= yolo_conf_high`) pass immediately (preserving hovering drones with zero motion), mid-confidence detections pass only when the blended score clears `confirm_thresh`, and remaining strong motion blobs (`>= confirm_thresh`) emit as unlabeled `source=\"motion\"` proposals."
+      }
+    ]
+  },
+  "app/vision/tracker.py": {
+    "overview": "Implements an alpha-beta constant-velocity Kalman/IoU tracker with cascaded Hungarian matching, occlusion coasting, and EMA-hysteresis class stabilization.",
+    "tourOrder": 8,
+    "sections": [
+      {
+        "title": "ClassStabilizer EMA & Hysteresis Lock",
+        "lineRange": [20, 72],
+        "explanation": "Maintains exponential moving average scores per class ID and requires a challenger class to lead the locked class by `switch_margin` for `switch_streak_k` consecutive frames before flipping, eliminating 1-3 frame `quad`/`bird` flicker."
+      },
+      {
+        "title": "TrackState & Internal Track Buffers",
+        "lineRange": [75, 147],
+        "explanation": "Defines the immutable `TrackState` snapshot (including `.to_bbox()` conversion) alongside mutable `_Track` records and `KalmanTrackManager` lifecycle/reset helpers."
+      },
+      {
+        "title": "Constant-Velocity Prediction & Cascaded Hungarian Matching",
+        "lineRange": [149, 193],
+        "explanation": "Propagates track centers by `vx * dt`, builds IoU+distance cost matrices solved with `scipy.optimize.linear_sum_assignment`, and runs two-stage matching—semantic (`yolo`/`fused`) detections first, then unlabeled `motion` blobs—so wakes cannot hijack active tracks."
+      },
+      {
+        "title": "Alpha-Beta State Update, Coasting & Track Spawning",
+        "lineRange": [195, 287],
+        "explanation": "Updates matched positions, velocities, sizes, and stabilized classes via fixed alpha-beta gains; coasts confirmed tracks up to `cfg.coast_max_s` (and tentative tracks up to `0.35 s`); and spawns new tracks from leftover detections."
+      }
+    ]
+  },
+  "app/vision/identifier.py": {
+    "overview": "Implements Stage 4 track-level `quad` vs `bird` classification over 2-5 s rolling windows using 12 polarity-safe kinematic, thermal, flock, and size-weighted YOLO features.",
+    "tourOrder": 8,
+    "sections": [
+      {
+        "title": "Polarity-Safe Local Thermal Contrast",
+        "lineRange": [56, 95],
+        "explanation": "Computes `_compute_thermal_contrast()` by comparing the target ROI's 5th and 95th intensity percentiles against a surrounding ring's median and MAD/std spread, remaining invariant to white-hot vs black-hot IR polarity."
+      },
+      {
+        "title": "Rolling Feature Buffer & 12 Behavioral Signals",
+        "lineRange": [112, 279],
+        "explanation": "`TrackFeatureExtractor` buffers per-track observations up to `id_max_window_s` (skipping coasting samples) and extracts `IDENTIFIER_FEATURE_NAMES`: speed median/CV, path straightness, detrended vertical bobbing, turn-rate RMS, aspect-ratio CV, thermal contrast median/CV, flock neighbor count, median pixel size, and size-weighted YOLO class votes."
+      },
+      {
+        "title": "Logistic Classifier & Physics Fallback",
+        "lineRange": [282, 447],
+        "explanation": "`TrackIdentifier` trains a class-balanced L2-regularized logistic regression model with `L-BFGS-B` on standardized features, falls back to `_physics_proba_quad()` heuristics when unfitted, and serializes weights/metrics to JSON."
+      },
+      {
+        "title": "Feature Caching & Clip Track Sampling",
+        "lineRange": [481, 607],
+        "explanation": "Saves and validates compressed `.npz` feature matrices for sub-second hyperparameter sweeps, and runs `VisionPipeline` with Stage 4 disabled across labeled clips to harvest GT-matched track vectors at target durations."
+      },
+      {
+        "title": "Training Pipeline & CLI Entrypoint",
+        "lineRange": [631, 811],
+        "explanation": "Orchestrates sector-based train/val splitting, feature extraction or cache loading, model fitting, confusion matrix scoring, optional MLflow logging, and CLI execution via `python -m app.vision.identifier`."
+      }
+    ]
+  },
+  "app/vision/pipeline.py": {
+    "overview": "Orchestrates the full multi-stage IR perception loop—motion extraction, YOLO-1024 inference, detection fusion, Kalman tracking, and Stage 4 track refinement.",
+    "tourOrder": 8,
+    "sections": [
+      {
+        "title": "Pipeline Initialization & Stage 4 Model Resolution",
+        "lineRange": [20, 80],
+        "explanation": "`VisionPipeline.__init__` resolves the active `VisionConfig` (from explicit config, detector, or `run_config.json`), wires up all stage modules, auto-discovers a sibling `identifier.json` (falling back to physics mode), and provides `reset()` for clip boundaries."
+      },
+      {
+        "title": "Per-Frame Execution & Stage 4 Refinement",
+        "lineRange": [82, 135],
+        "explanation": "`step()` runs `IRMotionDetector`, `YoloIRDetector`, `fuse_detections()`, `KalmanTrackManager`, and `TrackFeatureExtractor.observe()` sequentially, then applies `TrackIdentifier` plus per-track `ClassStabilizer` hysteresis once a track reaches `id_min_window_s`."
+      },
+      {
+        "title": "Video Track & BBox Inference Wrappers",
+        "lineRange": [137, 185],
+        "explanation": "`predict_video_tracks()` and `predict_video()` reset state, stream frames from an MP4 file, filter tracks by confirmation status (`include_tentative`), and return per-frame `TrackState` or `BBox` dictionaries."
+      }
+    ]
+  },
+  "app/vision/eval_buckets.py": {
+    "overview": "Benchmarks vision pipelines and raw YOLO models across range buckets and sensor tiers using a per-clip `>= 75%` active-frame classification pass gate.",
+    "tourOrder": 9,
+    "sections": [
+      {
+        "title": "Evaluation Dataclasses & Per-Frame Greedy Matching",
+        "lineRange": [27, 114],
+        "explanation": "Defines `ClipEvalResult` and `BucketEvalSummary`, and implements `_match_frame_predictions()` to greedily pair predictions sorted by score against GT boxes using IoU and normalized center distance."
+      },
+      {
+        "title": "Per-Clip Pass Gating (>= 75% Frame Accuracy)",
+        "lineRange": [117, 202],
+        "explanation": "`score_predictions_vs_truth()` counts active GT frames where at least half of targets are localized and correctly classified, computes false positives per minute, and sets `passed` when `frame_acc >= cfg.clip_pass_frame_frac`."
+      },
+      {
+        "title": "Pipeline vs Raw-YOLO Clip Evaluators",
+        "lineRange": [205, 284],
+        "explanation": "`evaluate_clip()` scores full `VisionPipeline` runs and sums per-track `class_switches`, while `evaluate_clip_yolo()` evaluates raw `YoloIRDetector` outputs and counts frame-to-frame top-box class flips."
+      },
+      {
+        "title": "Bucket, Tier & Confusion Aggregation",
+        "lineRange": [287, 371],
+        "explanation": "`aggregate_clip_results()` groups clip outcomes into overall, numerically sorted range-bucket, and sensor-tier summaries plus a `quad`/`bird`/`missed` confusion matrix, formatted by `format_eval_report()`."
+      },
+      {
+        "title": "Batch Evaluation Runner & CLI",
+        "lineRange": [374, 505],
+        "explanation": "`evaluate_clips_by_bucket()` filters clips by `max_range_m` and split (`test`/`val`/`train`/`all`), runs inference with progress callbacks, writes JSON reports, logs MLflow metrics, and exposes the CLI."
+      }
+    ]
+  },
+  "app/vision/clip_service.py": {
+    "overview": "Backend service layer supporting Web UI clip discovery, Truth-vs-Policy overlay generation, annotated MP4 export, and background datagen and bucket-eval jobs.",
+    "tourOrder": 9,
+    "sections": [
+      {
+        "title": "Workspace Security, Clip Discovery & Model Listing",
+        "lineRange": [48, 216],
+        "explanation": "Enforces workspace-confined path resolution (`resolve_workspace_path()`), recursively discovers clip folders with metadata summaries, performs stratified sampling, and lists available YOLO `.pt` weights, Stage 4 `.json` models, and Isaac Lab Python executables."
+      },
+      {
+        "title": "Truth-vs-Policy Overlay Payload & MP4 Export",
+        "lineRange": [219, 406],
+        "explanation": "`build_clip_overlay_payload()` runs `saved`, `motion`, `yolo`, or `pipeline` policies on demand, surfaces Stage 4 activation/status metadata alongside IoU and 75%-gate metrics, and `export_annotated_clip()` renders downloadable overlay MP4s."
+      },
+      {
+        "title": "Background DatagenJobManager",
+        "lineRange": [412, 615],
+        "explanation": "Spawns `python -u -m app.datagen.generate` in daemon threads with bounded ring-buffer log capture (`deque(maxlen=250)`), status polling, and process termination for cancellation."
+      },
+      {
+        "title": "EvalBucketJobManager: Generation & Scoring",
+        "lineRange": [624, 912],
+        "explanation": "Generates fresh per-bucket clips under `app/temp/eval_runs/<eval_id>` for `tier1`, `tier2`, or `both`, then runs `evaluate_clips_by_bucket()` with per-clip progress logs and persists `eval_report.json` and `eval_meta.json`."
+      },
+      {
+        "title": "Persisted Run Loading, Cancellation & Clip Cleanup",
+        "lineRange": [914, 1012],
+        "explanation": "Merges in-memory jobs with historical runs loaded from disk, supports cancelling running evaluations, and safely deletes heavy clip directories while optionally preserving the evaluation scorecard."
+      }
+    ]
+  },
+  "app/vision/bbox_drawer.py": {
+    "overview": "Core bounding-box geometry, truth/policy loader, baseline runner, IoU evaluator, and OpenCV/imageio MP4 overlay renderer used by both CLI audits and the Web UI.",
+    "tourOrder": 9,
+    "sections": [
+      {
+        "title": "Normalised BBox Geometry & IoU",
+        "lineRange": [31, 97],
+        "explanation": "Defines the frozen `BBox` dataclass in normalized `[0, 1]` coordinates with pixel conversion, serialization, `box_iou()`, and `video_uses_crop()` to distinguish `*_full.mp4` from cropped `ir.mp4`."
+      },
+      {
+        "title": "Ground-Truth & Saved Policy Loaders",
+        "lineRange": [100, 277],
+        "explanation": "`load_truth_boxes()` prioritizes exact per-frame `.txt` labels, remaps 5:4 IR boxes to 16:9 EO vertically when `labels_eo_full/` is missing, or crops `labels.npz` via `metadata.json` windows; `load_saved_policy_boxes()` reads `predictions*.json` or `pred_labels*`."
+      },
+      {
+        "title": "Built-in Motion & YOLO Baseline Policies",
+        "lineRange": [280, 410],
+        "explanation": "`run_motion_policy()` provides a zero-weight frame-differencing connected-components detector, while `run_yolo_policy()` routes IR runs to `YoloIRDetector` or falls back to standard single-frame Ultralytics YOLO inference."
+      },
+      {
+        "title": "Frame-Level IoU Evaluation Metrics",
+        "lineRange": [413, 504],
+        "explanation": "`evaluate_policy_vs_truth()` greedily matches policy boxes to truth boxes by IoU per frame, returning per-frame TP/FP/FN/IoU alongside clip-level recall, precision, mean IoU, and median target pixel dimensions."
+      },
+      {
+        "title": "OpenCV Overlay Rendering, Stratified Sampling & CLI",
+        "lineRange": [507, 708],
+        "explanation": "Draws padded GT (green) and Policy (amber) boxes with a translucent HUD, exports H.264/mp4v videos (optionally side-by-side), provides `stratified_sample_clips()` across range buckets, and runs standalone audits via `main()`."
+      }
+    ]
+  },
+  "app/guidance/serve_run.py": {
+    "overview": "FastAPI application serving both the 3D NumPy guidance policy evaluator and the Vision Video Viewer / bucket-eval API alongside the static React frontend.",
+    "tourOrder": 10,
+    "sections": [
+      {
+        "title": "App Setup, Checkpoint Helpers & Upload Handling",
+        "lineRange": [50, 108],
+        "explanation": "Configures `recordings/` and `uploaded_weights/`, instantiates `DatagenJobManager` and `EvalBucketJobManager`, and provides checkpoint listing (prioritizing `best.pt` and excluding `latest_full.pt`), upload saving, and `run_config.json` loading."
+      },
+      {
+        "title": "Validated Form Dependencies for Angle, Threats & Acro",
+        "lineRange": [114, 302],
+        "explanation": "Defines FastAPI `Depends()` classes (`CheckpointChoice`, `TwoPhaseSettings`, `ThreatSettings`, `AcroSettings`) that validate form inputs and convert UI toggles—such as disabling handoff or mapping `--threat-release-after`—into `record_run.py` arguments."
+      },
+      {
+        "title": "Guidance Simulation & Batch Evaluation Endpoints",
+        "lineRange": [305, 450],
+        "explanation": "Exposes `/api/checkpoints`, `/api/checkpoint_info` (inspecting training `run_config.json` and RC reward metadata), and synchronous `/api/two_phase/*` and `/api/acro/*` trajectory, evaluation, and video recording endpoints."
+      },
+      {
+        "title": "Vision Clip, Overlay, Datagen & Bucket-Eval Endpoints",
+        "lineRange": [453, 677],
+        "explanation": "Delegates `/api/vision/*` routes to `clip_service.py` for clip listing, stratified sampling, HTTP-Range MP4 streaming, Truth-vs-Policy overlays, annotated MP4 export, and async datagen/eval job lifecycle management."
+      },
+      {
+        "title": "No-Cache Middleware & Static Frontend Mount",
+        "lineRange": [685, 693],
+        "explanation": "Injects `Cache-Control: no-store` so ES module edits apply on refresh and mounts `app/guidance/web` at `/` after all API routes."
+      }
+    ]
+  },
+  "app/guidance/web/js/App.js": {
+    "overview": "Top-level buildless React/HTM shell that coordinates navigation between the Home launcher, Drone Policy Viewer, and Vision Video Viewer.",
+    "tourOrder": 10,
+    "sections": [
+      {
+        "title": "Persistent Workspace State & Initial Clip Count",
+        "lineRange": [20, 35],
+        "explanation": "Persists the active workspace view and policy sub-tab via `useStoredState`, lazily marks `visionMounted` on first visit, and fetches checkpoints plus the initial `/api/vision/clips` count for the Home screen."
+      },
+      {
+        "title": "Top Bar & Multi-Workspace Persistent Mounting",
+        "lineRange": [37, 79],
+        "explanation": "Renders the top navigation bar and toggles panels with `hidden` rather than unmounting, keeping 3D flight replays, Angle/Acro tabs, and running vision/datagen jobs intact across view switches."
+      }
+    ]
+  },
+  "app/guidance/web/js/tabs/VisionTab.js": {
+    "overview": "Implements the Vision Video Viewer & Datagen workspace, pairing clip browsing, faceted filtering, and live BBox overlay playback with custom clip generation and bucket evaluation.",
+    "tourOrder": 10,
+    "sections": [
+      {
+        "title": "Workspace State, Defaults & Clip Scanning",
+        "lineRange": [13, 123],
+        "explanation": "Auto-selects preferred `ir_500`/`best.pt` weights and `identifier.json` models, manages persisted filter/overlay/datagen states, scans workspace clip roots via `/api/vision/clips`, and triggers Random-10 stratified sampling."
+      },
+      {
+        "title": "Faceted Clip Filtering & Overlay Fetching",
+        "lineRange": [126, 219],
+        "explanation": "Computes tier, terrain, range-bucket, and class filters dynamically via `useMemo`, keeps a valid clip and video stream selected, and fetches `/api/vision/overlay` with race-safe cancellation whenever settings change."
+      },
+      {
+        "title": "Background Datagen Polling & Eval-to-Viewer Handoff",
+        "lineRange": [221, 316],
+        "explanation": "Submits `/api/vision/generate` jobs with 1.5 s polling and cancellation, handles `onInspectEvalClip` handoffs from `VisionEvalPanel` by loading the eval folder and settings into `ir.mp4` playback, and builds a live CLI preview."
+      },
+      {
+        "title": "Sub-Tab Routing, Custom Generator Form & Clip Browser UI",
+        "lineRange": [318, 501],
+        "explanation": "Switches between `View Policy` and `Eval Policy` (`VisionEvalPanel`), renders the collapsible custom clip generator with live log tailing, policy selector controls, scrollable clip list, and `VideoBBoxPlayer`."
+      }
+    ]
+  },
+  "app/guidance/web/js/components/VisionEvalPanel.js": {
+    "overview": "React panel for launching, monitoring, inspecting, and cleaning up stratified per-bucket vision policy evaluations against the `>= 75%` frame-accuracy gate.",
+    "tourOrder": 10,
+    "sections": [
+      {
+        "title": "Eval Configuration State & Run Polling",
+        "lineRange": [17, 116],
+        "explanation": "Persists sensor tier, clips-per-bucket, backend, policy mode, weights, Stage 4 identifier, and thresholds; computes planned clip counts; and polls `/api/vision/eval/runs/<id>` every 1.5 s when resuming an active run."
+      },
+      {
+        "title": "Starting, Cancelling & Cleaning Up Eval Jobs",
+        "lineRange": [118, 210],
+        "explanation": "Posts `/api/vision/eval/start` with live generation/evaluation progress updates, cancels in-flight jobs, and invokes `delete_clips` either to free disk space while preserving scorecards or delete an entire run."
+      },
+      {
+        "title": "Eval Launch Form & Saved Runs List",
+        "lineRange": [218, 318],
+        "explanation": "Renders the parameter form with live planned-clip summary and lists historical/active eval runs with pass-rate badges, disk footprint, and status indicators."
+      },
+      {
+        "title": "Scorecard KPIs, Bucket Table, Confusion Matrix & Clip Breakdown",
+        "lineRange": [320, 419],
+        "explanation": "Displays overall pass/accuracy/FP-per-min/switch KPIs, per-range-bucket breakdown, GT-vs-Pred confusion matrix, per-clip table with `Inspect` buttons that jump straight into `VisionTab`, and collapsible run logs."
+      }
+    ]
+  }
+}

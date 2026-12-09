@@ -20,3 +20,21 @@ export async function postForm(url, formData) {
   }
   return response.json();
 }
+
+export async function postJson(url, body = {}) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    let message = response.statusText;
+    try {
+      message = (await response.json()).detail || message;
+    } catch (e) {
+      // keep statusText
+    }
+    throw new Error(message);
+  }
+  return response.json();
+}

@@ -43,20 +43,20 @@ DEFAULT_SENSOR_WIDTH_MM: dict[str, float] = {"eo": 12.8, "ir": 10.88}
 
 # Two-tier fixed surveillance sector optics (plan.md §3.2/§3.3):
 #   - tier1 (close/mid 300-2000 m): wide 53.13 deg HFOV (5 km wide at 5 km depth, 1x zoom)
-#   - tier2 (long-range 2000-5000 m): 8x zoomed 7.15 deg HFOV (~625 m wide at 5 km depth)
+#   - tier2 (confirmation 300-5000 m): 25x zoomed 2.29 deg HFOV (~200 m wide at 5 km depth)
 SECTOR_DEPTH_M: float = 5000.0
 SECTOR_WIDTH_M: float = 5000.0
 SECTOR_HEIGHT_M: float = 1000.0
 SECTOR_HFOV_RAD: float = float(2.0 * np.arctan((0.5 * SECTOR_WIDTH_M) / SECTOR_DEPTH_M))
 SECTOR_HFOV_DEG: float = float(np.degrees(SECTOR_HFOV_RAD))
-TIER_ZOOM_FACTOR: dict[str, float] = {"tier1": 1.0, "tier2": 8.0}
+TIER_ZOOM_FACTOR: dict[str, float] = {"tier1": 1.0, "tier2": 25.0}
 
 
 def sector_focal_mm(modality: str, sensor_tier: str = "tier1") -> float:
     """Focal length (mm) for `modality` and `sensor_tier`.
 
     `tier1` gives exact 53.13 deg wide HFOV (`12.8 mm` EO / `10.88 mm` IR);
-    `tier2` applies `8x` optical zoom (`102.4 mm` EO / `87.04 mm` IR, `7.15 deg` HFOV) for 2-5 km targets.
+    `tier2` applies `25x` optical zoom (`320.0 mm` EO / `272.0 mm` IR, `2.29 deg` HFOV) for 300-5000 m confirmation.
     """
     sw_mm = DEFAULT_SENSOR_WIDTH_MM[modality]
     zoom = TIER_ZOOM_FACTOR.get(sensor_tier, 1.0)
@@ -212,9 +212,10 @@ class RigFrame:
     eo_rgb: np.ndarray                                      # (H_eo, W_eo, 3) uint8
     ir_u8: np.ndarray                                       # (H_ir, W_ir) uint8
     ir_temp_k: np.ndarray                                   # (H_ir, W_ir) float32
-    boxes: list[tuple[int, int, float, float, float, float]]  # (track_id, class_id, cx, cy, w, h)
+    boxes: list[tuple[int, int, float, float, float, float]]  # (track_id, class_id, cx, cy, w, h) in IR raster
     in_crop: bool                                           # primary target inside IR train crop
     regular_rgb: np.ndarray | None = None                   # (H_eo, W_eo, 3) uint8 raw camera view
+    eo_boxes: list[tuple[int, int, float, float, float, float]] | None = None  # exact 16:9 EO raster boxes
 
 
 class RigBackend(Protocol):
@@ -593,14 +594,8 @@ def sample_mountain_layout(
     *,
     rng: np.random.Generator | None = None,
     crag_count: int = 64,
-    optics: Optics | None = None,
-    avoid_track_xyz: np.ndarray | None = None,
 ) -> MountainLayout:
-    """Scatter jagged 3D mountain peaks & rocky cliff massifs strictly behind the drone.
-
-    When `optics` and `avoid_track_xyz` are provided, mountain crag summits are kept
-    outside the target's projected pixel path so the target stays cleanly silhouetted against sky.
-    """
+    """Scatter jagged 3D mountain peaks & rocky cliff massifs strictly behind the drone."""
     rng = np.random.default_rng() if rng is None else rng
     cam_x, cam_y, cam_z = float(ptz.cam_xyz[0]), float(ptz.cam_xyz[1]), float(ptz.cam_xyz[2])
     dx = float(target_xyz[0]) - cam_x
@@ -613,69 +608,33 @@ def sample_mountain_layout(
         fx, fy = dx / r_horiz, dy / r_horiz
     rx, ry = -fy, fx
 
-    # Strictly behind the target, wide enough to span the full 53 deg surveillance horizon
-    d_start = max(1.18 * r_horiz, r_horiz + 120.0)
-    d_end = max(1.95 * r_horiz, r_horiz + 900.0)
+    # Strictly behind the target (+210 m buffer > max scaled crag radius ~193 m so no rock swallows the drone)
+    d_start = max(1.22 * r_horiz, r_horiz + 210.0)
+    d_end = max(1.95 * r_horiz, d_start + 700.0)
     half_w = max(0.58 * d_start, 400.0)
 
-    tgt_uv_arr = None
-    min_px_dist = 0.0
-    if optics is not None and avoid_track_xyz is not None and len(avoid_track_xyz) > 0:
-        pts_uv = []
-        for p in avoid_track_xyz[:: max(len(avoid_track_xyz) // 25, 1)]:
-            pr = project_world_to_pixel(ptz, optics, p)
-            if pr is not None:
-                pts_uv.append((pr[0], pr[1]))
-        if pts_uv:
-            tgt_uv_arr = np.asarray(pts_uv, dtype=np.float64)
-            min_px_dist = max(0.06 * optics.width_px, 30.0)
-
     n = max(int(crag_count), 1)
-    mx_list: list[float] = []
-    my_list: list[float] = []
-    mz_list: list[float] = []
-    sz_list: list[float] = []
+    dist_along = rng.uniform(d_start, d_end, size=n)
+    # Concentrate ~35% of peaks near the optical axis so narrow 25x (2.29 deg) Tier 2 views
+    # always frame rocky ridges behind the drone, while the rest span the wide 53 deg horizon.
+    n_center = min(n, max(n // 3, 6))
+    lat_center = rng.uniform(-0.08 * d_start, 0.08 * d_start, size=n_center)
+    lat_wide = rng.uniform(-half_w, half_w, size=n - n_center)
+    lat = np.concatenate([lat_center, lat_wide])
 
-    for _ in range(n):
-        placed = False
-        for _try in range(16):
-            d_c = float(rng.uniform(d_start, d_end))
-            l_c = float(rng.uniform(-half_w, half_w))
-            x_c = cam_x + d_c * fx + l_c * rx
-            y_c = cam_y + d_c * fy + l_c * ry
-            z_c = float(ground.at(x_c, y_c)) - 18.0
-            s_c = float(rng.uniform(1.20, 3.60))
-            if tgt_uv_arr is not None and optics is not None:
-                pr_s = project_world_to_pixel(ptz, optics, (x_c, y_c, z_c + 100.0 * s_c))
-                if pr_s is not None:
-                    if float(np.hypot(tgt_uv_arr[:, 0] - pr_s[0], tgt_uv_arr[:, 1] - pr_s[1]).min()) < min_px_dist:
-                        continue
-            mx_list.append(x_c)
-            my_list.append(y_c)
-            mz_list.append(z_c)
-            sz_list.append(s_c)
-            placed = True
-            break
-        if not placed:
-            # Push cleanly to far side flank outside the target path
-            side = -1.0 if rng.random() < 0.5 else 1.0
-            d_c = float(rng.uniform(d_start, d_end))
-            l_c = side * float(rng.uniform(0.75 * half_w, 1.15 * half_w))
-            x_c = cam_x + d_c * fx + l_c * rx
-            y_c = cam_y + d_c * fy + l_c * ry
-            mx_list.append(x_c)
-            my_list.append(y_c)
-            mz_list.append(float(ground.at(x_c, y_c)) - 18.0)
-            sz_list.append(float(rng.uniform(1.20, 2.20)))
-
-    mx = np.asarray(mx_list, dtype=np.float64)
-    my = np.asarray(my_list, dtype=np.float64)
-    mz = np.asarray(mz_list, dtype=np.float64)
-    sz = np.asarray(sz_list, dtype=np.float64)
+    mx = cam_x + dist_along * fx + lat * rx
+    my = cam_y + dist_along * fy + lat * ry
+    # Sink base into slope (and never above the camera-to-target sightline so narrow tele lenses
+    # always see the cliff face rather than looking underneath a high ridge footing).
+    dz_ray = float(target_xyz[2]) - cam_z
+    z_ray = cam_z + (dist_along / max(r_horiz, 1.0)) * dz_ray
+    mz = np.minimum(np.asarray(ground.at(mx, my), dtype=np.float64) - 18.0, z_ray - 30.0)
 
     proto_indices = rng.choice(3, size=n, p=(0.40, 0.35, 0.25)).astype(np.int32)
     sx = rng.uniform(0.95, 2.30, size=n)
     sy = sx * rng.uniform(0.75, 1.35, size=n)
+    # Canonical 100 m prototype -> 120..360 m jagged peaks rising well behind the drone
+    sz = rng.uniform(1.20, 3.60, size=n)
 
     summit_z = mz + 100.0 * sz
     horiz_d = np.maximum(np.hypot(mx - cam_x, my - cam_y), 1.0)
@@ -790,7 +749,7 @@ def render_rig_frame(
     """Read split EO/IR AOVs, project each actor's 3D +K hotspots (B2), and run `compose_ir` (A1)."""
     rng = np.random.default_rng() if rng is None else rng
 
-    regular_rgb, _ = backend.read_eo(ptz, eo_optics, actors, EO_AOVS)
+    regular_rgb, eo_boxes = backend.read_eo(ptz, eo_optics, actors, EO_AOVS)
     eo_rgb = (
         _apply_eo_daylight_haze(regular_rgb, ptz=ptz, actors=actors, visibility_m=visibility_m)
         if apply_eo_haze
@@ -865,6 +824,7 @@ def render_rig_frame(
         boxes=ir_boxes,
         in_crop=in_crop,
         regular_rgb=regular_rgb,
+        eo_boxes=eo_boxes,
     )
 
 
@@ -1366,6 +1326,7 @@ class IsaacReplicatorBackend:
 
         self._actor_state: dict[int, tuple[str, str]] = {}
         self._actor_ops: dict[int, object] = {}
+        self._cleaned_usd_paths: set[str] = set()
         self._eo_optics: Optics | None = None
         self._ir_optics: Optics | None = None
         self._last_step_key: tuple | None = None
@@ -2044,23 +2005,78 @@ class IsaacReplicatorBackend:
         mat.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
         return mat
 
+    def _strip_self_reference_cycles(self, usd_file: Path) -> None:
+        """Remove any self-referencing arcs (e.g. `flying_seagull.usd` </World> -> </World>) in memory."""
+        key = usd_file.as_posix()
+        if key in self._cleaned_usd_paths:
+            return
+        self._cleaned_usd_paths.add(key)
+        layer = self._Sdf.Layer.FindOrOpen(key)
+        if layer is None:
+            return
+        fname_l = usd_file.name.lower()
+
+        def _is_self_arc(arc) -> bool:
+            ap = (getattr(arc, "assetPath", "") or "").strip()
+            return (not ap) or (Path(ap).name.lower() == fname_l)
+
+        # Strip self-sublayers if present
+        sub_kept = [p for p in list(layer.subLayerPaths) if Path(p).name.lower() != fname_l]
+        if len(sub_kept) != len(layer.subLayerPaths):
+            layer.subLayerPaths[:] = sub_kept
+
+        def _clean_list_proxy(proxy) -> None:
+            # Pixar USD list-op proxies return Python list COPIES for `.prependedItems` etc.;
+            # you must assign via `setattr(proxy, bucket, kept)`, NOT mutate a slice `[:]`.
+            for bucket in ("explicitItems", "prependedItems", "appendedItems", "addedItems"):
+                items = list(getattr(proxy, bucket, ()))
+                if not items:
+                    continue
+                kept = [r for r in items if not _is_self_arc(r)]
+                if len(kept) != len(items):
+                    setattr(proxy, bucket, kept)
+
+        def _clean_spec(spec) -> None:
+            if spec.hasReferences:
+                _clean_list_proxy(spec.referenceList)
+            if spec.hasPayloads:
+                _clean_list_proxy(spec.payloadList)
+            for child in list(spec.nameChildren.values()):
+                _clean_spec(child)
+
+        for root in list(layer.rootPrims.values()):
+            _clean_spec(root)
+
     def _normalize_and_color_model(self, actor_prim, actor: RigActor) -> None:
-        """Auto-orient Y-up->Z-up, normalize to 1.0 m unit span, and apply tactical + sand bomb colors."""
+        """Auto-orient Y-up->Z-up, normalize actual mesh geometry to 1.0 m span, and apply tactical colors."""
         Gf, Sdf, Usd, UsdGeom, UsdShade = self._Gf, self._Sdf, self._Usd, self._UsdGeom, self._UsdShade
         model_path = f"{actor_prim.GetPath().pathString}/Model"
         model_prim = self.stage.DefinePrim(model_path, "Xform")
+        raw_prim = self.stage.DefinePrim(f"{model_path}/Raw", "Xform")
         usd_file = actor.asset.usd_path()
         if not usd_file.exists():
             raise FileNotFoundError(
                 f"USD mesh not found for {actor.asset.slug}: {usd_file} "
                 "(run temp/convertor.py to convert meshes to .usd)"
             )
-        model_prim.GetReferences().AddReference(usd_file.as_posix())
+        self._strip_self_reference_cycles(usd_file)
+        raw_prim.GetReferences().AddReference(usd_file.as_posix())
 
-        # Measure native bounding box and align Y-up Sketchfab imports to world Z-up
+        # Measure ONLY actual rendered Gprim meshes (ignores stray Sketchfab cameras/lights/helpers
+        # that otherwise inflate max_span and shrink the real drone mesh to a few pixels).
         purposes = [UsdGeom.Tokens.default_, UsdGeom.Tokens.render]
         bbox_cache = UsdGeom.BBoxCache(Usd.TimeCode.Default(), purposes, useExtentsHint=False)
-        box = bbox_cache.ComputeLocalBound(model_prim).ComputeAlignedRange()
+        box = Gf.Range3d()
+        model_inv = UsdGeom.Xformable(model_prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).GetInverse()
+        for desc in Usd.PrimRange(raw_prim):
+            if desc.IsA(UsdGeom.Gprim):
+                wb = bbox_cache.ComputeWorldBound(desc)
+                lb = wb.Transform(model_inv).ComputeAlignedRange()
+                if not lb.IsEmpty():
+                    box.UnionWith(lb)
+        if box.IsEmpty():
+            box = bbox_cache.ComputeLocalBound(raw_prim).ComputeAlignedRange()
+
         if not box.IsEmpty():
             lo, hi = box.GetMin(), box.GetMax()
             dx, dy, dz = float(hi[0] - lo[0]), float(hi[1] - lo[1]), float(hi[2] - lo[2])
@@ -2087,7 +2103,9 @@ class IsaacReplicatorBackend:
             m_tr.SetTranslate(Gf.Vec3d(-ctr[0], -ctr[1], -ctr[2]))
             m_sc = Gf.Matrix4d(1.0)
             m_sc.SetScale(Gf.Vec3d(inv_s, inv_s, inv_s))
-            UsdGeom.Xformable(model_prim).AddTransformOp().Set(m_norm * m_tr * m_sc)
+            xf = UsdGeom.Xformable(model_prim)
+            xf.ClearXformOpOrder()
+            xf.AddTransformOp().Set(m_norm * m_tr * m_sc)
 
         # Traverse descendants: color warhead/bomb parts sand, and drone/bird body with tactical palette
         body_mat = self._body_materials.get(
@@ -2137,7 +2155,12 @@ class IsaacReplicatorBackend:
 
     def _sync_camera(self, cam, xform_op, ptz: PTZState, optics: Optics) -> None:
         Gf = self._Gf
+        # Match USD verticalAperture to the exact pixel aspect ratio; leaving USD's 15.2908 mm default
+        # makes Omniverse expand the FOV by ~2.1x on 16:9 EO and ~1.76x on 5:4 IR, shrinking targets
+        # and breaking project_world_to_pixel() alignment.
+        vert_aperture_mm = float(optics.sensor_width_mm) * (float(optics.height_px) / float(optics.width_px))
         cam.GetHorizontalApertureAttr().Set(float(optics.sensor_width_mm))
+        cam.GetVerticalApertureAttr().Set(vert_aperture_mm)
         cam.GetFocalLengthAttr().Set(float(optics.focal_mm))
 
         # USD camera looks down -Z with +Y up. Row-vector composition: rotate X(90+pitch), then Z(yaw-90).
@@ -2234,6 +2257,7 @@ class IsaacReplicatorBackend:
             side_cam = UsdGeom.Camera.Define(self.stage, Sdf.Path("/World/Rig/SideViewCamera"))
             side_cam.CreateClippingRangeAttr(Gf.Vec2f(0.1, float(self.cfg.far_clip_m)))
             side_cam.GetHorizontalApertureAttr().Set(36.0)
+            side_cam.GetVerticalApertureAttr().Set(20.25)
             side_cam.GetFocalLengthAttr().Set(35.0)
             rot_x = Gf.Rotation(Gf.Vec3d(1.0, 0.0, 0.0), 90.0 + float(np.degrees(look_p)))
             rot_z = Gf.Rotation(Gf.Vec3d(0.0, 0.0, 1.0), float(np.degrees(look_y)) - 90.0)
@@ -2387,9 +2411,16 @@ class IsaacReplicatorBackend:
                 bx1, bx2 = int(xs.min()), int(xs.max()) + 1
                 by1, by2 = int(ys.min()), int(ys.max()) + 1
             else:
-                # Only if sub-pixel at extreme range (4-5 km), stamp minimal shaped silhouette, never a big box
-                half_w = max(int(round(0.5 * min(span_px, 4.0))), 1)
-                half_h = max(int(round(0.35 * min(span_px, 4.0))), 1)
+                # Only stamp fallback if camera sightline is NOT blocked by closer terrain/rock
+                ci_x = int(np.clip(round(u_px), 0, w - 1))
+                ci_y = int(np.clip(round(v_px), 0, h - 1))
+                center_depth = float(depth[ci_y, ci_x])
+                occluded_by_fg = np.isfinite(center_depth) and (center_depth < d_m - max(8.0, 2.5 * float(actor.span_m)))
+                if occluded_by_fg:
+                    continue
+                # Fallback projection silhouette when raytraced mask missed (keep true optical span_px)
+                half_w = max(int(round(0.5 * span_px)), 1)
+                half_h = max(int(round(0.35 * span_px)), 1)
                 bx1 = int(np.clip(round(u_px) - half_w, 0, w))
                 bx2 = int(np.clip(round(u_px) + half_w + 1, 0, w))
                 by1 = int(np.clip(round(v_px) - half_h, 0, h))

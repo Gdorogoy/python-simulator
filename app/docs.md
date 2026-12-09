@@ -4,6 +4,7 @@ The project package. Each folder has its own `docs.md` with purpose, files, core
 
 | Folder | Role |
 |---|---|
+| `c2/` | Lattice-style 3D C2 digital twin: `site.yaml` site manifest, 20 Hz entity world store, dual-tier stereo camera cueing, and drone dispatch. |
 | `dynamics/` | Physics engine: airframe parameters (`drone_params.py`), true state, numpy integrators (angle and acro style) and their batched torch mirrors. |
 | `environmental/` | RL environments: numpy Gymnasium env (replay/eval), Isaac Lab env (training, angle and acro gym ids), chasing-drone model. |
 | `control/` | PID controller, closed-form gain tuning, demonstrations / BC / DAgger, and the two-phase PID->RL agent. |

@@ -102,7 +102,8 @@ python -m app.guidance.record_run acro_ckpt.pt --acro --n-scenarios 75 --distanc
 
   | File | What it holds |
   |---|---|
-  | `main.js`, `App.js` | Mounts the app; title, the two tabs (both stay mounted so results survive a tab switch). |
+  | `main.js`, `App.js` | Mounts the app; workspace bar (`Home`, `Lattice C2`, `Drone Policy Viewer`, `Vision Video Viewer`) and launcher (`components/HomeScreen.js`). |
+  | `tabs/LatticeTab.js`, `c2/LatticeScene.js` | Lattice C2 3D RTS tactical map, 20 Hz SSE world sync, `RTS`/`Chase`/`POV` switching, and scissored multi-view pinned feeds. |
   | `tabs/AngleTab.js`, `tabs/AcroTab.js` | One file per tab: its defaults, presets, drone-specific fields (angle: re-centring; acro: tilt limit, policy rate, start) and how the form becomes a request. The page layout is the same for both. |
   | `components/HandoffFields.js`, `CheckpointCard.js` | The scenario fields (incl. hit zone radius) and the checkpoint picker that both tabs share. |
   | `components/ChasersCard.js` | The "Chasing drones" card. The acro tab shows it switched off (the acro env has no chasers yet). |
@@ -111,11 +112,11 @@ python -m app.guidance.record_run acro_ckpt.pt --acro --n-scenarios 75 --distanc
   | `components/Player.js` | Play bar, camera buttons and options of the 3D replay. The HUD label says "RL policy" when the frame is policy-flown; otherwise the controller's name (`meta.controller`, default "controller"). A track whose `phase` is all policy (a run with no handoff) always says "RL policy". Before 2026-11-09 the label was hardcoded "PID" for every non-policy frame, so acro runs showed PID. |
   | `player/PlayerScene.js` | The three.js scene itself (drone, paths, camera, chart); no React inside. |
   | `hooks.js` | `useStoredState` (remembers a value), `useRunner` (busy/error status), `useCheckpointChoice`, `useHandoffForm`. |
-  | `api.js`, `storage.js`, `format.js`, `html.js` | fetch helpers, localStorage wrapper, number formatting, the `html` template tag. |
+  | `api.js`, `storage.js`, `format.js`, `html.js` | fetch helpers (`getJson`, `postForm`, `postJson`), localStorage wrapper, number formatting, the `html` template tag. |
 
   Edit a file and refresh the browser; the server reads them from disk on every request. A new tab = a new file in `tabs/` plus one line in `App.js`.
 - `serve_run.py` is organised as: settings, checkpoint helpers, the form-field classes (`CheckpointChoice`, `TwoPhaseSettings`, `AcroSettings`),
-  the endpoints, and the static mount. The endpoints are plain `def` (FastAPI runs them in worker threads), and the settings classes turn the
+  the endpoints (policy eval, vision clip/eval, and `/api/c2/*` SSE + control endpoints), and the static mount. The endpoints are plain `def` (FastAPI runs them in worker threads), and the settings classes turn the
   form into the arguments of `record_run.py`'s functions, including the "handoff off = just the model" rule.
 - It is a local dev tool: no authentication, and synchronous (a request blocks while the episode runs).
 - Checkpoints are listed from `runs/` and `app/control/` (`best.pt` first, then newest). Anything else, including

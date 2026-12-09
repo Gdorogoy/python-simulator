@@ -286,6 +286,9 @@ def test_configuration(config: QuadConfig, verbose: bool = True) -> bool:
     return all_ok
 
 
+test_configuration.__test__ = False
+
+
 def test():
     config = create_quad_config(
         mass=P.MASS,
@@ -296,5 +299,5 @@ def test():
         motor_tau=P.MOTOR_TAU,
     )
 
-    test_configuration(config)
+    assert test_configuration(config)
 

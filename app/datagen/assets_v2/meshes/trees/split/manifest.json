@@ -1,0 +1,39 @@
+{
+  "trees": [
+    {
+      "file": "tree_0.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    },
+    {
+      "file": "tree_1.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    },
+    {
+      "file": "tree_2.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    },
+    {
+      "file": "tree_3.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    },
+    {
+      "file": "tree_4.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    },
+    {
+      "file": "tree_5.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    },
+    {
+      "file": "tree_6.usdc",
+      "native_height_m": 1.0,
+      "meters_per_unit": 1.0
+    }
+  ]
+}

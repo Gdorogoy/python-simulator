@@ -1,0 +1,6167 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "louvain",
+  "totalFiles": 190,
+  "totalBatches": 15,
+  "exportsByPath": {
+    ".DS_Store": [],
+    ".python-version": [],
+    "app/.DS_Store": [],
+    "app/__init__.py": [],
+    "app/control/__init__.py": [],
+    "app/control/collect_demo_isaac.py": [
+      "main"
+    ],
+    "app/control/collect_demonstrations.py": [
+      "_nearest_gain_key",
+      "collect_demonstrations",
+      "sample_full_sphere_target",
+      "collect_demonstrations_omni",
+      "collect_demonstrations_base_drone_isaac"
+    ],
+    "app/control/dagger.py": [
+      "_make_env",
+      "_policy_action",
+      "dagger",
+      "dagger_base_drone_isaac"
+    ],
+    "app/control/dagger_isaac.py": [
+      "main"
+    ],
+    "app/control/los.py": [
+      "velocity_to_action",
+      "chase_velocity",
+      "hold_velocity"
+    ],
+    "app/control/los_np.py": [
+      "wrap_angle",
+      "velocity_to_action",
+      "chase_velocity",
+      "hold_velocity"
+    ],
+    "app/control/pid.py": [
+      "wrap_angle",
+      "PIDController"
+    ],
+    "app/control/pretrain_bc.py": [
+      "pretrain_behavior_cloning"
+    ],
+    "app/control/step_budget.py": [
+      "steps_for_dist"
+    ],
+    "app/control/tilt.py": [
+      "tilt_cone_np",
+      "tilt_cone_torch"
+    ],
+    "app/control/torch_pid.py": [
+      "wrap_angle",
+      "TorchPIDController",
+      "assign_gains_by_distance"
+    ],
+    "app/control/tune_pid.py": [
+      "compute_gains_for_distance",
+      "_make_verify_env",
+      "verify_gains",
+      "measure_max_episode_reward",
+      "calibrate_approach_milestone_budget"
+    ],
+    "app/control/two_phase.py": [
+      "load_gains_by_dist",
+      "_nearest_gains",
+      "gains_for_distance",
+      "snap_handoff_state",
+      "CarrotController",
+      "TwoPhaseAgent"
+    ],
+    "app/control/verify_pid.py": [
+      "_make_env"
+    ],
+    "app/datagen/.DS_Store": [],
+    "app/datagen/__init__.py": [],
+    "app/datagen/assets.py": [
+      "Hotspot3D",
+      "AssetThermalConfig",
+      "load_catalog",
+      "project_hotspots",
+      "download_sketchfab_model",
+      "download_mountain_trees",
+      "main"
+    ],
+    "app/datagen/config.py": [
+      "DatagenConfig"
+    ],
+    "app/datagen/export_yolo.py": [
+      "CropWindow",
+      "crop_origin",
+      "native_pixels",
+      "_remap_with_reason",
+      "remap_box",
+      "ExportStats",
+      "load_labels",
+      "export_clip",
+      "export_clip_full",
+      "_demo_fixture",
+      "main"
+    ],
+    "app/datagen/generate.py": [
+      "ClipSpec",
+      "ClipResult",
+      "_sector_split",
+      "tier_range_buckets",
+      "_focal_for_bucket",
+      "_target_tile_window",
+      "sample_clip_spec",
+      "_sample_flock_offsets",
+      "_class_velocity_mps",
+      "simulate_clip_frames",
+      "compute_track_features",
+      "crop_square",
+      "_write_mp4_or_npz",
+      "write_clip_bundle",
+      "parse_shard",
+      "_StreamVideoWriter",
+      "has_terrain_los",
+      "_min_los_lift_m",
+      "_plan_clip_trajectory",
+      "stream_clip_to_disk",
+      "render_inbound_verified_clip",
+      "generate_dataset",
+      "BenchmarkReport",
+      "benchmark_throughput",
+      "audit_bucket_spans",
+      "pilot_report",
+      "_normalize_out_path",
+      "main"
+    ],
+    "app/datagen/inbound.py": [
+      "InboundTrajectory",
+      "InboundVerificationReport",
+      "_wrap_pi",
+      "generate_inbound_approach_trajectory",
+      "verify_inbound_clip",
+      "write_verification_logs",
+      "extract_key_frames",
+      "format_metrics_table"
+    ],
+    "app/datagen/ir_composite.py": [
+      "ThermalMaterial",
+      "Hotspot2D",
+      "SunState",
+      "WhiteHot",
+      "beam_extinction",
+      "make_fpn",
+      "_material_fields",
+      "apply_hotspots",
+      "make_sky_thermal_field",
+      "make_ground_thermal_field",
+      "_compose_ir_cuda",
+      "compose_ir",
+      "white_hot",
+      "apply_heat_shimmer",
+      "make_synthetic_scene",
+      "main"
+    ],
+    "app/datagen/movements.py": [
+      "_normalize_lock_axes",
+      "BumpSpec",
+      "MovementPlan",
+      "load_movement_profiles",
+      "_rand_range",
+      "sample_movement_plan",
+      "eval_bounded_basis",
+      "evaluate_trajectory"
+    ],
+    "app/datagen/rig.py": [
+      "sector_focal_mm",
+      "Optics",
+      "PTZState",
+      "SpawnPoint",
+      "ForestLayout",
+      "MountainLayout",
+      "RigActor",
+      "RigFrame",
+      "RigBackend",
+      "_wrap_pi",
+      "look_angles",
+      "project_world_to_pixel",
+      "camera_optics",
+      "spawn_in_frustum",
+      "sample_forest_layout",
+      "sample_inbound_forest_layout",
+      "sample_mountain_layout",
+      "step_ptz",
+      "_rotate_body_offset",
+      "_apply_eo_daylight_haze",
+      "render_rig_frame",
+      "_srgb_u8",
+      "SyntheticRigBackend",
+      "IsaacReplicatorBackend",
+      "main"
+    ],
+    "app/datagen/terrain_builder.py": [
+      "_lattice",
+      "_value_noise",
+      "_smoothstep",
+      "ridged_multifractal",
+      "_normalise",
+      "_ridge_amplification",
+      "_carve_wadis",
+      "_slope_deg",
+      "_terrace",
+      "build_heightmap",
+      "GroundZ",
+      "build_ground",
+      "hillshade",
+      "triangulate_grid",
+      "classify_biomes",
+      "_fmt_vec3f",
+      "export_terrain_usd",
+      "main"
+    ],
+    "app/datagen/tree_verify.py": [
+      "TreeDiagnostic",
+      "TreeVerificationReport",
+      "diagnose_forest_usd",
+      "diagnose_forest_layout",
+      "_compile_report",
+      "verify_rendered_side_view",
+      "format_tree_report",
+      "run_tree_verification",
+      "main"
+    ],
+    "app/dynamics/__init__.py": [],
+    "app/dynamics/acro_style_methods.py": [
+      "rate_kp_from_plant",
+      "hover_torque_authority",
+      "RateController",
+      "acro_timestamp_update"
+    ],
+    "app/dynamics/acro_style_torch_methods.py": [
+      "hover_torque_authority",
+      "TorchRateController"
+    ],
+    "app/dynamics/angle_style_methods.py": [
+      "mixer",
+      "mixer_inversion",
+      "motor_lag",
+      "thrust",
+      "torque",
+      "net_combining_thrust",
+      "net_combining_torque",
+      "angular_acceleration",
+      "update_angular_velocity",
+      "drag_force",
+      "wind",
+      "timestamp_update"
+    ],
+    "app/dynamics/angle_style_torch_methods.py": [
+      "QuadConfigTorch",
+      "build_quad_config",
+      "mixer_inversion",
+      "motor_lag",
+      "net_combining_thrust",
+      "net_combining_torque",
+      "drag_force",
+      "wind_force"
+    ],
+    "app/dynamics/drone.py": [
+      "Vector3D",
+      "Quaternion",
+      "RotorConfig",
+      "QuadConfig",
+      "QuadState",
+      "create_quad_rotors",
+      "create_quad_config",
+      "create_initial_state"
+    ],
+    "app/dynamics/drone_params.py": [
+      "hover_thrust",
+      "angle_action_bounds",
+      "acro_thrust_bounds"
+    ],
+    "app/environmental/__init__.py": [],
+    "app/environmental/base_drone_env.py": [
+      "_symlog_scale",
+      "build_observation",
+      "BaseDroneEnv",
+      "my_check_env",
+      "my_test"
+    ],
+    "app/environmental/base_drone_env_isaac.py": [
+      "_symlog",
+      "BaseDroneEnvIsaacWindow",
+      "BaseDroneEnvIsaacCfg",
+      "AcroDroneEnvIsaacCfg",
+      "BaseDroneEnvIsaac"
+    ],
+    "app/environmental/enviorment.py": [
+      "sample_wind_conditions"
+    ],
+    "app/environmental/perception.py": [
+      "estimate_opponents",
+      "jump_detected",
+      "mode_flags"
+    ],
+    "app/environmental/subproc_vec_base_drone_env.py": [
+      "_select_pid_teacher",
+      "_worker_main",
+      "SubprocVecBaseDroneEnv"
+    ],
+    "app/environmental/threats.py": [
+      "layout_from_obs_dim",
+      "slots_from_obs_dim",
+      "default_gains",
+      "Threats",
+      "ThreatDroneEnv",
+      "Runner"
+    ],
+    "app/guidance/__init__.py": [],
+    "app/guidance/dyn_track.py": [
+      "_angle",
+      "_clean",
+      "DynRecorder"
+    ],
+    "app/guidance/export_onnx.py": [
+      "infer_architecture",
+      "build_model_from_state_dict",
+      "export_onnx_model",
+      "export_onnx_checkpoint"
+    ],
+    "app/guidance/mlflow_utils.py": [
+      "start_run",
+      "log_params_safe",
+      "log_metrics_safe"
+    ],
+    "app/guidance/plotting.py": [
+      "_read_csv",
+      "compute_pid_baseline",
+      "_hit_ratios",
+      "_streak_windows",
+      "_shade_streak_windows",
+      "plot_training_run",
+      "plot_grad_norm",
+      "plot_grad_norm_3d",
+      "plot_time_to_hit",
+      "_print_suitable_weights",
+      "plot_eval_matrix_distance",
+      "plot_eval_matrix_pairs",
+      "plot_dagger_history",
+      "plot_worker_metrics"
+    ],
+    "app/guidance/record_run.py": [
+      "find_latest_checkpoint",
+      "load_model_for_inference",
+      "sample_target_at_distance",
+      "_fmt_elapsed",
+      "_episode_kin",
+      "_tilt_deg",
+      "_intercept_radius_for",
+      "_attitude_limits_for",
+      "_zone_for",
+      "rc_config_for",
+      "_tilt_from_quat_deg",
+      "_segment_min_dist",
+      "_RCTerminalChecker",
+      "_v2_layout_for",
+      "_two_phase_hit_radius",
+      "_two_phase_rules",
+      "_make_two_phase_env",
+      "_los_cfg_for",
+      "_threats_meta",
+      "run_episode_two_phase",
+      "_smoothstep_np",
+      "_build_track",
+      "render_dist_plot",
+      "_set_episode_budget",
+      "record_checkpoint_two_phase",
+      "trajectory_two_phase",
+      "evaluate_two_phase",
+      "_position_mode_for",
+      "_drone_style_for",
+      "_make_eval_env",
+      "_trained_range_note",
+      "render_mp4",
+      "_fmt_vec",
+      "_classify_outcome",
+      "_spawn_speed_range_for",
+      "_acro_overrides",
+      "_acro_los_cfg_for",
+      "_acro_near_for",
+      "_model_obs_dim",
+      "_acro_runner_for",
+      "_make_runner",
+      "_carrot_rate_action",
+      "_roll_pitch_deg",
+      "_acro_episode",
+      "_handoff_cfg",
+      "_make_acro_env",
+      "trajectory_acro",
+      "evaluate_acro",
+      "_parse_args"
+    ],
+    "app/guidance/serve_run.py": [
+      "list_checkpoints",
+      "is_listed_checkpoint",
+      "save_upload",
+      "save_summary",
+      "read_run_config",
+      "CheckpointChoice",
+      "TwoPhaseSettings",
+      "ThreatSettings",
+      "AcroSettings",
+      "_release_after",
+      "api_checkpoints",
+      "api_checkpoint_info",
+      "api_two_phase_trajectory",
+      "api_two_phase_evaluate",
+      "api_two_phase_record",
+      "api_acro_trajectory",
+      "api_acro_evaluate",
+      "api_vision_clips",
+      "api_vision_sample",
+      "api_vision_video",
+      "api_vision_overlay",
+      "api_vision_export_bbox",
+      "api_vision_generate",
+      "api_vision_jobs",
+      "api_vision_job_status",
+      "api_vision_job_cancel",
+      "api_vision_eval_start",
+      "api_vision_eval_runs",
+      "api_vision_eval_status",
+      "api_vision_eval_cancel",
+      "api_vision_eval_delete_clips",
+      "no_cache_web"
+    ],
+    "app/guidance/train.py": [
+      "cosine_lr",
+      "ActorCritic",
+      "load_bc_checkpoint",
+      "RolloutBuffer",
+      "compute_gae",
+      "ppo_update",
+      "ppo_train",
+      "vec_ppo_train",
+      "warmup_critic",
+      "evaluate",
+      "adaptive_kl_lr_step",
+      "isaac_ppo_train",
+      "isaac_warmup_critic"
+    ],
+    "app/guidance/utils.py": [
+      "compute_grade",
+      "calc_drone_state"
+    ],
+    "app/guidance/web/js/App.js": [
+      "App"
+    ],
+    "app/guidance/web/js/api.js": [
+      "getJson",
+      "postForm"
+    ],
+    "app/guidance/web/js/components/ChasersCard.js": [
+      "THREAT_DEFAULTS",
+      "useChasers",
+      "addChaserFields",
+      "ChasersCard"
+    ],
+    "app/guidance/web/js/components/CheckpointCard.js": [
+      "CheckpointCard"
+    ],
+    "app/guidance/web/js/components/EvalResults.js": [
+      "FlightResult",
+      "BatchResult"
+    ],
+    "app/guidance/web/js/components/ForcePanel.js": [
+      "ForcePanel"
+    ],
+    "app/guidance/web/js/components/HandoffFields.js": [
+      "HandoffToggle",
+      "HandoffFields"
+    ],
+    "app/guidance/web/js/components/HomeScreen.js": [
+      "HomeScreen"
+    ],
+    "app/guidance/web/js/components/Player.js": [
+      "Player"
+    ],
+    "app/guidance/web/js/components/VideoBBoxPlayer.js": [
+      "VideoBBoxPlayer"
+    ],
+    "app/guidance/web/js/components/VisionEvalPanel.js": [
+      "VisionEvalPanel"
+    ],
+    "app/guidance/web/js/components/ui.js": [
+      "Card",
+      "NumberField",
+      "SelectField",
+      "Toggle",
+      "Segmented",
+      "Chips",
+      "Status",
+      "Kpi",
+      "Verdict",
+      "Collapsible",
+      "TextBlock",
+      "KeyValues",
+      "SummaryActions",
+      "DataTable"
+    ],
+    "app/guidance/web/js/format.js": [
+      "fmt",
+      "percent"
+    ],
+    "app/guidance/web/js/hooks.js": [
+      "useStoredState",
+      "useRunner",
+      "useCheckpointList",
+      "useCheckpointChoice",
+      "useHandoffForm",
+      "addHandoffFields"
+    ],
+    "app/guidance/web/js/html.js": [
+      "html"
+    ],
+    "app/guidance/web/js/main.js": [],
+    "app/guidance/web/js/player/PlayerScene.js": [
+      "SPEEDS",
+      "CHASER_COLORS",
+      "ROTOR_SIGNS",
+      "ROTOR_COLORS",
+      "PlayerScene"
+    ],
+    "app/guidance/web/js/storage.js": [
+      "store"
+    ],
+    "app/guidance/web/js/tabs/AcroTab.js": [
+      "AcroTab"
+    ],
+    "app/guidance/web/js/tabs/AngleTab.js": [
+      "AngleTab"
+    ],
+    "app/guidance/web/js/tabs/VisionTab.js": [
+      "VisionTab"
+    ],
+    "app/navigation/__init__.py": [],
+    "app/navigation/kalmans.py": [
+      "Kalman",
+      "test",
+      "calc_diff"
+    ],
+    "app/reward_functions/__init__.py": [],
+    "app/reward_functions/acro_reward_v1.py": [
+      "AcroRewardConfig",
+      "AcroRewardOut",
+      "tilt_from_quat",
+      "potential",
+      "segment_min_dist",
+      "compute_acro_reward",
+      "zero_acro_clock",
+      "set_tilt_limit",
+      "_new_acc",
+      "pop_acro_stats",
+      "install_acro_reward"
+    ],
+    "app/reward_functions/acro_reward_v2.py": [
+      "AcroRewardV2Config",
+      "compute_los_term",
+      "compute_progress_terms",
+      "compute_closing_speed_term",
+      "update_pass_state",
+      "install_acro_reward_v2"
+    ],
+    "app/reward_functions/acro_reward_v3.py": [
+      "AcroRewardV3Config",
+      "speed_profile",
+      "speed_shortfall",
+      "compute_speed_track_term",
+      "cross_track",
+      "compute_line_term",
+      "compute_attitude_term",
+      "install_acro_reward_v3"
+    ],
+    "app/reward_functions/acro_reward_v4.py": [
+      "AcroRewardV4Config",
+      "cross_track_lead",
+      "compute_line_path_term",
+      "path_ratio",
+      "compute_path_bonus",
+      "install_acro_reward_v4"
+    ],
+    "app/reward_functions/angle_reward_qv2.py": [
+      "RewardQV2Config",
+      "RewardOut",
+      "potential",
+      "compute_reward_qv2",
+      "_new_acc",
+      "pop_reward_stats",
+      "install_reward_qv2"
+    ],
+    "app/reward_functions/angle_reward_rc.py": [
+      "RewardRCConfig",
+      "zone_timer_features",
+      "RewardRCOut",
+      "_smoothstep",
+      "tilt_from_quat",
+      "compute_reward_rc",
+      "install_reward_rc"
+    ],
+    "app/reward_functions/proportion.py": [
+      "RewardProportionMixin",
+      "_is_zero",
+      "_fill",
+      "_col",
+      "leg_steps",
+      "resolve_proportion",
+      "time_bonus_frac"
+    ],
+    "app/reward_functions/rewards.py": [
+      "RewardConfig",
+      "_kinematics",
+      "_check_hit",
+      "_terminal_checks",
+      "chain_reward_fns",
+      "base_reward_fn",
+      "make_reward_fn",
+      "terminal_checks",
+      "hit_target",
+      "milestone_bonus",
+      "reward_func"
+    ],
+    "app/test/__init__.py": [],
+    "app/test/test_acro_reward.py": [
+      "_quat_about_x",
+      "_run",
+      "test_tilt_from_quat_matches_rotation",
+      "test_tilt_zones",
+      "test_no_limit_at_180",
+      "test_fast_hit_pays_more",
+      "test_away_penalty_only_after_grace",
+      "test_braking_penalty_zone_and_direction",
+      "test_braking_penalty_ignores_attitude",
+      "_zone",
+      "test_zone_time_needs_consecutive_steps_inside",
+      "test_zone_time_zero_is_the_first_step_inside"
+    ],
+    "app/test/test_acro_reward_v2.py": [
+      "_los",
+      "test_aligned_pays_the_flat_cost",
+      "test_sideways_costs_double_and_away_five_times",
+      "test_slow_is_free_and_gate_switches_it_off",
+      "test_los_k_zero_is_off_and_cos_mode_rewards_alignment",
+      "test_unknown_override_is_refused",
+      "_progress",
+      "test_progress_pays_closing_and_retreating_is_weighted_by_lambda",
+      "test_progress_axis_term_punishes_drifting_off_an_aligned_axis",
+      "_fly",
+      "test_fly_by_costs_its_closest_distance_once",
+      "test_two_laps_two_passes_and_far_pass_does_not_count",
+      "test_slow_wobble_and_inactive_are_free",
+      "_vc",
+      "test_closing_speed_is_off_by_default",
+      "test_closing_speed_is_linear_in_speed_toward_the_target",
+      "test_closing_speed_away_costs_lambda_and_gates"
+    ],
+    "app/test/test_acro_teacher_flags.py": [
+      "_choices",
+      "test_teacher_choices_are_none_policy_los_pid",
+      "test_auto_checkpoint_and_acro_modes_are_gone",
+      "test_policy_mode_detects_the_style_from_the_checkpoint_bounds",
+      "test_policy_mode_needs_a_checkpoint",
+      "test_pid_teacher_exists_and_converts_to_acro_units",
+      "test_acro_profile_uses_the_unified_policy_mode",
+      "_Space",
+      "_env",
+      "test_teacher_style_reads_the_checkpoint_bounds",
+      "test_teacher_style_assumes_angle_when_the_file_stores_no_bounds",
+      "test_validate_teacher_args_rejects_policy_without_checkpoint"
+    ],
+    "app/test/test_angle_buckets.py": [
+      "_args",
+      "test_buckets_flag_parses_specs_like_acro",
+      "test_buckets_switch_the_bonus_to_a_distance_clock",
+      "test_an_explicit_clock_or_bonus_in_the_json_wins",
+      "test_a_fixed_budget_is_replaced_by_the_distance_clock",
+      "test_apply_bucket_clock_leaves_other_keys_alone",
+      "test_time_bonus_frac_counts_down_the_per_episode_budget",
+      "test_time_bonus_frac_is_off_without_a_speed",
+      "test_rc_hit_pays_the_bonus_scaled_by_the_clock",
+      "test_qv2_hit_pays_the_bonus_scaled_by_the_clock"
+    ],
+    "app/test/test_angle_hit_radius.py": [
+      "_args",
+      "test_flag_exists_and_defaults_to_none",
+      "test_maps_to_each_rewards_own_key",
+      "test_reward_json_wins_over_the_flag",
+      "test_other_json_keys_are_kept",
+      "test_non_positive_radius_is_rejected",
+      "test_the_mapped_keys_are_real_config_fields",
+      "test_legacy_plot_no_longer_requires_hit_threshold"
+    ],
+    "app/test/test_angle_teacher_flags.py": [
+      "test_teacher_choices_are_none_policy_los_pid",
+      "test_teacher_checkpoint_replaced_anchor_checkpoint",
+      "test_none_teacher_really_disables_distillation",
+      "test_policy_teacher_reads_the_teacher_checkpoint"
+    ],
+    "app/test/test_assets.py": [
+      "catalog",
+      "test_all_15_custom_jsons_exist_and_cover_all_four_classes",
+      "test_larger_k_shines_brighter_in_ir",
+      "test_hotspots_never_bleed_outside_the_mesh_mask",
+      "test_class_thermal_hierarchy_matches_spec",
+      "test_project_hotspots_scales_with_span_and_distance"
+    ],
+    "app/test/test_carrot_pursuit.py": [
+      "vec",
+      "state",
+      "controller",
+      "test_on_the_line_still_flies_straight_along_it",
+      "test_off_the_line_steers_back_toward_the_target"
+    ],
+    "app/test/test_config.py": [
+      "_pass",
+      "_fail",
+      "_warn",
+      "check_static_fields",
+      "check_mixer_invertibility",
+      "check_hover_equilibrium",
+      "check_mixer_roundtrip",
+      "check_hover_stability",
+      "check_step_response",
+      "check_saturation",
+      "test_configuration",
+      "test"
+    ],
+    "app/test/test_datagen_config.py": [
+      "test_frames_per_clip_follow_tier_fps",
+      "test_tier_range_bounds",
+      "test_buckets_contiguous_and_cover_the_band",
+      "test_bucket_weights_match_buckets_and_sum_to_one",
+      "test_clip_counts_per_bucket_are_whole_clips",
+      "test_train_crop_fits_native_without_upscaling",
+      "test_heavy_aovs_only_on_the_ir_camera",
+      "test_class_ids_dense_and_complete",
+      "test_quad_span_matches_the_threat_band",
+      "test_background_mix_not_shared_between_instances",
+      "test_shutter_never_exceeds_frame_period",
+      "test_shutter_inside_frame_period_is_kept",
+      "test_unknown_tier_rejected",
+      "test_inverted_shutter_range_rejected"
+    ],
+    "app/test/test_distance_buckets.py": [
+      "test_default_buckets_parse_to_three_ranges",
+      "test_parse_buckets_accepts_optional_weights_and_whitespace",
+      "test_parse_buckets_rejects_bad_items",
+      "test_describe_buckets_normalises_weights",
+      "test_time_bonus_budget_follows_distance_and_clamps"
+    ],
+    "app/test/test_export_yolo.py": [
+      "_window",
+      "_cfg",
+      "_labels",
+      "test_crop_origin_matches_the_pinned_table",
+      "test_crop_origin_refuses_an_upscale",
+      "test_crop_origin_refuses_a_half_pixel_margin",
+      "test_crop_origin_rejects_non_positive_crop",
+      "test_centre_box_stays_at_the_centre",
+      "test_round_trip_returns_the_original_box",
+      "test_box_cut_by_the_crop_edge_is_recentred_on_what_survives",
+      "test_centre_outside_the_crop_is_dropped",
+      "test_centre_exactly_on_the_far_edge_is_outside",
+      "test_box_under_two_pixels_is_dropped",
+      "test_zero_size_and_nan_are_invalid",
+      "test_nothing_is_dropped_when_every_box_fits",
+      "test_boxes_are_written_in_yolo_text_format",
+      "test_frames_without_boxes_get_empty_files",
+      "test_dropped_boxes_are_counted_by_reason",
+      "test_npz_file_and_column_mapping_agree",
+      "test_output_is_deterministic",
+      "test_frame_beyond_n_frames_is_rejected",
+      "test_native_pixels_matches_the_normalised_box"
+    ],
+    "app/test/test_forest.py": [
+      "terrain",
+      "test_background_mix_includes_equal_forest_share",
+      "test_forest_placement_and_patterns_behind_or_emerge",
+      "test_daytime_sky_equirect_is_always_blue",
+      "test_forest_behind_and_emerge_trajectories_and_crop",
+      "test_synthetic_backend_renders_and_clears_forest_trees",
+      "test_stream_clip_to_disk_writes_forest_metadata",
+      "test_tree_thermal_signature_is_cooler_than_drone_and_sunlit_rock"
+    ],
+    "app/test/test_generate.py": [
+      "flat_ground",
+      "catalog",
+      "test_sample_clip_spec_stratifies_range_buckets_and_assigns_sector_split",
+      "test_simulate_clip_frames_enforces_95_percent_crop_containment",
+      "test_compute_track_features_captures_motion_and_hotspots",
+      "test_write_clip_bundle_creates_all_deliverables_on_disk",
+      "test_parse_shard_and_sharded_dataset_generation",
+      "test_milestone_d_benchmark_and_pilot_audit",
+      "test_approach_los_under_30_deg_and_bird_flocks_1_to_15"
+    ],
+    "app/test/test_inbound.py": [
+      "_flat_ground",
+      "test_inbound_trajectory_passes_all_gates",
+      "test_verify_inbound_rejects_sideways_flyby",
+      "test_verify_inbound_rejects_roll_and_yaw_misalignment",
+      "test_inbound_forest_layout_constraints",
+      "test_ir_canopy_noise_trunk_warmth_and_ground_texture",
+      "test_render_inbound_verified_clip_end_to_end",
+      "test_tree_verification_passes_clean_layout_and_rejects_broken"
+    ],
+    "app/test/test_ir_composite.py": [
+      "_compose",
+      "test_output_shape_and_dtype",
+      "test_rotor_reads_brighter_than_bird_torso",
+      "test_sky_is_colder_than_sunlit_ground",
+      "test_thermal_crossover_at_dawn",
+      "test_netd_lands_in_the_temperature_domain",
+      "test_fpn_is_applied_once_not_per_frame",
+      "test_same_seed_is_identical_and_other_seed_differs",
+      "test_fixed_gain_no_auto_agc",
+      "test_shimmer_only_above_300mm_focal",
+      "test_extinction_scales_with_visibility",
+      "test_shape_mismatch_rejected",
+      "test_default_material_table_covers_the_demo_scene"
+    ],
+    "app/test/test_los_np.py": [
+      "_case",
+      "test_velocity_to_action_matches_torch",
+      "test_tilt_clamp_is_isotropic",
+      "test_chase_and_hold_match_torch"
+    ],
+    "app/test/test_mountains.py": [
+      "terrain",
+      "test_background_mix_is_equal_20_percent_five_way",
+      "test_mountain_crags_spawn_strictly_behind_drone",
+      "test_mountains_valley_to_peak_crop_containment_at_30fps",
+      "test_synthetic_backend_renders_and_clears_mountains",
+      "test_stream_clip_to_disk_writes_mountain_metadata"
+    ],
+    "app/test/test_movements.py": [
+      "terrain",
+      "test_all_movement_basis_curves_stay_bounded",
+      "test_bumps_in_movements_json_are_softened",
+      "test_every_json_profile_evaluates_cleanly_at_30fps",
+      "test_axis_locked_trajectories_keep_locked_axes_constant",
+      "test_planar_log_climb_draws_log_curve_in_yz_plane",
+      "test_invalid_lock_axes_rejected",
+      "test_30fps_tier2_crop_containment_across_all_buckets_and_terrain",
+      "test_all_clips_fly_toward_camera_within_0_to_30_deg_los"
+    ],
+    "app/test/test_rc_reward.py": [
+      "run",
+      "test_closing_and_retreat",
+      "test_potential_telescopes",
+      "test_hover_and_timeout",
+      "test_zone_entry_then_hold_hit",
+      "test_post_hit_window",
+      "test_intercepted_beats_hit",
+      "test_attitude_limits",
+      "test_zone_timer_features",
+      "test_axis_progress",
+      "test_los_term",
+      "_smoothstep_ref",
+      "los_penalty",
+      "test_los_penalty_bands"
+    ],
+    "app/test/test_rc_terminals.py": [
+      "_step",
+      "test_dwell_hit_then_post_hit_window",
+      "test_dwell_resets_when_leaving_the_zone",
+      "test_zero_post_hit_window_ends_on_the_hit",
+      "test_tilt_maps_to_the_trainers_roll_bucket",
+      "test_crash_during_the_post_hit_window_keeps_the_hit_scored",
+      "test_hover_terminates_after_the_limit",
+      "test_oob_uses_the_trained_radius_and_floor",
+      "test_zone_timer_progress_uses_the_trained_radius",
+      "test_tilt_from_quat",
+      "test_segment_min_dist",
+      "test_acro_rule_counts_the_first_step_inside",
+      "test_acro_rule_counts_a_swept_crossing",
+      "test_acro_rule_skips_the_swept_test_on_the_first_step",
+      "test_acro_rule_crash_beats_a_hit_on_the_same_step",
+      "test_trained_rule_still_needs_the_dwell"
+    ],
+    "app/test/test_reward_proportion.py": [
+      "_close",
+      "test_leg_steps_is_the_physical_flight_time",
+      "test_leg_steps_clamps_both_ends",
+      "test_per_step_terms_total_one_leg_at_any_distance",
+      "test_terminals_are_paid_once_so_they_are_the_leg_value",
+      "test_miss_costs_the_leg_value_at_the_edge_of_the_radius",
+      "test_attempt_beats_giving_up_by_default",
+      "test_zero_means_off_and_stays_off",
+      "test_auto_scale_false_returns_the_config_untouched",
+      "test_from_overrides_accepts_the_new_fields",
+      "test_fill_accepts_scalars_and_per_env_tensors",
+      "test_compute_functions_stay_pure",
+      "run_all"
+    ],
+    "app/test/test_reward_v3.py": [
+      "_close",
+      "_cfg",
+      "test_profile_is_brake_limited_and_capped_at_the_target",
+      "test_profile_defaults_are_physically_flyable",
+      "test_profile_can_brake_to_a_crossing_speed_not_a_stop",
+      "_speed",
+      "test_speed_charges_the_full_leg_when_standing_still",
+      "test_speed_is_paid_off_by_flying_at_the_target",
+      "test_speed_only_counts_the_line_of_sight_component",
+      "test_speed_brakes_near_the_target",
+      "test_speed_end_speed_charges_the_final_creep",
+      "test_speed_gate_and_off_switch",
+      "test_speed_is_per_env_and_one_dimensional",
+      "_line",
+      "test_line_is_off_by_default_and_free_on_the_line",
+      "test_line_charges_cross_track_and_saturates_at_line_ref",
+      "test_line_counts_only_the_perpendicular_offset",
+      "_att",
+      "test_attitude_is_off_by_default_and_below_the_soft_angle",
+      "test_attitude_ramps_from_soft_to_the_hard_cap",
+      "test_overrides_accept_every_new_field",
+      "test_unknown_override_is_refused",
+      "_fake_env",
+      "test_installer_runs_and_charges_the_slow_env_only",
+      "test_stats_include_the_three_new_keys",
+      "run_all"
+    ],
+    "app/test/test_reward_v4.py": [
+      "_close",
+      "_cfg",
+      "_hit",
+      "test_segment_min_dist_is_the_closest_point_on_the_step",
+      "test_swept_hit_scores_a_sphere_crossed_between_two_samples",
+      "test_swept_hit_is_ignored_on_the_first_step_after_a_reset",
+      "test_swept_hit_respects_the_zone_timer_when_asked",
+      "_line",
+      "test_line_path_is_off_by_default_and_free_on_the_line",
+      "test_line_path_pays_the_same_for_the_same_detour_at_any_speed",
+      "test_line_path_is_per_metre_not_per_step",
+      "test_line_lead_charges_drifting_off_the_line_before_the_offset_exists",
+      "_bonus",
+      "test_path_cost_makes_attempting_versus_giving_up_explicit",
+      "test_path_bonus_is_full_on_the_straight_line_and_zero_at_slack",
+      "test_path_ratio_is_one_for_the_straight_line",
+      "test_v4_defaults_turn_the_new_fixes_on_and_keep_v3_basics",
+      "test_overrides_accept_every_new_field_and_refuse_unknown_ones",
+      "_fake_env",
+      "test_installer_charges_the_detour_per_metre_and_forces_line_leg_off",
+      "test_installer_pays_the_path_bonus_on_a_swept_hit",
+      "run_all"
+    ],
+    "app/test/test_rig.py": [
+      "flat_ground",
+      "catalog",
+      "test_camera_optics_zoom_narrows_fov_and_ifov",
+      "test_camera_optics_rejects_non_positive_focal",
+      "test_spawn_in_frustum_lands_inside_crop_window_and_above_min_agl",
+      "test_step_ptz_slews_toward_target_within_rate_limit",
+      "test_render_rig_frame_applies_plus_k_hotspots_and_keeps_box_in_crop"
+    ],
+    "app/test/test_sector_camera.py": [
+      "terrain",
+      "test_tier1_wide_sector_and_tier2_zoomed_optics",
+      "test_fixed_sector_camera_spawns_off_center_and_respects_1000m_ceiling",
+      "test_stream_clip_to_disk_writes_both_full_wide_and_cropped_outputs"
+    ],
+    "app/test/test_sim_compare_angle_acro.py": [
+      "SimConfig",
+      "build_parser",
+      "config_from_args",
+      "quad_config",
+      "angle_bounds",
+      "euler",
+      "attitude_gains",
+      "initial_state",
+      "fly",
+      "col",
+      "summarize",
+      "write_outputs",
+      "plot",
+      "sweep",
+      "run",
+      "_quiet",
+      "test_angle_drone_hits_with_los_teacher",
+      "test_acro_with_lifted_limits_matches_angle_closely",
+      "test_all_logged_values_finite",
+      "test_sweep_runs_and_angle_hits_when_aligned"
+    ],
+    "app/test/test_terrain_builder.py": [
+      "full_map",
+      "test_shape_and_dtype",
+      "test_relief_is_pinned_to_zero_and_850",
+      "test_no_nan_or_inf",
+      "test_same_seed_is_identical_and_other_seed_differs",
+      "test_default_config_builds_the_spec_grid",
+      "test_spacing_and_extent_follow_the_grid",
+      "test_at_matches_hand_computed_bilinear",
+      "test_at_is_exact_on_a_plane",
+      "test_at_clamps_outside_the_grid",
+      "test_at_accepts_arrays",
+      "test_agl_is_positive_above_and_negative_below",
+      "test_save_and_load_round_trip",
+      "test_terrace_quantises_mid_slopes_only",
+      "test_wadi_is_the_lowest_ground",
+      "test_lattice_is_reproducible_and_in_range",
+      "test_too_small_grid_is_rejected",
+      "test_hillshade_is_uint8_and_flat_ground_is_bright",
+      "test_triangulate_grid_counts_and_decimation",
+      "test_classify_biomes_separates_wadi_earth_and_rock",
+      "test_export_terrain_usd_writes_visual_and_collider_meshes",
+      "test_export_terrain_usd_rejects_finer_collider_than_visual"
+    ],
+    "app/test/test_threats_layout.py": [
+      "test_layout_from_obs_dim",
+      "test_sphere_spawn_shell_and_speed_range",
+      "test_env_obs_size_with_timer_and_release_wait",
+      "test_base_spawn_clearance_and_ring",
+      "test_release_range_and_latch"
+    ],
+    "app/test/test_tilt_cone.py": [
+      "test_numpy_and_torch_agree",
+      "test_diagonal_saturates_the_cone_not_each_axis",
+      "test_off_diagonal_direction_is_preserved",
+      "test_inside_the_cone_nothing_changes",
+      "_state",
+      "test_numpy_pid_uses_the_cone",
+      "test_torch_pid_uses_the_cone"
+    ],
+    "app/test/test_vision_dataset.py": [
+      "_make_ir_clip",
+      "test_vision_config_schema_and_temporal_lags",
+      "test_build_ir_3ch_frame_modes_on_512_input",
+      "test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+      "test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+      "test_export_with_invert_augment_and_invert_existing_idempotent"
+    ],
+    "app/test/test_vision_detector.py": [
+      "_FakeBoxes",
+      "_FakeResult",
+      "_FakeYoloModel",
+      "test_build_train_kwargs_enforces_ir_safe_augmentations",
+      "test_save_and_load_run_config_round_trip",
+      "test_yolo_ir_detector_ring_buffer_and_video_prediction"
+    ],
+    "app/test/test_vision_identifier.py": [
+      "_make_track",
+      "test_thermal_contrast_is_polarity_invariant_between_white_hot_and_black_hot",
+      "test_feature_extractor_ready_gate_and_kinematic_separation",
+      "test_track_identifier_physics_flock_soft_and_fit_save_load",
+      "_EmptyYoloModel",
+      "test_vision_pipeline_classifies_motion_only_track_after_min_window",
+      "test_evaluate_clip_75_percent_gate_and_bucket_summary"
+    ],
+    "app/test/test_vision_pipeline.py": [
+      "test_class_stabilizer_kills_glitches_and_allows_sustained_override",
+      "test_fuse_detections_promotes_weak_moving_and_keeps_hovering_yolo",
+      "test_kalman_tracker_links_fast_tiny_target_and_coasts_through_occlusion",
+      "_GlitchFakeBoxes",
+      "_GlitchFakeResult",
+      "_GlitchYoloModel",
+      "test_vision_pipeline_eliminates_midflight_class_flicker",
+      "test_pipeline_stage4_stabilizer_suppresses_boundary_flicker",
+      "test_turn_rate_rms_uses_exact_elapsed_time_across_hover_gap",
+      "test_identifier_feature_cache_roundtrip_and_from_cache_training",
+      "test_fuse_detections_suppresses_trailing_motion_wake"
+    ],
+    "app/test/test_vision_viewer.py": [
+      "_make_fake_clip",
+      "test_box_iou_and_policy_vs_truth_metrics",
+      "test_load_truth_run_motion_policy_and_render_mp4",
+      "test_load_saved_policy_predictions_json",
+      "test_stratified_sample_spreads_across_buckets",
+      "test_resolve_workspace_path_blocks_escape",
+      "test_buckets_for_tier_counts",
+      "test_eval_bucket_job_manager_delete_clips_and_safety",
+      "test_evaluate_clip_yolo_with_stub_detector",
+      "test_resolve_identifier_arg_handles_off_and_auto"
+    ],
+    "app/test/test_widen_checkpoint.py": [
+      "test_narrow_checkpoint_loads_into_wider_model",
+      "test_wider_checkpoint_into_narrower_model_is_refused"
+    ],
+    "app/test/test_workflow_profiles.py": [
+      "_trainer_flags",
+      "test_profile_script_exists",
+      "test_profile_flags_exist_in_the_trainer",
+      "test_build_cmd_expands_every_value_type",
+      "test_command_text_accepts_the_forms_copied_from_the_runner",
+      "test_command_text_tolerates_a_trailing_continuation",
+      "test_ensure_headless_adds_the_flag_only_when_missing",
+      "test_dry_run_of_a_pasted_command_is_headless_and_keeps_its_flags",
+      "test_command_run_dir_reads_checkpoint_dir_or_falls_back_to_the_profile",
+      "test_print_run_dir_follows_a_pasted_command",
+      "test_overrides_accept_the_flag_with_or_without_dashes",
+      "test_each_profile_has_its_own_run_dir",
+      "test_collect_results_copies_the_run_files",
+      "test_collect_results_missing_run_dir_is_an_error",
+      "test_get_profile_rejects_unknown_names"
+    ],
+    "app/training/__init__.py": [],
+    "app/training/acro_rtl_train_isaac.py": [
+      "AngleTeacher",
+      "AcroTeacher",
+      "LosTeacher",
+      "angle_to_acro",
+      "PidAcroTeacher",
+      "teacher_style",
+      "make_policy_teacher",
+      "validate_teacher_args",
+      "reset_teacher",
+      "controller_action",
+      "collect_rollout",
+      "install_stagger",
+      "reset_and_desync",
+      "DaggerBuffer",
+      "bc_train",
+      "isaac_eval",
+      "plot_summary",
+      "load_student",
+      "build_parser",
+      "run",
+      "main"
+    ],
+    "app/training/angle_rtl_train_isaac.py": [
+      "RTLActorCritic",
+      "set_initial_std",
+      "log_prob_raw",
+      "gaussian_entropy",
+      "PidTeacher",
+      "make_los_label",
+      "install_handoff_stage",
+      "isaac_eval",
+      "collect_rollout",
+      "explained_variance",
+      "ppo_distill_update",
+      "teacher_weight",
+      "teacher_agreement",
+      "phase_of",
+      "apply_phase",
+      "cosine_factor",
+      "distill_scheduled",
+      "_py",
+      "RunLog",
+      "plot_summary",
+      "build_parser",
+      "resolve_teacher",
+      "load_anchor",
+      "load_student",
+      "apply_bucket_clock",
+      "apply_hit_radius",
+      "configure_env",
+      "run",
+      "steps_str",
+      "make_env_cfg",
+      "main"
+    ],
+    "app/training/base_training_isaac.py": [
+      "training_progress_at",
+      "scheduled_lr",
+      "entropy_coef_at",
+      "_select_pid_teacher_isaac",
+      "_read_kinematics",
+      "PidResidualEnv",
+      "_run_imitation_stage_isaac",
+      "_soft_reset_toward_checkpoint",
+      "_append_csv_row",
+      "_append_json_row",
+      "train"
+    ],
+    "app/training/config.py": [],
+    "app/training/diagnostics.py": [
+      "_run_diagnostic_episodes",
+      "diagnose_with_model",
+      "diagnose_with_pid"
+    ],
+    "app/training/distance_buckets.py": [
+      "parse_buckets",
+      "describe_buckets",
+      "time_bonus_budget_s"
+    ],
+    "app/training/eval_matrix.py": [
+      "build_eval_pairs",
+      "build_omni_eval_pairs",
+      "build_random_omni_eval_pairs",
+      "build_uniform_omni_eval_pairs",
+      "make_model_action_fn",
+      "make_pid_action_fn",
+      "run_eval_matrix"
+    ],
+    "app/vision/__init__.py": [
+      "__getattr__"
+    ],
+    "app/vision/bbox_drawer.py": [
+      "BBox",
+      "box_iou",
+      "video_uses_crop",
+      "_parse_yolo_txt",
+      "_remap_ir_to_eo_vertical",
+      "load_truth_boxes",
+      "load_saved_policy_boxes",
+      "run_motion_policy",
+      "run_yolo_policy",
+      "EvalSummary",
+      "evaluate_policy_vs_truth",
+      "draw_boxes_on_frame",
+      "render_annotated_video",
+      "stratified_sample_clips",
+      "main"
+    ],
+    "app/vision/clip_service.py": [
+      "resolve_workspace_path",
+      "to_rel_posix",
+      "detect_isaac_python",
+      "_is_clip_dir",
+      "_summarize_clip",
+      "discover_clips",
+      "sample_discovered_clips",
+      "list_vision_weights",
+      "list_identifier_models",
+      "probe_video_info",
+      "_resolve_identifier_arg",
+      "build_clip_overlay_payload",
+      "export_annotated_clip",
+      "DatagenJob",
+      "_choose_python_exe",
+      "buckets_for_tier",
+      "_dir_size_mb",
+      "_eval_run_clip_dirs",
+      "_has_eval_clips",
+      "DatagenJobManager",
+      "EvalBucketJob",
+      "EvalBucketJobManager"
+    ],
+    "app/vision/config.py": [
+      "VisionConfig",
+      "to_ir_gray_1024",
+      "build_ir_3ch_frame",
+      "invert_ir_frame"
+    ],
+    "app/vision/dataset.py": [
+      "DatasetExportSummary",
+      "discover_ir_clips",
+      "_read_metadata",
+      "_deterministic_split",
+      "_assign_clip_splits",
+      "_bucket_label",
+      "_write_data_yaml",
+      "export_yolo_dataset",
+      "_write_sample",
+      "invert_existing_dataset",
+      "main"
+    ],
+    "app/vision/detector.py": [
+      "load_run_config",
+      "YoloIRDetector"
+    ],
+    "app/vision/eval_buckets.py": [
+      "ClipEvalResult",
+      "_to_rel_path",
+      "BucketEvalSummary",
+      "_match_frame_predictions",
+      "score_predictions_vs_truth",
+      "_build_clip_eval_result",
+      "evaluate_clip",
+      "evaluate_clip_yolo",
+      "_aggregate_group",
+      "aggregate_clip_results",
+      "format_eval_report",
+      "evaluate_clips_by_bucket",
+      "main"
+    ],
+    "app/vision/fusion.py": [
+      "_center_dist",
+      "fuse_detections"
+    ],
+    "app/vision/identifier.py": [
+      "_sigmoid",
+      "_compute_thermal_contrast",
+      "_Obs",
+      "TrackFeatureExtractor",
+      "TrackIdentifier",
+      "_match_track_to_gt_class",
+      "_confusion_binary",
+      "save_feature_cache",
+      "load_feature_cache",
+      "extract_labeled_tracks_from_clips",
+      "format_identifier_summary",
+      "train_identifier_from_clips",
+      "main"
+    ],
+    "app/vision/motion.py": [
+      "align_prev_frame",
+      "IRMotionDetector"
+    ],
+    "app/vision/pipeline.py": [
+      "_resolve_identifier",
+      "VisionPipeline"
+    ],
+    "app/vision/tracker.py": [
+      "ClassStabilizer",
+      "TrackState",
+      "_Track",
+      "KalmanTrackManager"
+    ],
+    "app/vision/train_yolo.py": [
+      "resolve_device",
+      "load_dataset_vision_config",
+      "build_train_kwargs",
+      "save_run_config",
+      "_extract_metrics",
+      "_log_mlflow",
+      "train_yolo_ir",
+      "main"
+    ],
+    "app/workflow/__init__.py": [],
+    "app/workflow/collect_results.py": [
+      "newest_files",
+      "resolve_src_dir",
+      "collect",
+      "main"
+    ],
+    "app/workflow/profiles.py": [
+      "_angle_ground_profile",
+      "profile_names",
+      "get_profile"
+    ],
+    "app/workflow/workflow.py": [
+      "normalize_flag",
+      "parse_value",
+      "build_cmd",
+      "command_argv",
+      "command_run_dir",
+      "ensure_headless",
+      "main"
+    ],
+    "err.tx": [],
+    "scripts/isaac_lab/diff_test_acro.py": [
+      "check"
+    ],
+    "scripts/isaac_lab/diff_test_physics.py": [
+      "check"
+    ],
+    "scripts/isaac_lab/diff_test_pid.py": [
+      "check"
+    ],
+    "scripts/isaac_lab/diff_test_trajectory.py": [
+      "main"
+    ]
+  },
+  "batches": [
+    {
+      "batchIndex": 1,
+      "files": [
+        {
+          "path": "app/datagen/assets.py",
+          "language": "python",
+          "sizeLines": 359,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/config.py",
+          "language": "python",
+          "sizeLines": 151,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/export_yolo.py",
+          "language": "python",
+          "sizeLines": 396,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/generate.py",
+          "language": "python",
+          "sizeLines": 1835,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/inbound.py",
+          "language": "python",
+          "sizeLines": 386,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/ir_composite.py",
+          "language": "python",
+          "sizeLines": 563,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/movements.py",
+          "language": "python",
+          "sizeLines": 313,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/rig.py",
+          "language": "python",
+          "sizeLines": 2508,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/terrain_builder.py",
+          "language": "python",
+          "sizeLines": 617,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/tree_verify.py",
+          "language": "python",
+          "sizeLines": 488,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_assets.py",
+          "language": "python",
+          "sizeLines": 101,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_datagen_config.py",
+          "language": "python",
+          "sizeLines": 110,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_export_yolo.py",
+          "language": "python",
+          "sizeLines": 208,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_forest.py",
+          "language": "python",
+          "sizeLines": 244,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_generate.py",
+          "language": "python",
+          "sizeLines": 182,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_inbound.py",
+          "language": "python",
+          "sizeLines": 237,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_ir_composite.py",
+          "language": "python",
+          "sizeLines": 139,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_mountains.py",
+          "language": "python",
+          "sizeLines": 167,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_movements.py",
+          "language": "python",
+          "sizeLines": 212,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_rig.py",
+          "language": "python",
+          "sizeLines": 135,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_sector_camera.py",
+          "language": "python",
+          "sizeLines": 101,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_terrain_builder.py",
+          "language": "python",
+          "sizeLines": 209,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/datagen/assets.py": [
+          "app/datagen/config.py",
+          "app/datagen/ir_composite.py"
+        ],
+        "app/datagen/config.py": [],
+        "app/datagen/export_yolo.py": [],
+        "app/datagen/generate.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/export_yolo.py",
+          "app/datagen/inbound.py",
+          "app/datagen/ir_composite.py",
+          "app/datagen/movements.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/datagen/inbound.py": [
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/datagen/ir_composite.py": [],
+        "app/datagen/movements.py": [
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/datagen/rig.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/export_yolo.py",
+          "app/datagen/ir_composite.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/datagen/terrain_builder.py": [],
+        "app/datagen/tree_verify.py": [
+          "app/datagen/config.py",
+          "app/datagen/inbound.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_assets.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/ir_composite.py"
+        ],
+        "app/test/test_datagen_config.py": [
+          "app/datagen/config.py"
+        ],
+        "app/test/test_export_yolo.py": [
+          "app/datagen/config.py",
+          "app/datagen/export_yolo.py"
+        ],
+        "app/test/test_forest.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/generate.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_generate.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/generate.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_inbound.py": [
+          "app/datagen/config.py",
+          "app/datagen/generate.py",
+          "app/datagen/inbound.py",
+          "app/datagen/ir_composite.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_ir_composite.py": [
+          "app/datagen/ir_composite.py"
+        ],
+        "app/test/test_mountains.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/generate.py",
+          "app/datagen/ir_composite.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_movements.py": [
+          "app/datagen/config.py",
+          "app/datagen/generate.py",
+          "app/datagen/movements.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_rig.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/export_yolo.py",
+          "app/datagen/ir_composite.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_sector_camera.py": [
+          "app/datagen/assets.py",
+          "app/datagen/config.py",
+          "app/datagen/generate.py",
+          "app/datagen/rig.py",
+          "app/datagen/terrain_builder.py"
+        ],
+        "app/test/test_terrain_builder.py": [
+          "app/datagen/terrain_builder.py"
+        ]
+      },
+      "neighborMap": {
+        "app/datagen/config.py": [
+          {
+            "path": "app/test/test_vision_dataset.py",
+            "batchIndex": 5,
+            "symbols": [
+              "_make_ir_clip",
+              "test_vision_config_schema_and_temporal_lags",
+              "test_build_ir_3ch_frame_modes_on_512_input",
+              "test_export_yolo_dataset_end_to_end_with_range_filter_and_sector_split",
+              "test_invert_ir_frame_preserves_diff_channels_and_flips_polarity",
+              "test_export_with_invert_augment_and_invert_existing_idempotent"
+            ]
+          },
+          {
+            "path": "app/vision/bbox_drawer.py",
+            "batchIndex": 5,
+            "symbols": [
+              "BBox",
+              "box_iou",
+              "video_uses_crop",
+              "_parse_yolo_txt",
+              "_remap_ir_to_eo_vertical",
+              "load_truth_boxes",
+              "load_saved_policy_boxes",
+              "run_motion_policy",
+              "run_yolo_policy",
+              "EvalSummary",
+              "evaluate_policy_vs_truth",
+              "draw_boxes_on_frame",
+              "render_annotated_video",
+              "stratified_sample_clips",
+              "main"
+            ]
+          },
+          {
+            "path": "app/vision/config.py",
+            "batchIndex": 5,
+            "symbols": [
+              "VisionConfig",
+              "to_ir_gray_1024",
+              "build_ir_3ch_frame",
+              "invert_ir_frame"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 2,
+      "files": [
+        {
+          "path": "app/guidance/web/js/App.js",
+          "language": "javascript",
+          "sizeLines": 79,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/api.js",
+          "language": "javascript",
+          "sizeLines": 22,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/ChasersCard.js",
+          "language": "javascript",
+          "sizeLines": 118,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/CheckpointCard.js",
+          "language": "javascript",
+          "sizeLines": 25,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/EvalResults.js",
+          "language": "javascript",
+          "sizeLines": 82,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/ForcePanel.js",
+          "language": "javascript",
+          "sizeLines": 79,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/HandoffFields.js",
+          "language": "javascript",
+          "sizeLines": 42,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/HomeScreen.js",
+          "language": "javascript",
+          "sizeLines": 37,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/Player.js",
+          "language": "javascript",
+          "sizeLines": 242,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/VideoBBoxPlayer.js",
+          "language": "javascript",
+          "sizeLines": 398,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/VisionEvalPanel.js",
+          "language": "javascript",
+          "sizeLines": 419,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/components/ui.js",
+          "language": "javascript",
+          "sizeLines": 136,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/format.js",
+          "language": "javascript",
+          "sizeLines": 12,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/hooks.js",
+          "language": "javascript",
+          "sizeLines": 123,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/html.js",
+          "language": "javascript",
+          "sizeLines": 10,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/main.js",
+          "language": "javascript",
+          "sizeLines": 6,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/player/PlayerScene.js",
+          "language": "javascript",
+          "sizeLines": 629,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/storage.js",
+          "language": "javascript",
+          "sizeLines": 21,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/tabs/AcroTab.js",
+          "language": "javascript",
+          "sizeLines": 158,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/tabs/AngleTab.js",
+          "language": "javascript",
+          "sizeLines": 196,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/web/js/tabs/VisionTab.js",
+          "language": "javascript",
+          "sizeLines": 501,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/guidance/web/js/App.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/components/HomeScreen.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js",
+          "app/guidance/web/js/tabs/AcroTab.js",
+          "app/guidance/web/js/tabs/AngleTab.js",
+          "app/guidance/web/js/tabs/VisionTab.js"
+        ],
+        "app/guidance/web/js/api.js": [],
+        "app/guidance/web/js/components/ChasersCard.js": [
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/CheckpointCard.js": [
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/EvalResults.js": [
+          "app/guidance/web/js/components/Player.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/format.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/ForcePanel.js": [
+          "app/guidance/web/js/format.js",
+          "app/guidance/web/js/html.js",
+          "app/guidance/web/js/player/PlayerScene.js"
+        ],
+        "app/guidance/web/js/components/HandoffFields.js": [
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/HomeScreen.js": [
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/Player.js": [
+          "app/guidance/web/js/components/ForcePanel.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/html.js",
+          "app/guidance/web/js/player/PlayerScene.js"
+        ],
+        "app/guidance/web/js/components/VideoBBoxPlayer.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/VisionEvalPanel.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/components/ui.js": [
+          "app/guidance/web/js/format.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/format.js": [],
+        "app/guidance/web/js/hooks.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/storage.js"
+        ],
+        "app/guidance/web/js/html.js": [],
+        "app/guidance/web/js/main.js": [
+          "app/guidance/web/js/App.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/player/PlayerScene.js": [],
+        "app/guidance/web/js/storage.js": [],
+        "app/guidance/web/js/tabs/AcroTab.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/components/ChasersCard.js",
+          "app/guidance/web/js/components/CheckpointCard.js",
+          "app/guidance/web/js/components/EvalResults.js",
+          "app/guidance/web/js/components/HandoffFields.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/tabs/AngleTab.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/components/ChasersCard.js",
+          "app/guidance/web/js/components/CheckpointCard.js",
+          "app/guidance/web/js/components/EvalResults.js",
+          "app/guidance/web/js/components/HandoffFields.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js"
+        ],
+        "app/guidance/web/js/tabs/VisionTab.js": [
+          "app/guidance/web/js/api.js",
+          "app/guidance/web/js/components/VideoBBoxPlayer.js",
+          "app/guidance/web/js/components/VisionEvalPanel.js",
+          "app/guidance/web/js/components/ui.js",
+          "app/guidance/web/js/hooks.js",
+          "app/guidance/web/js/html.js"
+        ]
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 3,
+      "files": [
+        {
+          "path": "app/control/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/collect_demo_isaac.py",
+          "language": "python",
+          "sizeLines": 55,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/collect_demonstrations.py",
+          "language": "python",
+          "sizeLines": 215,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/dagger.py",
+          "language": "python",
+          "sizeLines": 311,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/dagger_isaac.py",
+          "language": "python",
+          "sizeLines": 62,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/los.py",
+          "language": "python",
+          "sizeLines": 53,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/los_np.py",
+          "language": "python",
+          "sizeLines": 48,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/pid.py",
+          "language": "python",
+          "sizeLines": 100,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/tilt.py",
+          "language": "python",
+          "sizeLines": 32,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/torch_pid.py",
+          "language": "python",
+          "sizeLines": 126,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/tune_pid.py",
+          "language": "python",
+          "sizeLines": 169,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/two_phase.py",
+          "language": "python",
+          "sizeLines": 216,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/control/verify_pid.py",
+          "language": "python",
+          "sizeLines": 49,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/__init__.py",
+          "language": "python",
+          "sizeLines": 2,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/acro_style_methods.py",
+          "language": "python",
+          "sizeLines": 78,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/acro_style_torch_methods.py",
+          "language": "python",
+          "sizeLines": 54,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/angle_style_methods.py",
+          "language": "python",
+          "sizeLines": 188,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/angle_style_torch_methods.py",
+          "language": "python",
+          "sizeLines": 110,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/drone.py",
+          "language": "python",
+          "sizeLines": 134,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/dynamics/drone_params.py",
+          "language": "python",
+          "sizeLines": 52,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/control/__init__.py": [],
+        "app/control/collect_demo_isaac.py": [
+          "app/control/collect_demonstrations.py",
+          "app/environmental/base_drone_env_isaac.py"
+        ],
+        "app/control/collect_demonstrations.py": [
+          "app/control/pid.py",
+          "app/control/tune_pid.py",
+          "app/environmental/base_drone_env.py",
+          "app/reward_functions/rewards.py",
+          "app/training/eval_matrix.py"
+        ],
+        "app/control/dagger.py": [
+          "app/control/collect_demonstrations.py",
+          "app/control/pid.py",
+          "app/control/pretrain_bc.py",
+          "app/control/tune_pid.py",
+          "app/environmental/base_drone_env.py",
+          "app/guidance/plotting.py",
+          "app/guidance/train.py",
+          "app/reward_functions/rewards.py",
+          "app/training/eval_matrix.py"
+        ],
+        "app/control/dagger_isaac.py": [
+          "app/control/dagger.py",
+          "app/environmental/base_drone_env_isaac.py"
+        ],
+        "app/control/los.py": [
+          "app/control/tilt.py",
+          "app/control/torch_pid.py"
+        ],
+        "app/control/los_np.py": [
+          "app/control/tilt.py"
+        ],
+        "app/control/pid.py": [
+          "app/control/tilt.py",
+          "app/dynamics/drone_params.py"
+        ],
+        "app/control/tilt.py": [],
+        "app/control/torch_pid.py": [
+          "app/control/tilt.py",
+          "app/dynamics/drone_params.py"
+        ],
+        "app/control/tune_pid.py": [
+          "app/control/pid.py",
+          "app/control/step_budget.py",
+          "app/dynamics/__init__.py",
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py",
+          "app/environmental/base_drone_env.py",
+          "app/reward_functions/rewards.py",
+          "app/training/eval_matrix.py"
+        ],
+        "app/control/two_phase.py": [
+          "app/control/pid.py",
+          "app/control/tilt.py",
+          "app/control/tune_pid.py",
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py",
+          "app/environmental/base_drone_env.py"
+        ],
+        "app/control/verify_pid.py": [
+          "app/control/pid.py",
+          "app/control/tune_pid.py",
+          "app/environmental/base_drone_env.py",
+          "app/guidance/plotting.py",
+          "app/reward_functions/rewards.py",
+          "app/training/eval_matrix.py"
+        ],
+        "app/dynamics/__init__.py": [],
+        "app/dynamics/acro_style_methods.py": [
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/drone.py"
+        ],
+        "app/dynamics/acro_style_torch_methods.py": [
+          "app/dynamics/acro_style_methods.py",
+          "app/dynamics/angle_style_torch_methods.py"
+        ],
+        "app/dynamics/angle_style_methods.py": [
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py"
+        ],
+        "app/dynamics/angle_style_torch_methods.py": [],
+        "app/dynamics/drone.py": [],
+        "app/dynamics/drone_params.py": []
+      },
+      "neighborMap": {
+        "app/control/__init__.py": [
+          {
+            "path": "app/test/test_los_np.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_case",
+              "test_velocity_to_action_matches_torch",
+              "test_tilt_clamp_is_isotropic",
+              "test_chase_and_hold_match_torch"
+            ]
+          },
+          {
+            "path": "app/test/test_tilt_cone.py",
+            "batchIndex": 4,
+            "symbols": [
+              "test_numpy_and_torch_agree",
+              "test_diagonal_saturates_the_cone_not_each_axis",
+              "test_off_diagonal_direction_is_preserved",
+              "test_inside_the_cone_nothing_changes",
+              "_state",
+              "test_numpy_pid_uses_the_cone",
+              "test_torch_pid_uses_the_cone"
+            ]
+          }
+        ],
+        "app/control/collect_demo_isaac.py": [
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          }
+        ],
+        "app/control/collect_demonstrations.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          },
+          {
+            "path": "app/training/eval_matrix.py",
+            "batchIndex": 4,
+            "symbols": [
+              "build_eval_pairs",
+              "build_omni_eval_pairs",
+              "build_random_omni_eval_pairs",
+              "build_uniform_omni_eval_pairs",
+              "make_model_action_fn",
+              "make_pid_action_fn",
+              "run_eval_matrix"
+            ]
+          }
+        ],
+        "app/control/dagger.py": [
+          {
+            "path": "app/control/pretrain_bc.py",
+            "batchIndex": 6,
+            "symbols": [
+              "pretrain_behavior_cloning"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/guidance/plotting.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_read_csv",
+              "compute_pid_baseline",
+              "_hit_ratios",
+              "_streak_windows",
+              "_shade_streak_windows",
+              "plot_training_run",
+              "plot_grad_norm",
+              "plot_grad_norm_3d",
+              "plot_time_to_hit",
+              "_print_suitable_weights",
+              "plot_eval_matrix_distance",
+              "plot_eval_matrix_pairs",
+              "plot_dagger_history",
+              "plot_worker_metrics"
+            ]
+          },
+          {
+            "path": "app/guidance/train.py",
+            "batchIndex": 6,
+            "symbols": [
+              "cosine_lr",
+              "ActorCritic",
+              "load_bc_checkpoint",
+              "RolloutBuffer",
+              "compute_gae",
+              "ppo_update",
+              "ppo_train",
+              "vec_ppo_train",
+              "warmup_critic",
+              "evaluate",
+              "adaptive_kl_lr_step",
+              "isaac_ppo_train",
+              "isaac_warmup_critic"
+            ]
+          },
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          },
+          {
+            "path": "app/training/eval_matrix.py",
+            "batchIndex": 4,
+            "symbols": [
+              "build_eval_pairs",
+              "build_omni_eval_pairs",
+              "build_random_omni_eval_pairs",
+              "build_uniform_omni_eval_pairs",
+              "make_model_action_fn",
+              "make_pid_action_fn",
+              "run_eval_matrix"
+            ]
+          }
+        ],
+        "app/control/dagger_isaac.py": [
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          }
+        ],
+        "app/control/los.py": [
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          },
+          {
+            "path": "app/test/test_los_np.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_case",
+              "test_velocity_to_action_matches_torch",
+              "test_tilt_clamp_is_isotropic",
+              "test_chase_and_hold_match_torch"
+            ]
+          },
+          {
+            "path": "app/training/angle_rtl_train_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "RTLActorCritic",
+              "set_initial_std",
+              "log_prob_raw",
+              "gaussian_entropy",
+              "PidTeacher",
+              "make_los_label",
+              "install_handoff_stage",
+              "isaac_eval",
+              "collect_rollout",
+              "explained_variance",
+              "ppo_distill_update",
+              "teacher_weight",
+              "teacher_agreement",
+              "phase_of",
+              "apply_phase",
+              "cosine_factor",
+              "distill_scheduled",
+              "_py",
+              "RunLog",
+              "plot_summary",
+              "build_parser",
+              "resolve_teacher",
+              "load_anchor",
+              "load_student",
+              "apply_bucket_clock",
+              "apply_hit_radius",
+              "configure_env",
+              "run",
+              "steps_str",
+              "make_env_cfg",
+              "main"
+            ]
+          }
+        ],
+        "app/control/los_np.py": [
+          {
+            "path": "app/environmental/threats.py",
+            "batchIndex": 4,
+            "symbols": [
+              "layout_from_obs_dim",
+              "slots_from_obs_dim",
+              "default_gains",
+              "Threats",
+              "ThreatDroneEnv",
+              "Runner"
+            ]
+          },
+          {
+            "path": "app/test/test_los_np.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_case",
+              "test_velocity_to_action_matches_torch",
+              "test_tilt_clamp_is_isotropic",
+              "test_chase_and_hold_match_torch"
+            ]
+          },
+          {
+            "path": "app/test/test_sim_compare_angle_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "SimConfig",
+              "build_parser",
+              "config_from_args",
+              "quad_config",
+              "angle_bounds",
+              "euler",
+              "attitude_gains",
+              "initial_state",
+              "fly",
+              "col",
+              "summarize",
+              "write_outputs",
+              "plot",
+              "sweep",
+              "run",
+              "_quiet",
+              "test_angle_drone_hits_with_los_teacher",
+              "test_acro_with_lifted_limits_matches_angle_closely",
+              "test_all_logged_values_finite",
+              "test_sweep_runs_and_angle_hits_when_aligned"
+            ]
+          }
+        ],
+        "app/control/pid.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/test/test_tilt_cone.py",
+            "batchIndex": 4,
+            "symbols": [
+              "test_numpy_and_torch_agree",
+              "test_diagonal_saturates_the_cone_not_each_axis",
+              "test_off_diagonal_direction_is_preserved",
+              "test_inside_the_cone_nothing_changes",
+              "_state",
+              "test_numpy_pid_uses_the_cone",
+              "test_torch_pid_uses_the_cone"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_pid.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          }
+        ],
+        "app/control/tilt.py": [
+          {
+            "path": "app/test/test_tilt_cone.py",
+            "batchIndex": 4,
+            "symbols": [
+              "test_numpy_and_torch_agree",
+              "test_diagonal_saturates_the_cone_not_each_axis",
+              "test_off_diagonal_direction_is_preserved",
+              "test_inside_the_cone_nothing_changes",
+              "_state",
+              "test_numpy_pid_uses_the_cone",
+              "test_torch_pid_uses_the_cone"
+            ]
+          },
+          {
+            "path": "app/training/angle_rtl_train_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "RTLActorCritic",
+              "set_initial_std",
+              "log_prob_raw",
+              "gaussian_entropy",
+              "PidTeacher",
+              "make_los_label",
+              "install_handoff_stage",
+              "isaac_eval",
+              "collect_rollout",
+              "explained_variance",
+              "ppo_distill_update",
+              "teacher_weight",
+              "teacher_agreement",
+              "phase_of",
+              "apply_phase",
+              "cosine_factor",
+              "distill_scheduled",
+              "_py",
+              "RunLog",
+              "plot_summary",
+              "build_parser",
+              "resolve_teacher",
+              "load_anchor",
+              "load_student",
+              "apply_bucket_clock",
+              "apply_hit_radius",
+              "configure_env",
+              "run",
+              "steps_str",
+              "make_env_cfg",
+              "main"
+            ]
+          }
+        ],
+        "app/control/torch_pid.py": [
+          {
+            "path": "app/test/test_tilt_cone.py",
+            "batchIndex": 4,
+            "symbols": [
+              "test_numpy_and_torch_agree",
+              "test_diagonal_saturates_the_cone_not_each_axis",
+              "test_off_diagonal_direction_is_preserved",
+              "test_inside_the_cone_nothing_changes",
+              "_state",
+              "test_numpy_pid_uses_the_cone",
+              "test_torch_pid_uses_the_cone"
+            ]
+          },
+          {
+            "path": "app/training/base_training_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "training_progress_at",
+              "scheduled_lr",
+              "entropy_coef_at",
+              "_select_pid_teacher_isaac",
+              "_read_kinematics",
+              "PidResidualEnv",
+              "_run_imitation_stage_isaac",
+              "_soft_reset_toward_checkpoint",
+              "_append_csv_row",
+              "_append_json_row",
+              "train"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_pid.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          }
+        ],
+        "app/control/tune_pid.py": [
+          {
+            "path": "app/control/step_budget.py",
+            "batchIndex": 7,
+            "symbols": [
+              "steps_for_dist"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          },
+          {
+            "path": "app/training/eval_matrix.py",
+            "batchIndex": 4,
+            "symbols": [
+              "build_eval_pairs",
+              "build_omni_eval_pairs",
+              "build_random_omni_eval_pairs",
+              "build_uniform_omni_eval_pairs",
+              "make_model_action_fn",
+              "make_pid_action_fn",
+              "run_eval_matrix"
+            ]
+          }
+        ],
+        "app/control/two_phase.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/guidance/record_run.py",
+            "batchIndex": 4,
+            "symbols": [
+              "find_latest_checkpoint",
+              "load_model_for_inference",
+              "sample_target_at_distance",
+              "_fmt_elapsed",
+              "_episode_kin",
+              "_tilt_deg",
+              "_intercept_radius_for",
+              "_attitude_limits_for",
+              "_zone_for",
+              "rc_config_for",
+              "_tilt_from_quat_deg",
+              "_segment_min_dist",
+              "_RCTerminalChecker",
+              "_v2_layout_for",
+              "_two_phase_hit_radius",
+              "_two_phase_rules",
+              "_make_two_phase_env",
+              "_los_cfg_for",
+              "_threats_meta",
+              "run_episode_two_phase",
+              "_smoothstep_np",
+              "_build_track",
+              "render_dist_plot",
+              "_set_episode_budget",
+              "record_checkpoint_two_phase",
+              "trajectory_two_phase",
+              "evaluate_two_phase",
+              "_position_mode_for",
+              "_drone_style_for",
+              "_make_eval_env",
+              "_trained_range_note",
+              "render_mp4",
+              "_fmt_vec",
+              "_classify_outcome",
+              "_spawn_speed_range_for",
+              "_acro_overrides",
+              "_acro_los_cfg_for",
+              "_acro_near_for",
+              "_model_obs_dim",
+              "_acro_runner_for",
+              "_make_runner",
+              "_carrot_rate_action",
+              "_roll_pitch_deg",
+              "_acro_episode",
+              "_handoff_cfg",
+              "_make_acro_env",
+              "trajectory_acro",
+              "evaluate_acro",
+              "_parse_args"
+            ]
+          },
+          {
+            "path": "app/test/test_carrot_pursuit.py",
+            "batchIndex": 4,
+            "symbols": [
+              "vec",
+              "state",
+              "controller",
+              "test_on_the_line_still_flies_straight_along_it",
+              "test_off_the_line_steers_back_toward_the_target"
+            ]
+          }
+        ],
+        "app/control/verify_pid.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/guidance/plotting.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_read_csv",
+              "compute_pid_baseline",
+              "_hit_ratios",
+              "_streak_windows",
+              "_shade_streak_windows",
+              "plot_training_run",
+              "plot_grad_norm",
+              "plot_grad_norm_3d",
+              "plot_time_to_hit",
+              "_print_suitable_weights",
+              "plot_eval_matrix_distance",
+              "plot_eval_matrix_pairs",
+              "plot_dagger_history",
+              "plot_worker_metrics"
+            ]
+          },
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          },
+          {
+            "path": "app/training/eval_matrix.py",
+            "batchIndex": 4,
+            "symbols": [
+              "build_eval_pairs",
+              "build_omni_eval_pairs",
+              "build_random_omni_eval_pairs",
+              "build_uniform_omni_eval_pairs",
+              "make_model_action_fn",
+              "make_pid_action_fn",
+              "run_eval_matrix"
+            ]
+          }
+        ],
+        "app/dynamics/__init__.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          },
+          {
+            "path": "app/environmental/threats.py",
+            "batchIndex": 4,
+            "symbols": [
+              "layout_from_obs_dim",
+              "slots_from_obs_dim",
+              "default_gains",
+              "Threats",
+              "ThreatDroneEnv",
+              "Runner"
+            ]
+          },
+          {
+            "path": "app/test/test_config.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_pass",
+              "_fail",
+              "_warn",
+              "check_static_fields",
+              "check_mixer_invertibility",
+              "check_hover_equilibrium",
+              "check_mixer_roundtrip",
+              "check_hover_stability",
+              "check_step_response",
+              "check_saturation",
+              "test_configuration",
+              "test"
+            ]
+          },
+          {
+            "path": "app/test/test_sim_compare_angle_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "SimConfig",
+              "build_parser",
+              "config_from_args",
+              "quad_config",
+              "angle_bounds",
+              "euler",
+              "attitude_gains",
+              "initial_state",
+              "fly",
+              "col",
+              "summarize",
+              "write_outputs",
+              "plot",
+              "sweep",
+              "run",
+              "_quiet",
+              "test_angle_drone_hits_with_los_teacher",
+              "test_acro_with_lifted_limits_matches_angle_closely",
+              "test_all_logged_values_finite",
+              "test_sweep_runs_and_angle_hits_when_aligned"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_physics.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_trajectory.py",
+            "batchIndex": 4,
+            "symbols": [
+              "main"
+            ]
+          }
+        ],
+        "app/dynamics/acro_style_methods.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          },
+          {
+            "path": "app/test/test_sim_compare_angle_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "SimConfig",
+              "build_parser",
+              "config_from_args",
+              "quad_config",
+              "angle_bounds",
+              "euler",
+              "attitude_gains",
+              "initial_state",
+              "fly",
+              "col",
+              "summarize",
+              "write_outputs",
+              "plot",
+              "sweep",
+              "run",
+              "_quiet",
+              "test_angle_drone_hits_with_los_teacher",
+              "test_acro_with_lifted_limits_matches_angle_closely",
+              "test_all_logged_values_finite",
+              "test_sweep_runs_and_angle_hits_when_aligned"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          }
+        ],
+        "app/dynamics/acro_style_torch_methods.py": [
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          }
+        ],
+        "app/dynamics/angle_style_methods.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/environmental/threats.py",
+            "batchIndex": 4,
+            "symbols": [
+              "layout_from_obs_dim",
+              "slots_from_obs_dim",
+              "default_gains",
+              "Threats",
+              "ThreatDroneEnv",
+              "Runner"
+            ]
+          },
+          {
+            "path": "app/test/test_config.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_pass",
+              "_fail",
+              "_warn",
+              "check_static_fields",
+              "check_mixer_invertibility",
+              "check_hover_equilibrium",
+              "check_mixer_roundtrip",
+              "check_hover_stability",
+              "check_step_response",
+              "check_saturation",
+              "test_configuration",
+              "test"
+            ]
+          },
+          {
+            "path": "app/test/test_sim_compare_angle_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "SimConfig",
+              "build_parser",
+              "config_from_args",
+              "quad_config",
+              "angle_bounds",
+              "euler",
+              "attitude_gains",
+              "initial_state",
+              "fly",
+              "col",
+              "summarize",
+              "write_outputs",
+              "plot",
+              "sweep",
+              "run",
+              "_quiet",
+              "test_angle_drone_hits_with_los_teacher",
+              "test_acro_with_lifted_limits_matches_angle_closely",
+              "test_all_logged_values_finite",
+              "test_sweep_runs_and_angle_hits_when_aligned"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_physics.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_trajectory.py",
+            "batchIndex": 4,
+            "symbols": [
+              "main"
+            ]
+          }
+        ],
+        "app/dynamics/angle_style_torch_methods.py": [
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_physics.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_trajectory.py",
+            "batchIndex": 4,
+            "symbols": [
+              "main"
+            ]
+          }
+        ],
+        "app/dynamics/drone.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/environmental/threats.py",
+            "batchIndex": 4,
+            "symbols": [
+              "layout_from_obs_dim",
+              "slots_from_obs_dim",
+              "default_gains",
+              "Threats",
+              "ThreatDroneEnv",
+              "Runner"
+            ]
+          },
+          {
+            "path": "app/guidance/record_run.py",
+            "batchIndex": 4,
+            "symbols": [
+              "find_latest_checkpoint",
+              "load_model_for_inference",
+              "sample_target_at_distance",
+              "_fmt_elapsed",
+              "_episode_kin",
+              "_tilt_deg",
+              "_intercept_radius_for",
+              "_attitude_limits_for",
+              "_zone_for",
+              "rc_config_for",
+              "_tilt_from_quat_deg",
+              "_segment_min_dist",
+              "_RCTerminalChecker",
+              "_v2_layout_for",
+              "_two_phase_hit_radius",
+              "_two_phase_rules",
+              "_make_two_phase_env",
+              "_los_cfg_for",
+              "_threats_meta",
+              "run_episode_two_phase",
+              "_smoothstep_np",
+              "_build_track",
+              "render_dist_plot",
+              "_set_episode_budget",
+              "record_checkpoint_two_phase",
+              "trajectory_two_phase",
+              "evaluate_two_phase",
+              "_position_mode_for",
+              "_drone_style_for",
+              "_make_eval_env",
+              "_trained_range_note",
+              "render_mp4",
+              "_fmt_vec",
+              "_classify_outcome",
+              "_spawn_speed_range_for",
+              "_acro_overrides",
+              "_acro_los_cfg_for",
+              "_acro_near_for",
+              "_model_obs_dim",
+              "_acro_runner_for",
+              "_make_runner",
+              "_carrot_rate_action",
+              "_roll_pitch_deg",
+              "_acro_episode",
+              "_handoff_cfg",
+              "_make_acro_env",
+              "trajectory_acro",
+              "evaluate_acro",
+              "_parse_args"
+            ]
+          },
+          {
+            "path": "app/test/test_config.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_pass",
+              "_fail",
+              "_warn",
+              "check_static_fields",
+              "check_mixer_invertibility",
+              "check_hover_equilibrium",
+              "check_mixer_roundtrip",
+              "check_hover_stability",
+              "check_step_response",
+              "check_saturation",
+              "test_configuration",
+              "test"
+            ]
+          },
+          {
+            "path": "app/test/test_sim_compare_angle_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "SimConfig",
+              "build_parser",
+              "config_from_args",
+              "quad_config",
+              "angle_bounds",
+              "euler",
+              "attitude_gains",
+              "initial_state",
+              "fly",
+              "col",
+              "summarize",
+              "write_outputs",
+              "plot",
+              "sweep",
+              "run",
+              "_quiet",
+              "test_angle_drone_hits_with_los_teacher",
+              "test_acro_with_lifted_limits_matches_angle_closely",
+              "test_all_logged_values_finite",
+              "test_sweep_runs_and_angle_hits_when_aligned"
+            ]
+          },
+          {
+            "path": "app/test/test_tilt_cone.py",
+            "batchIndex": 4,
+            "symbols": [
+              "test_numpy_and_torch_agree",
+              "test_diagonal_saturates_the_cone_not_each_axis",
+              "test_off_diagonal_direction_is_preserved",
+              "test_inside_the_cone_nothing_changes",
+              "_state",
+              "test_numpy_pid_uses_the_cone",
+              "test_torch_pid_uses_the_cone"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_physics.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_pid.py",
+            "batchIndex": 4,
+            "symbols": [
+              "check"
+            ]
+          },
+          {
+            "path": "scripts/isaac_lab/diff_test_trajectory.py",
+            "batchIndex": 4,
+            "symbols": [
+              "main"
+            ]
+          }
+        ],
+        "app/dynamics/drone_params.py": [
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          },
+          {
+            "path": "app/environmental/threats.py",
+            "batchIndex": 4,
+            "symbols": [
+              "layout_from_obs_dim",
+              "slots_from_obs_dim",
+              "default_gains",
+              "Threats",
+              "ThreatDroneEnv",
+              "Runner"
+            ]
+          },
+          {
+            "path": "app/guidance/dyn_track.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_angle",
+              "_clean",
+              "DynRecorder"
+            ]
+          },
+          {
+            "path": "app/test/test_config.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_pass",
+              "_fail",
+              "_warn",
+              "check_static_fields",
+              "check_mixer_invertibility",
+              "check_hover_equilibrium",
+              "check_mixer_roundtrip",
+              "check_hover_stability",
+              "check_step_response",
+              "check_saturation",
+              "test_configuration",
+              "test"
+            ]
+          },
+          {
+            "path": "app/test/test_sim_compare_angle_acro.py",
+            "batchIndex": 4,
+            "symbols": [
+              "SimConfig",
+              "build_parser",
+              "config_from_args",
+              "quad_config",
+              "angle_bounds",
+              "euler",
+              "attitude_gains",
+              "initial_state",
+              "fly",
+              "col",
+              "summarize",
+              "write_outputs",
+              "plot",
+              "sweep",
+              "run",
+              "_quiet",
+              "test_angle_drone_hits_with_los_teacher",
+              "test_acro_with_lifted_limits_matches_angle_closely",
+              "test_all_logged_values_finite",
+              "test_sweep_runs_and_angle_hits_when_aligned"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 4,
+      "files": [
+        {
+          "path": "app/environmental/base_drone_env.py",
+          "language": "python",
+          "sizeLines": 308,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/environmental/base_drone_env_isaac.py",
+          "language": "python",
+          "sizeLines": 1210,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/environmental/enviorment.py",
+          "language": "python",
+          "sizeLines": 9,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/environmental/perception.py",
+          "language": "python",
+          "sizeLines": 36,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/environmental/threats.py",
+          "language": "python",
+          "sizeLines": 521,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/dyn_track.py",
+          "language": "python",
+          "sizeLines": 154,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/plotting.py",
+          "language": "python",
+          "sizeLines": 587,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/record_run.py",
+          "language": "python",
+          "sizeLines": 1594,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/rewards.py",
+          "language": "python",
+          "sizeLines": 354,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_carrot_pursuit.py",
+          "language": "python",
+          "sizeLines": 34,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_config.py",
+          "language": "python",
+          "sizeLines": 303,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_los_np.py",
+          "language": "python",
+          "sizeLines": 52,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_sim_compare_angle_acro.py",
+          "language": "python",
+          "sizeLines": 548,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_threats_layout.py",
+          "language": "python",
+          "sizeLines": 75,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_tilt_cone.py",
+          "language": "python",
+          "sizeLines": 74,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/eval_matrix.py",
+          "language": "python",
+          "sizeLines": 169,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/isaac_lab/diff_test_acro.py",
+          "language": "python",
+          "sizeLines": 75,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/isaac_lab/diff_test_physics.py",
+          "language": "python",
+          "sizeLines": 103,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/isaac_lab/diff_test_pid.py",
+          "language": "python",
+          "sizeLines": 82,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/isaac_lab/diff_test_trajectory.py",
+          "language": "python",
+          "sizeLines": 129,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/environmental/base_drone_env.py": [
+          "app/control/pid.py",
+          "app/dynamics/__init__.py",
+          "app/dynamics/acro_style_methods.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py",
+          "app/environmental/enviorment.py",
+          "app/reward_functions/rewards.py"
+        ],
+        "app/environmental/base_drone_env_isaac.py": [
+          "app/control/los.py",
+          "app/dynamics/__init__.py",
+          "app/dynamics/acro_style_methods.py",
+          "app/dynamics/acro_style_torch_methods.py",
+          "app/dynamics/angle_style_torch_methods.py",
+          "app/dynamics/drone_params.py",
+          "app/environmental/base_drone_env.py",
+          "app/environmental/perception.py",
+          "app/reward_functions/angle_reward_rc.py",
+          "app/reward_functions/rewards.py"
+        ],
+        "app/environmental/enviorment.py": [],
+        "app/environmental/perception.py": [],
+        "app/environmental/threats.py": [
+          "app/control/los_np.py",
+          "app/dynamics/__init__.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py",
+          "app/environmental/base_drone_env.py"
+        ],
+        "app/guidance/dyn_track.py": [
+          "app/dynamics/drone_params.py"
+        ],
+        "app/guidance/plotting.py": [],
+        "app/guidance/record_run.py": [
+          "app/control/step_budget.py",
+          "app/control/two_phase.py",
+          "app/dynamics/drone.py",
+          "app/environmental/base_drone_env.py",
+          "app/environmental/threats.py",
+          "app/guidance/dyn_track.py",
+          "app/guidance/train.py",
+          "app/reward_functions/rewards.py"
+        ],
+        "app/reward_functions/rewards.py": [
+          "app/control/step_budget.py"
+        ],
+        "app/test/test_carrot_pursuit.py": [
+          "app/control/two_phase.py"
+        ],
+        "app/test/test_config.py": [
+          "app/dynamics/__init__.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py"
+        ],
+        "app/test/test_los_np.py": [
+          "app/control/__init__.py",
+          "app/control/los.py",
+          "app/control/los_np.py"
+        ],
+        "app/test/test_sim_compare_angle_acro.py": [
+          "app/control/los_np.py",
+          "app/dynamics/__init__.py",
+          "app/dynamics/acro_style_methods.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/drone.py",
+          "app/dynamics/drone_params.py"
+        ],
+        "app/test/test_threats_layout.py": [
+          "app/environmental/threats.py",
+          "app/reward_functions/rewards.py"
+        ],
+        "app/test/test_tilt_cone.py": [
+          "app/control/__init__.py",
+          "app/control/pid.py",
+          "app/control/tilt.py",
+          "app/control/torch_pid.py",
+          "app/dynamics/drone.py"
+        ],
+        "app/training/eval_matrix.py": [],
+        "scripts/isaac_lab/diff_test_acro.py": [
+          "app/dynamics/__init__.py",
+          "app/dynamics/acro_style_methods.py",
+          "app/dynamics/acro_style_torch_methods.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/angle_style_torch_methods.py",
+          "app/dynamics/drone.py"
+        ],
+        "scripts/isaac_lab/diff_test_physics.py": [
+          "app/dynamics/__init__.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/angle_style_torch_methods.py",
+          "app/dynamics/drone.py"
+        ],
+        "scripts/isaac_lab/diff_test_pid.py": [
+          "app/control/pid.py",
+          "app/control/torch_pid.py",
+          "app/dynamics/drone.py"
+        ],
+        "scripts/isaac_lab/diff_test_trajectory.py": [
+          "app/dynamics/__init__.py",
+          "app/dynamics/angle_style_methods.py",
+          "app/dynamics/angle_style_torch_methods.py",
+          "app/dynamics/drone.py",
+          "app/environmental/base_drone_env_isaac.py"
+        ]
+      },
+      "neighborMap": {
+        "app/environmental/base_drone_env.py": [
+          {
+            "path": "app/control/pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "PIDController"
+            ]
+          },
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/acro_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "rate_kp_from_plant",
+              "hover_torque_authority",
+              "RateController",
+              "acro_timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone_params.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_thrust",
+              "angle_action_bounds",
+              "acro_thrust_bounds"
+            ]
+          },
+          {
+            "path": "app/control/collect_demonstrations.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_nearest_gain_key",
+              "collect_demonstrations",
+              "sample_full_sphere_target",
+              "collect_demonstrations_omni",
+              "collect_demonstrations_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/dagger.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env",
+              "_policy_action",
+              "dagger",
+              "dagger_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/tune_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "compute_gains_for_distance",
+              "_make_verify_env",
+              "verify_gains",
+              "measure_max_episode_reward",
+              "calibrate_approach_milestone_budget"
+            ]
+          },
+          {
+            "path": "app/control/two_phase.py",
+            "batchIndex": 3,
+            "symbols": [
+              "load_gains_by_dist",
+              "_nearest_gains",
+              "gains_for_distance",
+              "snap_handoff_state",
+              "CarrotController",
+              "TwoPhaseAgent"
+            ]
+          },
+          {
+            "path": "app/control/verify_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env"
+            ]
+          },
+          {
+            "path": "app/training/angle_rtl_train_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "RTLActorCritic",
+              "set_initial_std",
+              "log_prob_raw",
+              "gaussian_entropy",
+              "PidTeacher",
+              "make_los_label",
+              "install_handoff_stage",
+              "isaac_eval",
+              "collect_rollout",
+              "explained_variance",
+              "ppo_distill_update",
+              "teacher_weight",
+              "teacher_agreement",
+              "phase_of",
+              "apply_phase",
+              "cosine_factor",
+              "distill_scheduled",
+              "_py",
+              "RunLog",
+              "plot_summary",
+              "build_parser",
+              "resolve_teacher",
+              "load_anchor",
+              "load_student",
+              "apply_bucket_clock",
+              "apply_hit_radius",
+              "configure_env",
+              "run",
+              "steps_str",
+              "make_env_cfg",
+              "main"
+            ]
+          },
+          {
+            "path": "app/training/base_training_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "training_progress_at",
+              "scheduled_lr",
+              "entropy_coef_at",
+              "_select_pid_teacher_isaac",
+              "_read_kinematics",
+              "PidResidualEnv",
+              "_run_imitation_stage_isaac",
+              "_soft_reset_toward_checkpoint",
+              "_append_csv_row",
+              "_append_json_row",
+              "train"
+            ]
+          }
+        ],
+        "app/environmental/base_drone_env_isaac.py": [
+          {
+            "path": "app/control/los.py",
+            "batchIndex": 3,
+            "symbols": [
+              "velocity_to_action",
+              "chase_velocity",
+              "hold_velocity"
+            ]
+          },
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/acro_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "rate_kp_from_plant",
+              "hover_torque_authority",
+              "RateController",
+              "acro_timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/acro_style_torch_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_torque_authority",
+              "TorchRateController"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_torch_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "QuadConfigTorch",
+              "build_quad_config",
+              "mixer_inversion",
+              "motor_lag",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "drag_force",
+              "wind_force"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone_params.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_thrust",
+              "angle_action_bounds",
+              "acro_thrust_bounds"
+            ]
+          },
+          {
+            "path": "app/reward_functions/angle_reward_rc.py",
+            "batchIndex": 7,
+            "symbols": [
+              "RewardRCConfig",
+              "zone_timer_features",
+              "RewardRCOut",
+              "_smoothstep",
+              "tilt_from_quat",
+              "compute_reward_rc",
+              "install_reward_rc"
+            ]
+          },
+          {
+            "path": "app/control/collect_demo_isaac.py",
+            "batchIndex": 3,
+            "symbols": [
+              "main"
+            ]
+          },
+          {
+            "path": "app/control/dagger_isaac.py",
+            "batchIndex": 3,
+            "symbols": [
+              "main"
+            ]
+          }
+        ],
+        "app/environmental/threats.py": [
+          {
+            "path": "app/control/los_np.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "velocity_to_action",
+              "chase_velocity",
+              "hold_velocity"
+            ]
+          },
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone_params.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_thrust",
+              "angle_action_bounds",
+              "acro_thrust_bounds"
+            ]
+          }
+        ],
+        "app/guidance/dyn_track.py": [
+          {
+            "path": "app/dynamics/drone_params.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_thrust",
+              "angle_action_bounds",
+              "acro_thrust_bounds"
+            ]
+          }
+        ],
+        "app/guidance/plotting.py": [
+          {
+            "path": "app/control/dagger.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env",
+              "_policy_action",
+              "dagger",
+              "dagger_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/verify_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env"
+            ]
+          },
+          {
+            "path": "app/training/base_training_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "training_progress_at",
+              "scheduled_lr",
+              "entropy_coef_at",
+              "_select_pid_teacher_isaac",
+              "_read_kinematics",
+              "PidResidualEnv",
+              "_run_imitation_stage_isaac",
+              "_soft_reset_toward_checkpoint",
+              "_append_csv_row",
+              "_append_json_row",
+              "train"
+            ]
+          }
+        ],
+        "app/guidance/record_run.py": [
+          {
+            "path": "app/control/step_budget.py",
+            "batchIndex": 7,
+            "symbols": [
+              "steps_for_dist"
+            ]
+          },
+          {
+            "path": "app/control/two_phase.py",
+            "batchIndex": 3,
+            "symbols": [
+              "load_gains_by_dist",
+              "_nearest_gains",
+              "gains_for_distance",
+              "snap_handoff_state",
+              "CarrotController",
+              "TwoPhaseAgent"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          },
+          {
+            "path": "app/guidance/train.py",
+            "batchIndex": 6,
+            "symbols": [
+              "cosine_lr",
+              "ActorCritic",
+              "load_bc_checkpoint",
+              "RolloutBuffer",
+              "compute_gae",
+              "ppo_update",
+              "ppo_train",
+              "vec_ppo_train",
+              "warmup_critic",
+              "evaluate",
+              "adaptive_kl_lr_step",
+              "isaac_ppo_train",
+              "isaac_warmup_critic"
+            ]
+          },
+          {
+            "path": "app/guidance/serve_run.py",
+            "batchIndex": 5,
+            "symbols": [
+              "list_checkpoints",
+              "is_listed_checkpoint",
+              "save_upload",
+              "save_summary",
+              "read_run_config",
+              "CheckpointChoice",
+              "TwoPhaseSettings",
+              "ThreatSettings",
+              "AcroSettings",
+              "_release_after",
+              "api_checkpoints",
+              "api_checkpoint_info",
+              "api_two_phase_trajectory",
+              "api_two_phase_evaluate",
+              "api_two_phase_record",
+              "api_acro_trajectory",
+              "api_acro_evaluate",
+              "api_vision_clips",
+              "api_vision_sample",
+              "api_vision_video",
+              "api_vision_overlay",
+              "api_vision_export_bbox",
+              "api_vision_generate",
+              "api_vision_jobs",
+              "api_vision_job_status",
+              "api_vision_job_cancel",
+              "api_vision_eval_start",
+              "api_vision_eval_runs",
+              "api_vision_eval_status",
+              "api_vision_eval_cancel",
+              "api_vision_eval_delete_clips",
+              "no_cache_web"
+            ]
+          },
+          {
+            "path": "app/test/test_rc_terminals.py",
+            "batchIndex": 7,
+            "symbols": [
+              "_step",
+              "test_dwell_hit_then_post_hit_window",
+              "test_dwell_resets_when_leaving_the_zone",
+              "test_zero_post_hit_window_ends_on_the_hit",
+              "test_tilt_maps_to_the_trainers_roll_bucket",
+              "test_crash_during_the_post_hit_window_keeps_the_hit_scored",
+              "test_hover_terminates_after_the_limit",
+              "test_oob_uses_the_trained_radius_and_floor",
+              "test_zone_timer_progress_uses_the_trained_radius",
+              "test_tilt_from_quat",
+              "test_segment_min_dist",
+              "test_acro_rule_counts_the_first_step_inside",
+              "test_acro_rule_counts_a_swept_crossing",
+              "test_acro_rule_skips_the_swept_test_on_the_first_step",
+              "test_acro_rule_crash_beats_a_hit_on_the_same_step",
+              "test_trained_rule_still_needs_the_dwell"
+            ]
+          }
+        ],
+        "app/reward_functions/rewards.py": [
+          {
+            "path": "app/control/step_budget.py",
+            "batchIndex": 7,
+            "symbols": [
+              "steps_for_dist"
+            ]
+          },
+          {
+            "path": "app/control/collect_demonstrations.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_nearest_gain_key",
+              "collect_demonstrations",
+              "sample_full_sphere_target",
+              "collect_demonstrations_omni",
+              "collect_demonstrations_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/dagger.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env",
+              "_policy_action",
+              "dagger",
+              "dagger_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/tune_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "compute_gains_for_distance",
+              "_make_verify_env",
+              "verify_gains",
+              "measure_max_episode_reward",
+              "calibrate_approach_milestone_budget"
+            ]
+          },
+          {
+            "path": "app/control/verify_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env"
+            ]
+          },
+          {
+            "path": "app/reward_functions/acro_reward_v1.py",
+            "batchIndex": 7,
+            "symbols": [
+              "AcroRewardConfig",
+              "AcroRewardOut",
+              "tilt_from_quat",
+              "potential",
+              "segment_min_dist",
+              "compute_acro_reward",
+              "zero_acro_clock",
+              "set_tilt_limit",
+              "_new_acc",
+              "pop_acro_stats",
+              "install_acro_reward"
+            ]
+          },
+          {
+            "path": "app/reward_functions/angle_reward_qv2.py",
+            "batchIndex": 7,
+            "symbols": [
+              "RewardQV2Config",
+              "RewardOut",
+              "potential",
+              "compute_reward_qv2",
+              "_new_acc",
+              "pop_reward_stats",
+              "install_reward_qv2"
+            ]
+          },
+          {
+            "path": "app/training/base_training_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "training_progress_at",
+              "scheduled_lr",
+              "entropy_coef_at",
+              "_select_pid_teacher_isaac",
+              "_read_kinematics",
+              "PidResidualEnv",
+              "_run_imitation_stage_isaac",
+              "_soft_reset_toward_checkpoint",
+              "_append_csv_row",
+              "_append_json_row",
+              "train"
+            ]
+          },
+          {
+            "path": "app/training/config.py",
+            "batchIndex": 6,
+            "symbols": []
+          }
+        ],
+        "app/test/test_carrot_pursuit.py": [
+          {
+            "path": "app/control/two_phase.py",
+            "batchIndex": 3,
+            "symbols": [
+              "load_gains_by_dist",
+              "_nearest_gains",
+              "gains_for_distance",
+              "snap_handoff_state",
+              "CarrotController",
+              "TwoPhaseAgent"
+            ]
+          }
+        ],
+        "app/test/test_config.py": [
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone_params.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_thrust",
+              "angle_action_bounds",
+              "acro_thrust_bounds"
+            ]
+          }
+        ],
+        "app/test/test_los_np.py": [
+          {
+            "path": "app/control/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/control/los.py",
+            "batchIndex": 3,
+            "symbols": [
+              "velocity_to_action",
+              "chase_velocity",
+              "hold_velocity"
+            ]
+          },
+          {
+            "path": "app/control/los_np.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "velocity_to_action",
+              "chase_velocity",
+              "hold_velocity"
+            ]
+          }
+        ],
+        "app/test/test_sim_compare_angle_acro.py": [
+          {
+            "path": "app/control/los_np.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "velocity_to_action",
+              "chase_velocity",
+              "hold_velocity"
+            ]
+          },
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/acro_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "rate_kp_from_plant",
+              "hover_torque_authority",
+              "RateController",
+              "acro_timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone_params.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_thrust",
+              "angle_action_bounds",
+              "acro_thrust_bounds"
+            ]
+          }
+        ],
+        "app/test/test_tilt_cone.py": [
+          {
+            "path": "app/control/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/control/pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "PIDController"
+            ]
+          },
+          {
+            "path": "app/control/tilt.py",
+            "batchIndex": 3,
+            "symbols": [
+              "tilt_cone_np",
+              "tilt_cone_torch"
+            ]
+          },
+          {
+            "path": "app/control/torch_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "TorchPIDController",
+              "assign_gains_by_distance"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          }
+        ],
+        "app/training/eval_matrix.py": [
+          {
+            "path": "app/control/collect_demonstrations.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_nearest_gain_key",
+              "collect_demonstrations",
+              "sample_full_sphere_target",
+              "collect_demonstrations_omni",
+              "collect_demonstrations_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/dagger.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env",
+              "_policy_action",
+              "dagger",
+              "dagger_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/control/tune_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "compute_gains_for_distance",
+              "_make_verify_env",
+              "verify_gains",
+              "measure_max_episode_reward",
+              "calibrate_approach_milestone_budget"
+            ]
+          },
+          {
+            "path": "app/control/verify_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env"
+            ]
+          },
+          {
+            "path": "app/training/base_training_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "training_progress_at",
+              "scheduled_lr",
+              "entropy_coef_at",
+              "_select_pid_teacher_isaac",
+              "_read_kinematics",
+              "PidResidualEnv",
+              "_run_imitation_stage_isaac",
+              "_soft_reset_toward_checkpoint",
+              "_append_csv_row",
+              "_append_json_row",
+              "train"
+            ]
+          }
+        ],
+        "scripts/isaac_lab/diff_test_acro.py": [
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/acro_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "rate_kp_from_plant",
+              "hover_torque_authority",
+              "RateController",
+              "acro_timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/acro_style_torch_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "hover_torque_authority",
+              "TorchRateController"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_torch_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "QuadConfigTorch",
+              "build_quad_config",
+              "mixer_inversion",
+              "motor_lag",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "drag_force",
+              "wind_force"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          }
+        ],
+        "scripts/isaac_lab/diff_test_physics.py": [
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_torch_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "QuadConfigTorch",
+              "build_quad_config",
+              "mixer_inversion",
+              "motor_lag",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "drag_force",
+              "wind_force"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          }
+        ],
+        "scripts/isaac_lab/diff_test_pid.py": [
+          {
+            "path": "app/control/pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "PIDController"
+            ]
+          },
+          {
+            "path": "app/control/torch_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "TorchPIDController",
+              "assign_gains_by_distance"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          }
+        ],
+        "scripts/isaac_lab/diff_test_trajectory.py": [
+          {
+            "path": "app/dynamics/__init__.py",
+            "batchIndex": 3,
+            "symbols": []
+          },
+          {
+            "path": "app/dynamics/angle_style_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "mixer",
+              "mixer_inversion",
+              "motor_lag",
+              "thrust",
+              "torque",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "angular_acceleration",
+              "update_angular_velocity",
+              "drag_force",
+              "wind",
+              "timestamp_update"
+            ]
+          },
+          {
+            "path": "app/dynamics/angle_style_torch_methods.py",
+            "batchIndex": 3,
+            "symbols": [
+              "QuadConfigTorch",
+              "build_quad_config",
+              "mixer_inversion",
+              "motor_lag",
+              "net_combining_thrust",
+              "net_combining_torque",
+              "drag_force",
+              "wind_force"
+            ]
+          },
+          {
+            "path": "app/dynamics/drone.py",
+            "batchIndex": 3,
+            "symbols": [
+              "Vector3D",
+              "Quaternion",
+              "RotorConfig",
+              "QuadConfig",
+              "QuadState",
+              "create_quad_rotors",
+              "create_quad_config",
+              "create_initial_state"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 5,
+      "files": [
+        {
+          "path": "app/guidance/serve_run.py",
+          "language": "python",
+          "sizeLines": 693,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_vision_dataset.py",
+          "language": "python",
+          "sizeLines": 242,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_vision_detector.py",
+          "language": "python",
+          "sizeLines": 105,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_vision_identifier.py",
+          "language": "python",
+          "sizeLines": 253,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_vision_pipeline.py",
+          "language": "python",
+          "sizeLines": 290,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_vision_viewer.py",
+          "language": "python",
+          "sizeLines": 228,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/__init__.py",
+          "language": "python",
+          "sizeLines": 79,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/bbox_drawer.py",
+          "language": "python",
+          "sizeLines": 708,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/clip_service.py",
+          "language": "python",
+          "sizeLines": 1012,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/config.py",
+          "language": "python",
+          "sizeLines": 192,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/dataset.py",
+          "language": "python",
+          "sizeLines": 533,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/detector.py",
+          "language": "python",
+          "sizeLines": 204,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/eval_buckets.py",
+          "language": "python",
+          "sizeLines": 505,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/fusion.py",
+          "language": "python",
+          "sizeLines": 109,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/identifier.py",
+          "language": "python",
+          "sizeLines": 811,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/motion.py",
+          "language": "python",
+          "sizeLines": 115,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/pipeline.py",
+          "language": "python",
+          "sizeLines": 185,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/tracker.py",
+          "language": "python",
+          "sizeLines": 287,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/vision/train_yolo.py",
+          "language": "python",
+          "sizeLines": 299,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/guidance/serve_run.py": [
+          "app/guidance/record_run.py",
+          "app/vision/clip_service.py"
+        ],
+        "app/test/test_vision_dataset.py": [
+          "app/datagen/config.py",
+          "app/vision/config.py",
+          "app/vision/dataset.py"
+        ],
+        "app/test/test_vision_detector.py": [
+          "app/vision/config.py",
+          "app/vision/detector.py",
+          "app/vision/train_yolo.py"
+        ],
+        "app/test/test_vision_identifier.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py",
+          "app/vision/detector.py",
+          "app/vision/eval_buckets.py",
+          "app/vision/identifier.py",
+          "app/vision/pipeline.py",
+          "app/vision/tracker.py"
+        ],
+        "app/test/test_vision_pipeline.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py",
+          "app/vision/detector.py",
+          "app/vision/fusion.py",
+          "app/vision/identifier.py",
+          "app/vision/pipeline.py",
+          "app/vision/tracker.py"
+        ],
+        "app/test/test_vision_viewer.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/clip_service.py",
+          "app/vision/config.py",
+          "app/vision/eval_buckets.py"
+        ],
+        "app/vision/__init__.py": [
+          "app/vision/config.py"
+        ],
+        "app/vision/bbox_drawer.py": [
+          "app/datagen/config.py"
+        ],
+        "app/vision/clip_service.py": [
+          "app/vision/bbox_drawer.py"
+        ],
+        "app/vision/config.py": [
+          "app/datagen/config.py"
+        ],
+        "app/vision/dataset.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py"
+        ],
+        "app/vision/detector.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py"
+        ],
+        "app/vision/eval_buckets.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py",
+          "app/vision/dataset.py"
+        ],
+        "app/vision/fusion.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py"
+        ],
+        "app/vision/identifier.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py",
+          "app/vision/dataset.py",
+          "app/vision/tracker.py"
+        ],
+        "app/vision/motion.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py"
+        ],
+        "app/vision/pipeline.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py",
+          "app/vision/detector.py",
+          "app/vision/fusion.py",
+          "app/vision/identifier.py",
+          "app/vision/motion.py",
+          "app/vision/tracker.py"
+        ],
+        "app/vision/tracker.py": [
+          "app/vision/bbox_drawer.py",
+          "app/vision/config.py"
+        ],
+        "app/vision/train_yolo.py": [
+          "app/vision/config.py"
+        ]
+      },
+      "neighborMap": {
+        "app/guidance/serve_run.py": [
+          {
+            "path": "app/guidance/record_run.py",
+            "batchIndex": 4,
+            "symbols": [
+              "find_latest_checkpoint",
+              "load_model_for_inference",
+              "sample_target_at_distance",
+              "_fmt_elapsed",
+              "_episode_kin",
+              "_tilt_deg",
+              "_intercept_radius_for",
+              "_attitude_limits_for",
+              "_zone_for",
+              "rc_config_for",
+              "_tilt_from_quat_deg",
+              "_segment_min_dist",
+              "_RCTerminalChecker",
+              "_v2_layout_for",
+              "_two_phase_hit_radius",
+              "_two_phase_rules",
+              "_make_two_phase_env",
+              "_los_cfg_for",
+              "_threats_meta",
+              "run_episode_two_phase",
+              "_smoothstep_np",
+              "_build_track",
+              "render_dist_plot",
+              "_set_episode_budget",
+              "record_checkpoint_two_phase",
+              "trajectory_two_phase",
+              "evaluate_two_phase",
+              "_position_mode_for",
+              "_drone_style_for",
+              "_make_eval_env",
+              "_trained_range_note",
+              "render_mp4",
+              "_fmt_vec",
+              "_classify_outcome",
+              "_spawn_speed_range_for",
+              "_acro_overrides",
+              "_acro_los_cfg_for",
+              "_acro_near_for",
+              "_model_obs_dim",
+              "_acro_runner_for",
+              "_make_runner",
+              "_carrot_rate_action",
+              "_roll_pitch_deg",
+              "_acro_episode",
+              "_handoff_cfg",
+              "_make_acro_env",
+              "trajectory_acro",
+              "evaluate_acro",
+              "_parse_args"
+            ]
+          }
+        ],
+        "app/test/test_vision_dataset.py": [
+          {
+            "path": "app/datagen/config.py",
+            "batchIndex": 1,
+            "symbols": [
+              "DatagenConfig"
+            ]
+          }
+        ],
+        "app/vision/bbox_drawer.py": [
+          {
+            "path": "app/datagen/config.py",
+            "batchIndex": 1,
+            "symbols": [
+              "DatagenConfig"
+            ]
+          }
+        ],
+        "app/vision/config.py": [
+          {
+            "path": "app/datagen/config.py",
+            "batchIndex": 1,
+            "symbols": [
+              "DatagenConfig"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 6,
+      "files": [
+        {
+          "path": "app/control/pretrain_bc.py",
+          "language": "python",
+          "sizeLines": 93,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/export_onnx.py",
+          "language": "python",
+          "sizeLines": 77,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/mlflow_utils.py",
+          "language": "python",
+          "sizeLines": 21,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/train.py",
+          "language": "python",
+          "sizeLines": 682,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/utils.py",
+          "language": "python",
+          "sizeLines": 98,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_acro_teacher_flags.py",
+          "language": "python",
+          "sizeLines": 96,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_angle_hit_radius.py",
+          "language": "python",
+          "sizeLines": 61,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_distance_buckets.py",
+          "language": "python",
+          "sizeLines": 43,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_widen_checkpoint.py",
+          "language": "python",
+          "sizeLines": 30,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/acro_rtl_train_isaac.py",
+          "language": "python",
+          "sizeLines": 1321,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/angle_rtl_train_isaac.py",
+          "language": "python",
+          "sizeLines": 1773,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/base_training_isaac.py",
+          "language": "python",
+          "sizeLines": 600,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/config.py",
+          "language": "python",
+          "sizeLines": 25,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/diagnostics.py",
+          "language": "python",
+          "sizeLines": 95,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/distance_buckets.py",
+          "language": "python",
+          "sizeLines": 67,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/control/pretrain_bc.py": [
+          "app/guidance/train.py"
+        ],
+        "app/guidance/export_onnx.py": [
+          "app/guidance/train.py"
+        ],
+        "app/guidance/mlflow_utils.py": [],
+        "app/guidance/train.py": [
+          "app/training/config.py"
+        ],
+        "app/guidance/utils.py": [],
+        "app/test/test_acro_teacher_flags.py": [
+          "app/training/__init__.py",
+          "app/training/acro_rtl_train_isaac.py"
+        ],
+        "app/test/test_angle_hit_radius.py": [
+          "app/training/__init__.py",
+          "app/training/angle_rtl_train_isaac.py"
+        ],
+        "app/test/test_distance_buckets.py": [
+          "app/training/distance_buckets.py"
+        ],
+        "app/test/test_widen_checkpoint.py": [
+          "app/guidance/train.py"
+        ],
+        "app/training/__init__.py": [],
+        "app/training/acro_rtl_train_isaac.py": [
+          "app/guidance/train.py",
+          "app/training/angle_rtl_train_isaac.py",
+          "app/training/config.py",
+          "app/training/distance_buckets.py"
+        ],
+        "app/training/angle_rtl_train_isaac.py": [
+          "app/control/los.py",
+          "app/control/tilt.py",
+          "app/environmental/base_drone_env.py",
+          "app/guidance/train.py",
+          "app/training/config.py",
+          "app/training/distance_buckets.py"
+        ],
+        "app/training/base_training_isaac.py": [
+          "app/control/pretrain_bc.py",
+          "app/control/step_budget.py",
+          "app/control/torch_pid.py",
+          "app/environmental/base_drone_env.py",
+          "app/guidance/export_onnx.py",
+          "app/guidance/mlflow_utils.py",
+          "app/guidance/plotting.py",
+          "app/guidance/train.py",
+          "app/guidance/utils.py",
+          "app/reward_functions/rewards.py",
+          "app/training/config.py",
+          "app/training/diagnostics.py",
+          "app/training/eval_matrix.py"
+        ],
+        "app/training/config.py": [
+          "app/reward_functions/rewards.py"
+        ],
+        "app/training/diagnostics.py": [
+          "app/guidance/train.py"
+        ],
+        "app/training/distance_buckets.py": []
+      },
+      "neighborMap": {
+        "app/control/pretrain_bc.py": [
+          {
+            "path": "app/control/dagger.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env",
+              "_policy_action",
+              "dagger",
+              "dagger_base_drone_isaac"
+            ]
+          }
+        ],
+        "app/guidance/train.py": [
+          {
+            "path": "app/control/dagger.py",
+            "batchIndex": 3,
+            "symbols": [
+              "_make_env",
+              "_policy_action",
+              "dagger",
+              "dagger_base_drone_isaac"
+            ]
+          },
+          {
+            "path": "app/guidance/record_run.py",
+            "batchIndex": 4,
+            "symbols": [
+              "find_latest_checkpoint",
+              "load_model_for_inference",
+              "sample_target_at_distance",
+              "_fmt_elapsed",
+              "_episode_kin",
+              "_tilt_deg",
+              "_intercept_radius_for",
+              "_attitude_limits_for",
+              "_zone_for",
+              "rc_config_for",
+              "_tilt_from_quat_deg",
+              "_segment_min_dist",
+              "_RCTerminalChecker",
+              "_v2_layout_for",
+              "_two_phase_hit_radius",
+              "_two_phase_rules",
+              "_make_two_phase_env",
+              "_los_cfg_for",
+              "_threats_meta",
+              "run_episode_two_phase",
+              "_smoothstep_np",
+              "_build_track",
+              "render_dist_plot",
+              "_set_episode_budget",
+              "record_checkpoint_two_phase",
+              "trajectory_two_phase",
+              "evaluate_two_phase",
+              "_position_mode_for",
+              "_drone_style_for",
+              "_make_eval_env",
+              "_trained_range_note",
+              "render_mp4",
+              "_fmt_vec",
+              "_classify_outcome",
+              "_spawn_speed_range_for",
+              "_acro_overrides",
+              "_acro_los_cfg_for",
+              "_acro_near_for",
+              "_model_obs_dim",
+              "_acro_runner_for",
+              "_make_runner",
+              "_carrot_rate_action",
+              "_roll_pitch_deg",
+              "_acro_episode",
+              "_handoff_cfg",
+              "_make_acro_env",
+              "trajectory_acro",
+              "evaluate_acro",
+              "_parse_args"
+            ]
+          }
+        ],
+        "app/training/__init__.py": [
+          {
+            "path": "app/test/test_angle_buckets.py",
+            "batchIndex": 7,
+            "symbols": [
+              "_args",
+              "test_buckets_flag_parses_specs_like_acro",
+              "test_buckets_switch_the_bonus_to_a_distance_clock",
+              "test_an_explicit_clock_or_bonus_in_the_json_wins",
+              "test_a_fixed_budget_is_replaced_by_the_distance_clock",
+              "test_apply_bucket_clock_leaves_other_keys_alone",
+              "test_time_bonus_frac_counts_down_the_per_episode_budget",
+              "test_time_bonus_frac_is_off_without_a_speed",
+              "test_rc_hit_pays_the_bonus_scaled_by_the_clock",
+              "test_qv2_hit_pays_the_bonus_scaled_by_the_clock"
+            ]
+          }
+        ],
+        "app/training/angle_rtl_train_isaac.py": [
+          {
+            "path": "app/control/los.py",
+            "batchIndex": 3,
+            "symbols": [
+              "velocity_to_action",
+              "chase_velocity",
+              "hold_velocity"
+            ]
+          },
+          {
+            "path": "app/control/tilt.py",
+            "batchIndex": 3,
+            "symbols": [
+              "tilt_cone_np",
+              "tilt_cone_torch"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/test/test_angle_buckets.py",
+            "batchIndex": 7,
+            "symbols": [
+              "_args",
+              "test_buckets_flag_parses_specs_like_acro",
+              "test_buckets_switch_the_bonus_to_a_distance_clock",
+              "test_an_explicit_clock_or_bonus_in_the_json_wins",
+              "test_a_fixed_budget_is_replaced_by_the_distance_clock",
+              "test_apply_bucket_clock_leaves_other_keys_alone",
+              "test_time_bonus_frac_counts_down_the_per_episode_budget",
+              "test_time_bonus_frac_is_off_without_a_speed",
+              "test_rc_hit_pays_the_bonus_scaled_by_the_clock",
+              "test_qv2_hit_pays_the_bonus_scaled_by_the_clock"
+            ]
+          }
+        ],
+        "app/training/base_training_isaac.py": [
+          {
+            "path": "app/control/step_budget.py",
+            "batchIndex": 7,
+            "symbols": [
+              "steps_for_dist"
+            ]
+          },
+          {
+            "path": "app/control/torch_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "wrap_angle",
+              "TorchPIDController",
+              "assign_gains_by_distance"
+            ]
+          },
+          {
+            "path": "app/environmental/base_drone_env.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog_scale",
+              "build_observation",
+              "BaseDroneEnv",
+              "my_check_env",
+              "my_test"
+            ]
+          },
+          {
+            "path": "app/guidance/plotting.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_read_csv",
+              "compute_pid_baseline",
+              "_hit_ratios",
+              "_streak_windows",
+              "_shade_streak_windows",
+              "plot_training_run",
+              "plot_grad_norm",
+              "plot_grad_norm_3d",
+              "plot_time_to_hit",
+              "_print_suitable_weights",
+              "plot_eval_matrix_distance",
+              "plot_eval_matrix_pairs",
+              "plot_dagger_history",
+              "plot_worker_metrics"
+            ]
+          },
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          },
+          {
+            "path": "app/training/eval_matrix.py",
+            "batchIndex": 4,
+            "symbols": [
+              "build_eval_pairs",
+              "build_omni_eval_pairs",
+              "build_random_omni_eval_pairs",
+              "build_uniform_omni_eval_pairs",
+              "make_model_action_fn",
+              "make_pid_action_fn",
+              "run_eval_matrix"
+            ]
+          }
+        ],
+        "app/training/config.py": [
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          }
+        ],
+        "app/training/distance_buckets.py": [
+          {
+            "path": "app/test/test_angle_buckets.py",
+            "batchIndex": 7,
+            "symbols": [
+              "_args",
+              "test_buckets_flag_parses_specs_like_acro",
+              "test_buckets_switch_the_bonus_to_a_distance_clock",
+              "test_an_explicit_clock_or_bonus_in_the_json_wins",
+              "test_a_fixed_budget_is_replaced_by_the_distance_clock",
+              "test_apply_bucket_clock_leaves_other_keys_alone",
+              "test_time_bonus_frac_counts_down_the_per_episode_budget",
+              "test_time_bonus_frac_is_off_without_a_speed",
+              "test_rc_hit_pays_the_bonus_scaled_by_the_clock",
+              "test_qv2_hit_pays_the_bonus_scaled_by_the_clock"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 7,
+      "files": [
+        {
+          "path": "app/control/step_budget.py",
+          "language": "python",
+          "sizeLines": 12,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/acro_reward_v1.py",
+          "language": "python",
+          "sizeLines": 450,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/acro_reward_v2.py",
+          "language": "python",
+          "sizeLines": 223,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/acro_reward_v3.py",
+          "language": "python",
+          "sizeLines": 216,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/acro_reward_v4.py",
+          "language": "python",
+          "sizeLines": 169,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/angle_reward_qv2.py",
+          "language": "python",
+          "sizeLines": 269,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/angle_reward_rc.py",
+          "language": "python",
+          "sizeLines": 377,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/proportion.py",
+          "language": "python",
+          "sizeLines": 179,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_acro_reward.py",
+          "language": "python",
+          "sizeLines": 93,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_acro_reward_v2.py",
+          "language": "python",
+          "sizeLines": 114,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_angle_buckets.py",
+          "language": "python",
+          "sizeLines": 104,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_rc_reward.py",
+          "language": "python",
+          "sizeLines": 175,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_rc_terminals.py",
+          "language": "python",
+          "sizeLines": 165,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_reward_proportion.py",
+          "language": "python",
+          "sizeLines": 136,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_reward_v3.py",
+          "language": "python",
+          "sizeLines": 263,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/test_reward_v4.py",
+          "language": "python",
+          "sizeLines": 253,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/control/step_budget.py": [],
+        "app/reward_functions/acro_reward_v1.py": [
+          "app/control/step_budget.py",
+          "app/reward_functions/proportion.py",
+          "app/reward_functions/rewards.py"
+        ],
+        "app/reward_functions/acro_reward_v2.py": [
+          "app/reward_functions/acro_reward_v1.py",
+          "app/reward_functions/angle_reward_rc.py",
+          "app/reward_functions/proportion.py"
+        ],
+        "app/reward_functions/acro_reward_v3.py": [
+          "app/reward_functions/acro_reward_v1.py",
+          "app/reward_functions/acro_reward_v2.py",
+          "app/reward_functions/proportion.py"
+        ],
+        "app/reward_functions/acro_reward_v4.py": [
+          "app/reward_functions/acro_reward_v3.py",
+          "app/reward_functions/proportion.py"
+        ],
+        "app/reward_functions/angle_reward_qv2.py": [
+          "app/reward_functions/proportion.py",
+          "app/reward_functions/rewards.py"
+        ],
+        "app/reward_functions/angle_reward_rc.py": [
+          "app/reward_functions/proportion.py"
+        ],
+        "app/reward_functions/proportion.py": [
+          "app/control/step_budget.py"
+        ],
+        "app/test/test_acro_reward.py": [
+          "app/reward_functions/acro_reward_v1.py"
+        ],
+        "app/test/test_acro_reward_v2.py": [
+          "app/reward_functions/acro_reward_v2.py"
+        ],
+        "app/test/test_angle_buckets.py": [
+          "app/reward_functions/angle_reward_qv2.py",
+          "app/reward_functions/angle_reward_rc.py",
+          "app/reward_functions/proportion.py",
+          "app/training/__init__.py",
+          "app/training/angle_rtl_train_isaac.py",
+          "app/training/distance_buckets.py"
+        ],
+        "app/test/test_rc_reward.py": [
+          "app/reward_functions/angle_reward_rc.py"
+        ],
+        "app/test/test_rc_terminals.py": [
+          "app/guidance/record_run.py",
+          "app/reward_functions/angle_reward_rc.py"
+        ],
+        "app/test/test_reward_proportion.py": [
+          "app/reward_functions/acro_reward_v1.py",
+          "app/reward_functions/acro_reward_v2.py",
+          "app/reward_functions/angle_reward_qv2.py",
+          "app/reward_functions/angle_reward_rc.py",
+          "app/reward_functions/proportion.py"
+        ],
+        "app/test/test_reward_v3.py": [
+          "app/reward_functions/acro_reward_v3.py"
+        ],
+        "app/test/test_reward_v4.py": [
+          "app/reward_functions/acro_reward_v1.py",
+          "app/reward_functions/acro_reward_v4.py"
+        ]
+      },
+      "neighborMap": {
+        "app/control/step_budget.py": [
+          {
+            "path": "app/control/tune_pid.py",
+            "batchIndex": 3,
+            "symbols": [
+              "compute_gains_for_distance",
+              "_make_verify_env",
+              "verify_gains",
+              "measure_max_episode_reward",
+              "calibrate_approach_milestone_budget"
+            ]
+          },
+          {
+            "path": "app/guidance/record_run.py",
+            "batchIndex": 4,
+            "symbols": [
+              "find_latest_checkpoint",
+              "load_model_for_inference",
+              "sample_target_at_distance",
+              "_fmt_elapsed",
+              "_episode_kin",
+              "_tilt_deg",
+              "_intercept_radius_for",
+              "_attitude_limits_for",
+              "_zone_for",
+              "rc_config_for",
+              "_tilt_from_quat_deg",
+              "_segment_min_dist",
+              "_RCTerminalChecker",
+              "_v2_layout_for",
+              "_two_phase_hit_radius",
+              "_two_phase_rules",
+              "_make_two_phase_env",
+              "_los_cfg_for",
+              "_threats_meta",
+              "run_episode_two_phase",
+              "_smoothstep_np",
+              "_build_track",
+              "render_dist_plot",
+              "_set_episode_budget",
+              "record_checkpoint_two_phase",
+              "trajectory_two_phase",
+              "evaluate_two_phase",
+              "_position_mode_for",
+              "_drone_style_for",
+              "_make_eval_env",
+              "_trained_range_note",
+              "render_mp4",
+              "_fmt_vec",
+              "_classify_outcome",
+              "_spawn_speed_range_for",
+              "_acro_overrides",
+              "_acro_los_cfg_for",
+              "_acro_near_for",
+              "_model_obs_dim",
+              "_acro_runner_for",
+              "_make_runner",
+              "_carrot_rate_action",
+              "_roll_pitch_deg",
+              "_acro_episode",
+              "_handoff_cfg",
+              "_make_acro_env",
+              "trajectory_acro",
+              "evaluate_acro",
+              "_parse_args"
+            ]
+          },
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          },
+          {
+            "path": "app/training/base_training_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "training_progress_at",
+              "scheduled_lr",
+              "entropy_coef_at",
+              "_select_pid_teacher_isaac",
+              "_read_kinematics",
+              "PidResidualEnv",
+              "_run_imitation_stage_isaac",
+              "_soft_reset_toward_checkpoint",
+              "_append_csv_row",
+              "_append_json_row",
+              "train"
+            ]
+          }
+        ],
+        "app/reward_functions/acro_reward_v1.py": [
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          }
+        ],
+        "app/reward_functions/angle_reward_qv2.py": [
+          {
+            "path": "app/reward_functions/rewards.py",
+            "batchIndex": 4,
+            "symbols": [
+              "RewardConfig",
+              "_kinematics",
+              "_check_hit",
+              "_terminal_checks",
+              "chain_reward_fns",
+              "base_reward_fn",
+              "make_reward_fn",
+              "terminal_checks",
+              "hit_target",
+              "milestone_bonus",
+              "reward_func"
+            ]
+          }
+        ],
+        "app/reward_functions/angle_reward_rc.py": [
+          {
+            "path": "app/environmental/base_drone_env_isaac.py",
+            "batchIndex": 4,
+            "symbols": [
+              "_symlog",
+              "BaseDroneEnvIsaacWindow",
+              "BaseDroneEnvIsaacCfg",
+              "AcroDroneEnvIsaacCfg",
+              "BaseDroneEnvIsaac"
+            ]
+          }
+        ],
+        "app/test/test_angle_buckets.py": [
+          {
+            "path": "app/training/__init__.py",
+            "batchIndex": 6,
+            "symbols": []
+          },
+          {
+            "path": "app/training/angle_rtl_train_isaac.py",
+            "batchIndex": 6,
+            "symbols": [
+              "RTLActorCritic",
+              "set_initial_std",
+              "log_prob_raw",
+              "gaussian_entropy",
+              "PidTeacher",
+              "make_los_label",
+              "install_handoff_stage",
+              "isaac_eval",
+              "collect_rollout",
+              "explained_variance",
+              "ppo_distill_update",
+              "teacher_weight",
+              "teacher_agreement",
+              "phase_of",
+              "apply_phase",
+              "cosine_factor",
+              "distill_scheduled",
+              "_py",
+              "RunLog",
+              "plot_summary",
+              "build_parser",
+              "resolve_teacher",
+              "load_anchor",
+              "load_student",
+              "apply_bucket_clock",
+              "apply_hit_radius",
+              "configure_env",
+              "run",
+              "steps_str",
+              "make_env_cfg",
+              "main"
+            ]
+          },
+          {
+            "path": "app/training/distance_buckets.py",
+            "batchIndex": 6,
+            "symbols": [
+              "parse_buckets",
+              "describe_buckets",
+              "time_bonus_budget_s"
+            ]
+          }
+        ],
+        "app/test/test_rc_terminals.py": [
+          {
+            "path": "app/guidance/record_run.py",
+            "batchIndex": 4,
+            "symbols": [
+              "find_latest_checkpoint",
+              "load_model_for_inference",
+              "sample_target_at_distance",
+              "_fmt_elapsed",
+              "_episode_kin",
+              "_tilt_deg",
+              "_intercept_radius_for",
+              "_attitude_limits_for",
+              "_zone_for",
+              "rc_config_for",
+              "_tilt_from_quat_deg",
+              "_segment_min_dist",
+              "_RCTerminalChecker",
+              "_v2_layout_for",
+              "_two_phase_hit_radius",
+              "_two_phase_rules",
+              "_make_two_phase_env",
+              "_los_cfg_for",
+              "_threats_meta",
+              "run_episode_two_phase",
+              "_smoothstep_np",
+              "_build_track",
+              "render_dist_plot",
+              "_set_episode_budget",
+              "record_checkpoint_two_phase",
+              "trajectory_two_phase",
+              "evaluate_two_phase",
+              "_position_mode_for",
+              "_drone_style_for",
+              "_make_eval_env",
+              "_trained_range_note",
+              "render_mp4",
+              "_fmt_vec",
+              "_classify_outcome",
+              "_spawn_speed_range_for",
+              "_acro_overrides",
+              "_acro_los_cfg_for",
+              "_acro_near_for",
+              "_model_obs_dim",
+              "_acro_runner_for",
+              "_make_runner",
+              "_carrot_rate_action",
+              "_roll_pitch_deg",
+              "_acro_episode",
+              "_handoff_cfg",
+              "_make_acro_env",
+              "trajectory_acro",
+              "evaluate_acro",
+              "_parse_args"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "batchIndex": 8,
+      "files": [
+        {
+          "path": "app/test/test_workflow_profiles.py",
+          "language": "python",
+          "sizeLines": 136,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/workflow/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/workflow/collect_results.py",
+          "language": "python",
+          "sizeLines": 169,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/workflow/profiles.py",
+          "language": "python",
+          "sizeLines": 328,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/workflow/workflow.py",
+          "language": "python",
+          "sizeLines": 163,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "app/test/test_workflow_profiles.py": [
+          "app/workflow/__init__.py",
+          "app/workflow/collect_results.py",
+          "app/workflow/profiles.py",
+          "app/workflow/workflow.py"
+        ],
+        "app/workflow/__init__.py": [],
+        "app/workflow/collect_results.py": [
+          "app/workflow/profiles.py"
+        ],
+        "app/workflow/profiles.py": [],
+        "app/workflow/workflow.py": [
+          "app/workflow/profiles.py"
+        ]
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 9,
+      "files": [
+        {
+          "path": ".github/workflows/main.yml",
+          "language": "yaml",
+          "sizeLines": 68,
+          "fileCategory": "infra"
+        }
+      ],
+      "batchImportData": {
+        ".github/workflows/main.yml": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 10,
+      "files": [
+        {
+          "path": "README.md",
+          "language": "markdown",
+          "sizeLines": 229,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "commands.txt",
+          "language": "txt",
+          "sizeLines": 57,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "err.txt",
+          "language": "txt",
+          "sizeLines": 233,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "logs_guide.md",
+          "language": "markdown",
+          "sizeLines": 169,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "logserr.txt",
+          "language": "txt",
+          "sizeLines": 224,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "pyproject.toml",
+          "language": "toml",
+          "sizeLines": 34,
+          "fileCategory": "config"
+        }
+      ],
+      "batchImportData": {
+        "README.md": [],
+        "commands.txt": [],
+        "err.txt": [],
+        "logs_guide.md": [],
+        "logserr.txt": [],
+        "pyproject.toml": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 11,
+      "files": [
+        {
+          "path": "app/control/best_pid_gains.json",
+          "language": "json",
+          "sizeLines": 8,
+          "fileCategory": "config"
+        },
+        {
+          "path": "app/control/best_pid_gains_per_dist.json",
+          "language": "json",
+          "sizeLines": 73,
+          "fileCategory": "config"
+        },
+        {
+          "path": "app/control/docs.md",
+          "language": "markdown",
+          "sizeLines": 125,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/control/pid_and_reward_math.md",
+          "language": "markdown",
+          "sizeLines": 219,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        "app/control/best_pid_gains.json": [],
+        "app/control/best_pid_gains_per_dist.json": [],
+        "app/control/docs.md": [],
+        "app/control/pid_and_reward_math.md": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 12,
+      "files": [
+        {
+          "path": "app/datagen/docs.md",
+          "language": "markdown",
+          "sizeLines": 1034,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/datagen/implementation_guide.md",
+          "language": "markdown",
+          "sizeLines": 352,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/datagen/isaac_catchup.md",
+          "language": "markdown",
+          "sizeLines": 223,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/datagen/movements.json",
+          "language": "json",
+          "sizeLines": 201,
+          "fileCategory": "config"
+        },
+        {
+          "path": "app/datagen/plan.md",
+          "language": "markdown",
+          "sizeLines": 632,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/datagen/sketchfab_models.md",
+          "language": "markdown",
+          "sizeLines": 63,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        "app/datagen/docs.md": [],
+        "app/datagen/implementation_guide.md": [],
+        "app/datagen/isaac_catchup.md": [],
+        "app/datagen/movements.json": [],
+        "app/datagen/plan.md": [],
+        "app/datagen/sketchfab_models.md": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 13,
+      "files": [
+        {
+          "path": "future/mlops_pipeline.md",
+          "language": "markdown",
+          "sizeLines": 104,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "future/plan.md",
+          "language": "markdown",
+          "sizeLines": 46,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "future/roadmap.md",
+          "language": "markdown",
+          "sizeLines": 88,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        "future/mlops_pipeline.md": [],
+        "future/plan.md": [],
+        "future/roadmap.md": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 14,
+      "files": [
+        {
+          "path": ".DS_Store",
+          "language": "unknown",
+          "sizeLines": 2,
+          "fileCategory": "code"
+        },
+        {
+          "path": ".claude/settings.local.json",
+          "language": "json",
+          "sizeLines": 7,
+          "fileCategory": "config"
+        },
+        {
+          "path": ".python-version",
+          "language": "unknown",
+          "sizeLines": 1,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/.DS_Store",
+          "language": "unknown",
+          "sizeLines": 1,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/.DS_Store",
+          "language": "unknown",
+          "sizeLines": 2,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/datagen/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/docs.md",
+          "language": "markdown",
+          "sizeLines": 32,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/dynamics/docs.md",
+          "language": "markdown",
+          "sizeLines": 76,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/environmental/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/environmental/docs.md",
+          "language": "markdown",
+          "sizeLines": 208,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/environmental/subproc_vec_base_drone_env.py",
+          "language": "python",
+          "sizeLines": 196,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/guidance/docs.md",
+          "language": "markdown",
+          "sizeLines": 226,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/guidance/web/index.html",
+          "language": "html",
+          "sizeLines": 28,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "app/guidance/web/styles.css",
+          "language": "css",
+          "sizeLines": 235,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "app/navigation/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/navigation/docs.md",
+          "language": "markdown",
+          "sizeLines": 26,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/navigation/kalmans.py",
+          "language": "python",
+          "sizeLines": 166,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/reward_functions/docs.md",
+          "language": "markdown",
+          "sizeLines": 498,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/test/__init__.py",
+          "language": "python",
+          "sizeLines": 0,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/test/docs.md",
+          "language": "markdown",
+          "sizeLines": 47,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/test/test_angle_teacher_flags.py",
+          "language": "python",
+          "sizeLines": 37,
+          "fileCategory": "code"
+        },
+        {
+          "path": "app/training/docs.md",
+          "language": "markdown",
+          "sizeLines": 822,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        ".DS_Store": [],
+        ".claude/settings.local.json": [],
+        ".python-version": [],
+        "app/.DS_Store": [],
+        "app/__init__.py": [],
+        "app/datagen/.DS_Store": [],
+        "app/datagen/__init__.py": [],
+        "app/docs.md": [],
+        "app/dynamics/docs.md": [],
+        "app/environmental/__init__.py": [],
+        "app/environmental/docs.md": [],
+        "app/environmental/subproc_vec_base_drone_env.py": [],
+        "app/guidance/__init__.py": [],
+        "app/guidance/docs.md": [],
+        "app/guidance/web/index.html": [],
+        "app/guidance/web/styles.css": [],
+        "app/navigation/__init__.py": [],
+        "app/navigation/docs.md": [],
+        "app/navigation/kalmans.py": [],
+        "app/reward_functions/__init__.py": [],
+        "app/reward_functions/docs.md": [],
+        "app/test/__init__.py": [],
+        "app/test/docs.md": [],
+        "app/test/test_angle_teacher_flags.py": [],
+        "app/training/docs.md": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 15,
+      "files": [
+        {
+          "path": "app/training/rtl-handoff.md",
+          "language": "markdown",
+          "sizeLines": 680,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "app/workflow/docs.md",
+          "language": "markdown",
+          "sizeLines": 45,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "err.tx",
+          "language": "tx",
+          "sizeLines": 460,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/README.md",
+          "language": "markdown",
+          "sizeLines": 28,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "scripts/teacher_sweep.sh",
+          "language": "shell",
+          "sizeLines": 18,
+          "fileCategory": "script"
+        },
+        {
+          "path": "tmp/cmd.txt",
+          "language": "txt",
+          "sizeLines": 64,
+          "fileCategory": "docs"
+        }
+      ],
+      "batchImportData": {
+        "app/training/rtl-handoff.md": [],
+        "app/workflow/docs.md": [],
+        "err.tx": [],
+        "scripts/README.md": [],
+        "scripts/teacher_sweep.sh": [],
+        "tmp/cmd.txt": []
+      },
+      "neighborMap": {}
+    }
+  ]
+}

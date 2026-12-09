@@ -1,0 +1,373 @@
+{
+  "nodes": [
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Primary project documentation covering two-phase and acro quadcopter interception RL architecture, released model benchmarks, repository layout, dual-environment setup, web viewer, MLflow, and training commands.",
+      "tags": [
+        "documentation",
+        "entry-point",
+        "overview",
+        "training-pipeline",
+        "setup"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:commands.txt",
+      "type": "document",
+      "name": "commands.txt",
+      "filePath": "commands.txt",
+      "summary": "Developer command cheat sheet listing CLI invocations for launching the web viewer, MLflow UI, GitHub Actions workflows, Isaac Sim datagen, and YOLO vision training and tests.",
+      "tags": [
+        "documentation",
+        "cli-commands",
+        "workflow",
+        "vision-pipeline"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:err.txt",
+      "type": "document",
+      "name": "err.txt",
+      "filePath": "err.txt",
+      "summary": "Captured Windows Isaac Sim crash and error log from running app.datagen.generate, recording an h5py DLL load failure during isaaclab_tasks startup and a ValueError in sample_clip_spec.",
+      "tags": [
+        "documentation",
+        "error-log",
+        "isaac-sim",
+        "datagen"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:logs_guide.md",
+      "type": "document",
+      "name": "logs_guide.md",
+      "filePath": "logs_guide.md",
+      "summary": "Reference guide explaining acro reward v3/v4 console progress lines, eval chunk summaries, metrics.csv columns, failure diagnostics, and tuning levers for high-speed interception runs.",
+      "tags": [
+        "documentation",
+        "training-logs",
+        "metrics",
+        "diagnostics",
+        "acro-reward"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "document:logserr.txt",
+      "type": "document",
+      "name": "logserr.txt",
+      "filePath": "logserr.txt",
+      "summary": "Captured Windows Isaac Sim benchmark run log for app.datagen.generate showing an h5py DLL import error in isaaclab_tasks alongside IsaacReplicatorBackend synthetic data performance warnings.",
+      "tags": [
+        "documentation",
+        "error-log",
+        "isaac-sim",
+        "datagen"
+      ],
+      "complexity": "moderate"
+    },
+    {
+      "id": "config:pyproject.toml",
+      "type": "config",
+      "name": "pyproject.toml",
+      "filePath": "pyproject.toml",
+      "summary": "Python project manifest defining package metadata, Python >=3.12 runtime dependencies (PyTorch, Gymnasium, MLflow, ONNX, OpenCV, Ultralytics), and the PyTorch CUDA 13.0 uv package index.",
+      "tags": [
+        "configuration",
+        "dependencies",
+        "build-system",
+        "uv",
+        "pytorch"
+      ],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:README.md",
+      "target": "file:app/guidance/serve_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/guidance/record_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/control/collect_demo_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/control/pretrain_bc.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/control/dagger_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/environmental/perception.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:app/test/test_config.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:scripts/isaac_lab/diff_test_physics.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:scripts/isaac_lab/diff_test_pid.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:scripts/isaac_lab/diff_test_trajectory.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:logs_guide.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:commands.txt",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "config:pyproject.toml",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:app/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:app/training/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:app/training/rtl-handoff.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "document:app/reward_functions/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/guidance/serve_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/datagen/generate.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/vision/dataset.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/vision/train_yolo.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/test/test_vision_dataset.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/test/test_vision_detector.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:commands.txt",
+      "target": "file:app/test/test_vision_viewer.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:logs_guide.md",
+      "target": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:logs_guide.md",
+      "target": "file:app/reward_functions/acro_reward_v3.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:logs_guide.md",
+      "target": "file:app/reward_functions/acro_reward_v4.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:logs_guide.md",
+      "target": "file:app/control/los.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:logs_guide.md",
+      "target": "document:app/training/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:err.txt",
+      "target": "file:app/datagen/generate.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:err.txt",
+      "target": "document:logserr.txt",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:logserr.txt",
+      "target": "file:app/datagen/generate.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "file:app/guidance/serve_run.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "file:app/guidance/record_run.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "file:app/control/pretrain_bc.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "file:app/vision/train_yolo.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "file:app/test/test_config.py",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "config:pyproject.toml",
+      "target": "document:README.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

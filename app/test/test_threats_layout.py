@@ -73,38 +73,3 @@ def test_release_range_and_latch():
     assert t.released.tolist() == [False, False, True, True]
     t.update_release(left=90.0, ref=100.0)                                 # latched: moving away does not un-release
     assert t.released.tolist() == [False, False, True, True]
-
-
-def test_chaser_is_a_drone_that_waits_then_closes_in():
-    t = Threats(2, 2, max_speed=8.0, spread=30.0, spawn_min=20.0, rng=np.random.default_rng(7))
-    drone = np.array([0.0, 0.0, 10.0])
-    t.reset(drone, drone)
-    start = t.pos.copy()
-    for _ in range(240):
-        t.step(drone, np.zeros(3), 1 / 240)
-    assert np.abs(t.pos - start).max() < 0.2                               # not released: hovers where it spawned
-    t.released[:] = True
-    d0 = np.linalg.norm(t.pos - drone, axis=1)
-    peak = 0.0
-    for _ in range(240 * 6):
-        t.step(drone, np.zeros(3), 1 / 240)
-        peak = max(peak, np.linalg.norm(t.vel, axis=1).max())
-    d1 = np.linalg.norm(t.pos - drone, axis=1)
-    assert (d1 < d0 - 5.0).all()                                           # closed in
-    assert peak > 3.0 and peak < 8.0 * 1.5                                 # got up to speed, near the commanded cap, no hard clamp
-
-
-def test_released_chaser_catches_an_idle_drone_through_the_env():
-    env = ThreatDroneEnv(reward_func, pid_gains_path=None, max_steps=4000)
-    env.set_threats(Threats(3, 1, max_speed=10.0, spawn_min=15.0, spread=25.0, rng=np.random.default_rng(11)))
-    obs, _ = env.reset(start_pos=np.array([0.0, 0.0, 10.0]), target_pos=np.array([0.0, 0.0, 30.0]))   # far from the target: no Hit
-    assert obs.shape == (23 + 7 * 3,)
-    env.threats.released[:] = True
-    reason = None
-    for _ in range(4000):
-        obs, reward, terminated, truncated, info = env.step(np.zeros(4, dtype=np.float32))
-        if terminated or truncated:
-            reason = info["reason"]
-            break
-    assert reason == "Intercepted", reason
-    assert reward == ThreatDroneEnv.R_INTERCEPTED

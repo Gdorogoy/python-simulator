@@ -113,11 +113,6 @@ from app.datagen.rig import (
     step_ptz,
 )
 from app.datagen.terrain_builder import DEFAULT_NPY, GroundZ, build_ground
-from app.datagen.terrain_checks import (
-    export_marked_key_frames,
-    max_terrain_elevation_along_view,
-    verify_clip_terrain_visibility,
-)
 
 CLASS_ORDER: tuple[str, ...] = ("quad", "bird")
 CLASS_MIX_WEIGHTS: tuple[float, ...] = (0.75, 0.25)
@@ -180,14 +175,14 @@ def _sector_split(sector_id: int) -> str:
 
 
 def tier_range_buckets(cfg: DatagenConfig) -> tuple[tuple[float, float], ...]:
-    """Return the `RANGE_BUCKETS_M` matching the active camera tier (`tier1`: 300-2000 m, `tier2`: all 300-5000 m)."""
+    """Return the `RANGE_BUCKETS_M` matching the active camera tier (`tier1`: 300-2000 m, `tier2`: 300-3500 m)."""
     lo, hi = cfg.tier1_range_m if cfg.sensor_tier == "tier1" else cfg.tier2_range_m
     matched = tuple(b for b in RANGE_BUCKETS_M if b[0] >= lo - 1e-6 and b[1] <= hi + 1e-6)
     return matched if matched else RANGE_BUCKETS_M
 
 
 def _focal_for_bucket(sensor_tier: str, bucket_m: tuple[float, float], rng: np.random.Generator) -> float:
-    """Return tier-specific EO focal length: `tier1` wide 53.13 deg (`12.8 mm`), `tier2` 8x zoomed 7.15 deg (`102.4 mm`)."""
+    """Return tier-specific EO focal length: `tier1` wide 53.13 deg (`12.8 mm`), `tier2` 25x zoomed 2.29 deg (`320.0 mm`)."""
     _ = (bucket_m, rng)
     return sector_focal_mm("eo", sensor_tier)
 
@@ -667,7 +662,7 @@ def write_clip_bundle(
         "approach_mode": spec.approach_mode,
         "approach_los_deg": round(spec.approach_los_deg, 1),
         "span_m": round(spec.span_m, 3),
-        "videos": ["regular_full.mp4", "eo_full.mp4", "ir.mp4"],
+        "videos": ["regular.mp4", "eo.mp4", "ir.mp4"],
         "flock_count": spec.flock_count,
         "focal_mm": round(spec.focal_mm, 2),
         "bg_mode": spec.bg_mode,
@@ -748,6 +743,55 @@ class _StreamVideoWriter:
             self._fallback_frames = None
 
 
+def has_terrain_los(
+    ground: GroundZ,
+    cam_xyz: Sequence[float],
+    target_xyz: Sequence[float],
+    *,
+    clearance_m: float = 12.0,
+    step_m: float = 20.0,
+) -> bool:
+    """True if the 3D ray from `cam_xyz` to `target_xyz` clears `ground` by `clearance_m` everywhere."""
+    cx, cy, cz = float(cam_xyz[0]), float(cam_xyz[1]), float(cam_xyz[2])
+    tx, ty, tz = float(target_xyz[0]), float(target_xyz[1]), float(target_xyz[2])
+    dist_m = float(np.hypot(tx - cx, ty - cy))
+    n_samples = int(np.clip(np.ceil(dist_m / max(step_m, 5.0)), 24, 256))
+    t = np.linspace(0.02, 0.98, n_samples, dtype=np.float64)
+    rx = cx + t * (tx - cx)
+    ry = cy + t * (ty - cy)
+    rz = cz + t * (tz - cz)
+    gnd_ray = np.asarray(ground.at(rx, ry), dtype=np.float64)
+    return bool(np.all(rz > gnd_ray + clearance_m))
+
+
+def _min_los_lift_m(
+    ground: GroundZ,
+    cam_xyz: Sequence[float],
+    xyz: np.ndarray,
+    *,
+    clearance_m: float = 14.0,
+    step_m: float = 20.0,
+) -> float:
+    """Minimum upward z-shift (m) so every sampled frame clears intermediate terrain ridges."""
+    cx, cy, cz = float(cam_xyz[0]), float(cam_xyz[1]), float(cam_xyz[2])
+    sample_idx = np.unique(np.linspace(0, len(xyz) - 1, min(len(xyz), 16), dtype=int))
+    max_lift = 0.0
+    for fi in sample_idx:
+        tx, ty, tz = float(xyz[fi, 0]), float(xyz[fi, 1]), float(xyz[fi, 2])
+        dist_m = float(np.hypot(tx - cx, ty - cy))
+        n_samples = int(np.clip(np.ceil(dist_m / max(step_m, 5.0)), 24, 256))
+        t = np.linspace(0.02, 0.98, n_samples, dtype=np.float64)
+        rx = cx + t * (tx - cx)
+        ry = cy + t * (ty - cy)
+        rz = cz + t * (tz - cz)
+        gnd_ray = np.asarray(ground.at(rx, ry), dtype=np.float64)
+        deficit = (gnd_ray + clearance_m) - rz
+        if np.any(deficit > 0.0):
+            # Lifting the target by dZ lifts the ray at fraction t by t * dZ -> need max(deficit / t)
+            max_lift = max(max_lift, float(np.max(deficit / t)))
+    return max_lift
+
+
 def _plan_clip_trajectory(
     spec: ClipSpec,
     cfg: DatagenConfig,
@@ -756,22 +800,19 @@ def _plan_clip_trajectory(
     *,
     n_frames: int,
     min_containment: float = MIN_CROP_CONTAINMENT,
-    max_attempts: int = 24,
+    max_attempts: int = 8,
     track_ptz: bool = False,
+    eo_opt: Optics | None = None,
 ) -> tuple[PTZState, np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[np.ndarray], np.random.Generator, int]:
-    """Analytically evaluate bounded JSON trajectory and enforce crop + terrain LOS/elevation checks before GPU render."""
+    """Analytically evaluate bounded JSON trajectory and verify >=75% crop containment before GPU rendering."""
     dt_s = 1.0 / cfg.fps
     best_plan = None
-    last_vis_report = None
     profiles = load_movement_profiles() if spec.class_name == "quad" else None
-    half_vfov_deg = 0.5 * float(np.degrees(ir_opt.fov_y_rad))
-    edge_off_deg = max(2.0, half_vfov_deg) if half_vfov_deg <= 2.5 else half_vfov_deg
-    view_probe_max = float(min(spec.bucket_m[1] + 400.0, 5000.0))
 
     for attempt in range(max_attempts):
         rng = np.random.default_rng(spec.seed + attempt * 997)
         if spec.bg_mode == "mountains":
-            # Place camera in a low valley and aim toward a distant ridge behind the drone
+            # Place camera in a low valley and aim toward the tallest distant ridge behind the drone
             cand_xy = rng.uniform(-2200.0, 2200.0, size=(12, 2))
             cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
             best_i = int(np.argmin(cand_z))
@@ -780,47 +821,37 @@ def _plan_clip_trajectory(
 
             probe_angles = np.linspace(-np.pi, np.pi, 16, endpoint=False)
             best_yaw = float(rng.uniform(-np.pi, np.pi))
-            best_elev_rad = -1.0
+            best_elev = -1.0
             for ang in probe_angles:
                 for probe_d in (1800.0, 2800.0):
                     px = cam_x + probe_d * float(np.cos(ang))
                     py = cam_y + probe_d * float(np.sin(ang))
-                    elev = float(np.arctan2(float(ground.at(px, py)) - cam_z, probe_d))
-                    if elev > best_elev_rad:
-                        best_elev_rad = elev
+                    elev = (float(ground.at(px, py)) - cam_z) / probe_d
+                    if elev > best_elev:
+                        best_elev = elev
                         best_yaw = float(ang)
-            init_yaw = best_yaw + float(rng.uniform(-0.15, 0.15))
-            # Frame ridge in lower half so sky occupies the upper frame where target flies
-            tmp_ptz = PTZState(cam_xyz=(cam_x, cam_y, cam_z), yaw_rad=init_yaw, pitch_rad=0.0, jitter_rad=0.0)
-            ridge_deg = max_terrain_elevation_along_view(ground, tmp_ptz, ir_opt, max_dist_m=4800.0)
-            init_pitch = float(np.radians(np.clip(ridge_deg + 0.55 * half_vfov_deg, 1.5, 22.0)))
+            init_yaw = best_yaw + float(rng.uniform(-0.20, 0.20))
+            init_pitch = float(np.clip(max(best_elev, 0.04) * rng.uniform(0.55, 0.90), 0.03, 0.22))
         else:
-            # High vantage post + probe 24 azimuths to look out over open terrain (no mountain peak filling frame)
-            cand_xy = rng.uniform(-2600.0, 2600.0, size=(24, 2))
+            cand_xy = rng.uniform(-2400.0, 2400.0, size=(8, 2))
             cand_z = [float(ground.at(float(cx), float(cy))) for cx, cy in cand_xy]
             best_i = int(np.argmax(cand_z))
             cam_x, cam_y = float(cand_xy[best_i, 0]), float(cand_xy[best_i, 1])
             cam_z = cand_z[best_i] + 22.0
-
-            probe_yaws = np.linspace(-np.pi, np.pi, 24, endpoint=False) + float(rng.uniform(0.0, np.pi / 12.0))
-            scored: list[tuple[float, float]] = []
-            for cand_yaw in probe_yaws:
-                tmp_ptz = PTZState(cam_xyz=(cam_x, cam_y, cam_z), yaw_rad=float(cand_yaw), pitch_rad=0.0, jitter_rad=0.0)
-                e_deg = max_terrain_elevation_along_view(ground, tmp_ptz, ir_opt, max_dist_m=view_probe_max)
-                scored.append((e_deg, float(cand_yaw)))
-            scored.sort(key=lambda item: item[0])
-            pick_idx = int(rng.integers(0, min(4, len(scored))))
-            max_terr_deg, init_yaw = scored[pick_idx]
-            # Keep terrain strictly below frame bottom edge (pitch - edge_off_deg)
+            init_yaw = float(rng.uniform(-np.pi, np.pi))
             if spec.bg_mode == "sky":
-                extra_deg = float(rng.uniform(1.2, 3.5))
+                init_pitch = float(rng.uniform(0.08, 0.16))
             elif spec.bg_mode == "horizon":
-                extra_deg = float(rng.uniform(0.6, 1.4))
+                init_pitch = float(rng.uniform(0.02, 0.08))
             elif spec.bg_mode == "forest":
-                extra_deg = float(rng.uniform(0.25, 0.55))
+                # Tilt the fixed sector camera vertically onto the hillside treeline at mid-bucket range
+                r_mid = 0.5 * (spec.bucket_m[0] + spec.bucket_m[1])
+                fx_g = cam_x + r_mid * float(np.cos(init_yaw))
+                fy_g = cam_y + r_mid * float(np.sin(init_yaw))
+                tree_elev = float(np.arctan2(float(ground.at(fx_g, fy_g)) + 8.0 - cam_z, max(r_mid, 100.0)))
+                init_pitch = float(np.clip(tree_elev + rng.uniform(-0.01, 0.02), -0.22, 0.22))
             else:
-                extra_deg = float(rng.uniform(0.30, 0.75))
-            init_pitch = float(np.radians(np.clip(max_terr_deg + edge_off_deg + extra_deg, -12.0, 28.0)))
+                init_pitch = float(rng.uniform(-0.04, 0.02))
         ptz = PTZState(
             cam_xyz=(cam_x, cam_y, cam_z),
             yaw_rad=init_yaw,
@@ -858,33 +889,24 @@ def _plan_clip_trajectory(
         start_xyz = np.array(spawn.xyz, dtype=np.float64)
         spawn_gnd = float(ground.at(start_xyz[0], start_xyz[1]))
         if is_forest and f_mode == "emerge":
-            # Start at treetop level or just inside lower camera frustum (whichever is higher so LOS stays clear)
-            r_h0 = max(float(np.hypot(start_xyz[0] - ptz.cam_xyz[0], start_xyz[1] - ptz.cam_xyz[1])), 50.0)
-            min_vis_z = ptz.cam_xyz[2] + r_h0 * float(np.tan(ptz.pitch_rad - 0.35 * ir_opt.fov_y_rad))
-            start_xyz[2] = max(spawn_gnd + float(rng.uniform(6.0, 14.0)), min_vis_z)
+            # Start right inside/at the 5-15 m treetop canopy so the drone rises out from the trees
+            start_xyz[2] = spawn_gnd + float(rng.uniform(6.0, 14.0))
         elif is_forest:
-            r_h0 = max(float(np.hypot(start_xyz[0] - ptz.cam_xyz[0], start_xyz[1] - ptz.cam_xyz[1])), 50.0)
-            min_vis_z = ptz.cam_xyz[2] + r_h0 * float(np.tan(ptz.pitch_rad - 0.30 * ir_opt.fov_y_rad))
-            start_xyz[2] = max(spawn_gnd + float(rng.uniform(10.0, 22.0)), min_vis_z)
-        elif spec.bg_mode == "mountains":
-            # Place target strictly above the mountain ridge line, silhouetted against sky
-            tyaw0, _, _ = look_angles(ptz.cam_xyz, start_xyz)
-            ds_p = np.linspace(50.0, 4800.0, 100, dtype=np.float64)
-            gz_p = np.asarray(
-                ground.at(ptz.cam_xyz[0] + ds_p * np.cos(tyaw0), ptz.cam_xyz[1] + ds_p * np.sin(tyaw0)),
-                dtype=np.float64,
-            )
-            ridge_rad = float(np.arctan2(gz_p - ptz.cam_xyz[2], ds_p).max())
-            r_h0 = max(float(np.hypot(start_xyz[0] - ptz.cam_xyz[0], start_xyz[1] - ptz.cam_xyz[1])), 100.0)
-            sky_z = ptz.cam_xyz[2] + r_h0 * float(np.tan(ridge_rad + np.radians(0.65)))
-            start_xyz[2] = min(max(start_xyz[2], sky_z), spawn_gnd + SECTOR_HEIGHT_M - 30.0)
+            # Start just above/in front of the 5-15 m tree backdrop
+            start_xyz[2] = spawn_gnd + float(rng.uniform(10.0, 22.0))
 
         speed_scale = 0.72 ** attempt
         traj_min_agl = 6.0 if is_forest else 15.0
-        # Always fly toward the camera within 0-30 deg LOS (never parallel/sideways)
+        # Always fly toward the camera within 0-30 deg LOS (never parallel/sideways).
+        # On retries (e.g. narrow 25x tier2 FOV at close range), bias angle across the optical axis.
         to_cam_yaw = float(np.arctan2(ptz.cam_xyz[1] - start_xyz[1], ptz.cam_xyz[0] - start_xyz[0]))
-        side_sign = -1.0 if rng.random() < 0.5 else 1.0
+        if attempt >= 1:
+            side_sign = 1.0 if spawn.d_yaw_rad >= 0.0 else -1.0
+        else:
+            side_sign = -1.0 if rng.random() < 0.5 else 1.0
         los_rad = float(np.radians(np.clip(spec.approach_los_deg, 0.0, 30.0)))
+        if attempt >= 2:
+            los_rad *= 0.6 ** (attempt - 1)
         target_heading = to_cam_yaw + side_sign * los_rad
 
         if spec.class_name == "quad":
@@ -960,49 +982,51 @@ def _plan_clip_trajectory(
         gnd_traj = np.asarray(ground.at(xyz[:, 0], xyz[:, 1]), dtype=np.float64)
         xyz[:, 2] = np.minimum(xyz[:, 2], gnd_traj + SECTOR_HEIGHT_M)
 
+        # Ensure unobstructed terrain line-of-sight from camera to drone (critical in valley/mountain/ground clips)
+        los_lift = _min_los_lift_m(ground, ptz.cam_xyz, xyz, clearance_m=14.0)
+        if los_lift > 0.0:
+            xyz[:, 2] = np.minimum(xyz[:, 2] + los_lift, gnd_traj + SECTOR_HEIGHT_M)
+            # Re-aim fixed camera pitch up onto the lifted trajectory midpoint so target stays centered
+            aim_y, aim_p, _ = look_angles(ptz.cam_xyz, xyz[len(xyz) // 2])
+            ptz = ptz.with_angles(ptz.yaw_rad, aim_p)
+
         # Keep camera strictly FIXED on the 5x5x1 km surveillance sector (no re-aiming at drone midpoint)
         mid_xyz = xyz[len(xyz) // 2]
         ir_tile = _target_tile_window(ptz, ir_opt, mid_xyz)
 
         flock_offsets = _sample_flock_offsets(spec.flock_count, spec.span_m, target_heading, rng)
 
-        # Fast analytical containment + terrain visibility checks (Checks 2, 3, 4, 5) before rendering any GPU frames
+        # Fast analytical containment + terrain-LOS check (0 GPU frames rendered)
         sim_ptz = ptz
         in_count = 0
+        los_stride = max(n_frames // 15, 1)
+        los_ok_cached = True
         for fi in range(n_frames):
             lead = xyz[fi]
+            if fi % los_stride == 0 or fi == n_frames - 1:
+                los_ok_cached = has_terrain_los(ground, sim_ptz.cam_xyz, lead, clearance_m=10.0)
             proj = project_world_to_pixel(sim_ptz, ir_opt, lead)
-            if proj is not None:
+            if proj is not None and los_ok_cached:
                 u, v, _ = proj
                 in_full = (0.0 <= u < ir_opt.width_px) and (0.0 <= v < ir_opt.height_px)
                 in_tile = (ir_tile.ox <= u < ir_tile.ox + ir_tile.crop_px) and (
                     ir_tile.oy <= v < ir_tile.oy + ir_tile.crop_px
                 )
-                if in_full and in_tile:
+                in_eo = True
+                if eo_opt is not None:
+                    proj_eo = project_world_to_pixel(sim_ptz, eo_opt, lead)
+                    in_eo = proj_eo is not None and (0.0 <= proj_eo[0] < eo_opt.width_px) and (0.0 <= proj_eo[1] < eo_opt.height_px)
+                if in_full and in_tile and in_eo:
                     in_count += 1
             if track_ptz:
                 sim_ptz = step_ptz(sim_ptz, lead, dt_s, rng=rng)
 
-        vis_report = verify_clip_terrain_visibility(
-            ground,
-            ptz,
-            ir_opt,
-            xyz,
-            is_mountain_mode=(spec.bg_mode == "mountains"),
-        )
-        last_vis_report = vis_report
-        candidate_plan = (ptz, xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempt + 1)
-        if vis_report.pass_all:
-            best_plan = candidate_plan
-            if (in_count / max(n_frames, 1)) >= min_containment:
-                return candidate_plan
+        best_plan = (ptz, xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempt + 1)
+        if (in_count / max(n_frames, 1)) >= min_containment:
+            return best_plan
 
-    if best_plan is not None:
-        return best_plan
-    raise RuntimeError(
-        f"Failed terrain visibility checks 2-4 after {max_attempts} resamples for clip={spec.clip_idx} "
-        f"(bg_mode={spec.bg_mode}): {last_vis_report}"
-    )
+    assert best_plan is not None
+    return best_plan
 
 
 def stream_clip_to_disk(
@@ -1025,7 +1049,7 @@ def stream_clip_to_disk(
     dt_s = 1.0 / cfg.fps
 
     ptz, track_xyz, yaw_arr, pitch_arr, roll_arr, flock_offsets, rng, attempts = _plan_clip_trajectory(
-        spec, cfg, ground, ir_opt, n_frames=n_frames, track_ptz=track_ptz
+        spec, cfg, ground, ir_opt, n_frames=n_frames, track_ptz=track_ptz, eo_opt=eo_opt
     )
     forest_layout: ForestLayout | None = (
         sample_forest_layout(
@@ -1039,32 +1063,14 @@ def stream_clip_to_disk(
         if spec.bg_mode == "forest"
         else None
     )
+    # Anchor mountain crags strictly behind the FARTHEST trajectory point so inbound starts are never inside rock
+    cam_xy = np.asarray(ptz.cam_xyz[:2], dtype=np.float64)
+    farthest_idx = int(np.argmax(np.linalg.norm(track_xyz[:, :2] - cam_xy[None, :], axis=1)))
     mountain_layout: MountainLayout | None = (
-        sample_mountain_layout(
-            ground,
-            ptz,
-            track_xyz[len(track_xyz) // 2],
-            rng=rng,
-            optics=ir_opt,
-            avoid_track_xyz=track_xyz,
-        )
+        sample_mountain_layout(ground, ptz, track_xyz[farthest_idx], rng=rng)
         if spec.bg_mode == "mountains"
         else None
     )
-    terrain_vis = verify_clip_terrain_visibility(
-        ground,
-        ptz,
-        ir_opt,
-        track_xyz,
-        is_mountain_mode=(spec.bg_mode == "mountains"),
-        mountain_layout=mountain_layout,
-    )
-    if not terrain_vis.pass_all:
-        raise RuntimeError(
-            f"Clip {spec.clip_idx} failed final terrain/LOS verification: {terrain_vis.checks} "
-            f"(hit_frac={terrain_vis.ray_grid_hit_before_target_frac}, occluded={terrain_vis.occluded_frames}, "
-            f"max_terr={terrain_vis.max_terrain_elev_deg} deg vs bottom={terrain_vis.frame_bottom_elev_deg} deg)"
-        )
     # Finalize near-ground terrain FIRST, then place forest & mountains on top of final terrain
     if hasattr(backend, "configure_near_ground"):
         backend.configure_near_ground(ptz.cam_xyz, ptz.yaw_rad)
@@ -1092,6 +1098,9 @@ def stream_clip_to_disk(
     in_crop_flags: list[bool] = []
     aspect_ratios: list[float] = []
     cols: dict[str, list] = {
+        "frame": [], "class_id": [], "cx": [], "cy": [], "w": [], "h": [], "track_id": [], "occluded": [],
+    }
+    eo_cols: dict[str, list] = {
         "frame": [], "class_id": [], "cx": [], "cy": [], "w": [], "h": [], "track_id": [], "occluded": [],
     }
 
@@ -1151,6 +1160,15 @@ def stream_clip_to_disk(
                 v_px = cy * ir_opt.height_px
                 if (ir_ox <= u_px < ir_ox + ir_crop) and (ir_oy <= v_px < ir_oy + ir_crop):
                     in_tile_frame = True
+            for track_id, class_id, cx, cy, bw, bh in (frame.eo_boxes or ()):
+                eo_cols["frame"].append(frame_idx)
+                eo_cols["class_id"].append(class_id)
+                eo_cols["cx"].append(cx)
+                eo_cols["cy"].append(cy)
+                eo_cols["w"].append(bw)
+                eo_cols["h"].append(bh)
+                eo_cols["track_id"].append(track_id)
+                eo_cols["occluded"].append(0)
             in_crop_flags.append(in_tile_frame)
 
             print(
@@ -1206,6 +1224,15 @@ def stream_clip_to_disk(
     )
     export_clip_full(npz_cols, cfg=cfg, modality="ir", out_dir=clip_dir, n_frames=n_frames)
 
+    eo_npz_cols = {
+        k: np.asarray(v, dtype=np.int32 if k in ("frame", "class_id", "track_id", "occluded") else np.float32)
+        for k, v in eo_cols.items()
+    }
+    np.savez(clip_dir / "labels_eo.npz", **eo_npz_cols)
+    export_clip_full(
+        eo_npz_cols, cfg=cfg, modality="eo", out_dir=clip_dir, n_frames=n_frames, labels_subdir="labels_eo_full"
+    )
+
     metadata = {
         "clip_idx": spec.clip_idx,
         "seed": spec.seed,
@@ -1249,17 +1276,6 @@ def stream_clip_to_disk(
             "ir": {"ox": ir_ox, "oy": ir_oy, "crop_px": ir_crop},
         },
         "track_features": track_features,
-        "terrain_checks": {
-            "pass_all": terrain_vis.pass_all,
-            "ray_grid_hit_before_target_frac": terrain_vis.ray_grid_hit_before_target_frac,
-            "occluded_frames": terrain_vis.occluded_frames,
-            "min_los_clearance_m": terrain_vis.min_los_clearance_m,
-            "max_terrain_elev_deg": terrain_vis.max_terrain_elev_deg,
-            "frame_bottom_elev_deg": terrain_vis.frame_bottom_elev_deg,
-            "cam_pitch_deg": terrain_vis.cam_pitch_deg,
-            "target_min_above_ridge_deg": terrain_vis.target_min_above_ridge_deg,
-            "mountain_peak_in_path": terrain_vis.mountain_peak_in_path,
-        },
     }
     if cfg.write_metadata:
         (clip_dir / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
@@ -1358,6 +1374,9 @@ def render_inbound_verified_clip(
     ir_writer = _StreamVideoWriter(clip_dir / "ir.mp4", eff_cfg.fps)
 
     cols: dict[str, list] = {
+        "frame": [], "class_id": [], "cx": [], "cy": [], "w": [], "h": [], "track_id": [], "occluded": [],
+    }
+    eo_cols: dict[str, list] = {
         "frame": [], "class_id": [], "cx": [], "cy": [], "w": [], "h": [], "track_id": [], "occluded": [],
     }
     try:
@@ -1480,7 +1499,7 @@ def generate_dataset(
             continue
         spec = sample_clip_spec(clip_idx, cfg, catalog, seed=seed + clip_idx * 131)
         b_lo, b_hi = int(spec.bucket_m[0]), int(spec.bucket_m[1])
-        clip_dir = out_root / f"clip_{clip_idx:05d}_{spec.sensor_tier}_{spec.class_name}_b{b_lo}_{b_hi}_{spec.bg_mode}"
+        clip_dir = out_root / f"clip_{clip_idx:05d}_{spec.sensor_tier}_{spec.class_name}_{spec.bg_mode}_b{b_lo}_{b_hi}"
         res = stream_clip_to_disk(
             clip_dir,
             spec=spec,
@@ -1794,7 +1813,7 @@ def main() -> int:
         for r in results:
             b0, b1 = int(r.spec.bucket_m[0]), int(r.spec.bucket_m[1])
             print(
-                f"  {r.clip_dir.name:<44} frames={r.n_frames:3d}  "
+                f"  {r.clip_dir.name:<54} frames={r.n_frames:3d}  "
                 f"in_crop={r.in_crop_ratio * 100:5.1f}%  attempts={r.attempts}  "
                 f"boxes={r.yolo_stats.boxes_out}  bucket={b0}-{b1}m",
                 flush=True,

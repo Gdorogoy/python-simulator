@@ -1,0 +1,10 @@
+{
+  "reviewedAt": "2026-12-09T19:51:06.819Z",
+  "totalNodes": 1220,
+  "totalEdges": 3249,
+  "missingScannedFiles": [],
+  "notes": [
+    "17 invalid tested_by edges pruned by merge-batch-graphs.py",
+    "0 import edges missed"
+  ]
+}

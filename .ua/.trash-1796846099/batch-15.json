@@ -1,0 +1,336 @@
+{
+  "nodes": [
+    {
+      "id": "document:app/training/rtl-handoff.md",
+      "type": "document",
+      "name": "rtl-handoff.md",
+      "filePath": "app/training/rtl-handoff.md",
+      "summary": "Comprehensive 20-section technical guide covering PPO training, teacher-student distillation, reward shaping, controller-to-policy handoff, Isaac evaluation, observation position modes, and the 3D web viewer.",
+      "tags": [
+        "documentation",
+        "reinforcement-learning",
+        "teacher-student",
+        "handoff",
+        "isaac-sim"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:app/workflow/docs.md",
+      "type": "document",
+      "name": "docs.md",
+      "filePath": "app/workflow/docs.md",
+      "summary": "Documentation for the GitHub Actions CI training workflow detailing how profiles, command overrides, environment paths, and artifact collection work on the self-hosted runner.",
+      "tags": [
+        "documentation",
+        "ci-cd",
+        "workflow",
+        "training"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:err.tx",
+      "type": "file",
+      "name": "err.tx",
+      "filePath": "err.tx",
+      "summary": "Captured Isaac Sim Kit startup log and Python traceback showing a replicator annotator attachment TypeError in the synthetic data generation pipeline.",
+      "tags": [
+        "error-log",
+        "isaac-sim",
+        "datagen",
+        "debugging"
+      ],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:scripts/README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "scripts/README.md",
+      "summary": "Reference guide for the parity test scripts comparing numpy reference dynamics and PID/rate controllers against batched PyTorch and Isaac Sim implementations, plus the LOS teacher sweep.",
+      "tags": [
+        "documentation",
+        "testing",
+        "parity-check",
+        "isaac-sim"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "file:scripts/teacher_sweep.sh",
+      "type": "file",
+      "name": "teacher_sweep.sh",
+      "filePath": "scripts/teacher_sweep.sh",
+      "summary": "Shell script that sweeps (cruise_gain, stop_speed) pairs by invoking the angle RTL trainer in --teacher-check-only mode with the LOS teacher through handoff.",
+      "tags": [
+        "script",
+        "sweep",
+        "teacher-check",
+        "isaac-sim"
+      ],
+      "complexity": "simple"
+    },
+    {
+      "id": "document:tmp/cmd.txt",
+      "type": "document",
+      "name": "cmd.txt",
+      "filePath": "tmp/cmd.txt",
+      "summary": "Saved CLI training command for angle_rtl_train_isaac.py configuring a 1000-1500 m distance run with rc reward, height observation mode, policy distillation, and threat evasion flags.",
+      "tags": [
+        "documentation",
+        "cli-command",
+        "training-run",
+        "hyperparameters"
+      ],
+      "complexity": "moderate"
+    }
+  ],
+  "edges": [
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/training/acro_rtl_train_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/reward_functions/angle_reward_qv2.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/reward_functions/angle_reward_rc.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/guidance/train.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/guidance/record_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/guidance/serve_run.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/environmental/base_drone_env_isaac.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/environmental/base_drone_env.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/control/torch_pid.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/control/two_phase.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "file:app/control/step_budget.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "document:app/training/docs.md",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/training/rtl-handoff.md",
+      "target": "config:app/control/best_pid_gains_per_dist.json",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/workflow/docs.md",
+      "target": "file:app/workflow/profiles.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/workflow/docs.md",
+      "target": "file:app/workflow/workflow.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/workflow/docs.md",
+      "target": "file:app/workflow/collect_results.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/workflow/docs.md",
+      "target": "pipeline:.github/workflows/main.yml",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:app/workflow/docs.md",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:err.tx",
+      "target": "file:app/datagen/generate.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:err.tx",
+      "target": "file:app/datagen/rig.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:scripts/isaac_lab/diff_test_physics.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:scripts/isaac_lab/diff_test_pid.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:scripts/isaac_lab/diff_test_acro.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:scripts/isaac_lab/diff_test_trajectory.py",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:scripts/teacher_sweep.sh",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:app/dynamics/angle_style_torch_methods.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:app/dynamics/angle_style_methods.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:app/control/torch_pid.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:app/control/pid.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:app/dynamics/acro_style_torch_methods.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:scripts/README.md",
+      "target": "file:app/dynamics/acro_style_methods.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "file:scripts/teacher_sweep.sh",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "depends_on",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:tmp/cmd.txt",
+      "target": "file:app/training/angle_rtl_train_isaac.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:tmp/cmd.txt",
+      "target": "file:app/reward_functions/angle_reward_rc.py",
+      "type": "related",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

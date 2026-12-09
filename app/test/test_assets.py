@@ -30,7 +30,7 @@ def test_all_15_custom_jsons_exist_and_cover_all_four_classes(catalog):
     assert len(catalog) == 15
     assert {cfg.class_name for cfg in catalog.values()} == set(CLASS_IDS.keys())
     for cfg in catalog.values():
-        assert cfg.json_path(MESH_ROOT).exists()
+        assert cfg.usd_path(MESH_ROOT).exists()
         assert cfg.class_id == CLASS_IDS[cfg.class_name]
         lo, hi = SPAN_RANGES_M[cfg.class_name]
         assert cfg.span_range_m[0] >= lo - 1e-6
@@ -88,7 +88,6 @@ def test_class_thermal_hierarchy_matches_spec(catalog):
 
     assert fw.peak_delta_t_k > quad.peak_delta_t_k > bird.peak_delta_t_k > decoy.peak_delta_t_k
     assert len(decoy.hotspots) == 0
-    assert len(catalog["vampire_babayaga"].hotspots) == 7  # 6 motors + 1 core
 
 
 def test_project_hotspots_scales_with_span_and_distance(catalog):

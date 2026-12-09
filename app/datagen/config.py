@@ -84,7 +84,7 @@ class DatagenConfig:
     sensor_tier: str = "tier1"  # "tier1" | "tier2"
     far_clip_m: float = 12_000.0
     tier1_range_m: tuple[float, float] = (300.0, 2000.0)
-    tier2_range_m: tuple[float, float] = (300.0, 5000.0)
+    tier2_range_m: tuple[float, float] = (300.0, 3500.0)  # 3500-5000 m deferred: 100-150 s intercept margin at 3.5 km
 
     # environment
     # Dict defaults need default_factory: a bare {...} is a mutable default and raises
